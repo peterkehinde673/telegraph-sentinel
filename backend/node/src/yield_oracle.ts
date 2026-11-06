@@ -250,7 +250,7 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
 
   const nowIso = new Date().toISOString();
   const requestedIntent = (req.body?.intent || req.query?.intent || '').toString().trim().toUpperCase();
-  const responseIntent = requestedIntent === 'CRYPTO_YIELD_RATE_GENERAL' ? 'CRYPTO_YIELD_RATE_GENERAL' : 'CRYPTO_YIELD_RATE';
+  const responseIntent = requestedIntent === 'CRYPTO_YIELD_RATE' ? 'CRYPTO_YIELD_RATE' : 'CRYPTO_YIELD_RATE_GENERAL';
 
   if (!matchResult) {
     const unavAnswer = `Yield rate data temporarily unavailable for "${rawInput}".`;
@@ -288,14 +288,16 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
   const tvlFormatted = `$${pool.tvlUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} USD`;
   const summary = `${venueTitle} ${pool.symbol} APY is currently ${apy.toFixed(2)}% (${apyBps} bps) on ${pool.chain} with ${tvlFormatted} TVL.`;
 
-  const payload: CryptoYieldResult = {
+  const payload = {
     status: 'success',
     miner_id: 501,
     intent: responseIntent,
     pool: pool.pool,
     venue: pool.project,
+    project: pool.project,
     chain: pool.chain,
     symbol: pool.symbol,
+    supply_apy: apyBps,
     apy,
     apy_bps: apyBps,
     apr,

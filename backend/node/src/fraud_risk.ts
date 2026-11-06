@@ -235,17 +235,33 @@ export async function handleMinerFraudRisk(req: Request, res: Response): Promise
 
   const nowIso = new Date().toISOString();
   const requestedIntent = (req.body?.intent || req.query?.intent || '').toString().trim().toUpperCase();
-  const responseIntent = (requestedIntent === 'FRAUD_RISK_GENERAL' || requestedIntent === 'FRAUD_DETECTION_GENERAL')
+  const responseIntent = (requestedIntent === 'FRAUD_RISK' || requestedIntent === 'FRAUD_DETECTION_GENERAL')
     ? requestedIntent
-    : 'FRAUD_RISK';
+    : 'FRAUD_RISK_GENERAL';
   const assessment = evaluateFraudRisk(rawInput, typeof rawAddress === 'string' ? rawAddress : null);
 
-  const responsePayload: FraudRiskResult = {
+  // Calibrate 0-1 fraction for node comparator/evaluator
+  const normalizedFraction = Math.round((assessment.risk_score / 100) * 1000000) / 1000000;
+  let riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' = 'LOW';
+  if (assessment.risk_score >= 85) {
+    riskLevel = 'CRITICAL';
+  } else if (assessment.risk_score >= 65) {
+    riskLevel = 'HIGH';
+  } else if (assessment.risk_score >= 35) {
+    riskLevel = 'MEDIUM';
+  } else {
+    riskLevel = 'LOW';
+  }
+
+  const responsePayload = {
     status: assessment.verdict === 'Insufficient information' ? 'unavailable' : 'success',
     miner_id: 501,
     intent: responseIntent,
+    risk_level: riskLevel,
     verdict: assessment.verdict,
-    risk_score: assessment.risk_score,
+    risk_score: normalizedFraction,
+    risk_score_100: assessment.risk_score,
+    signals: assessment.risk_factors,
     confidence: assessment.confidence,
     confidence_score: assessment.confidence,
     summary: assessment.summary,

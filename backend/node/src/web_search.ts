@@ -40,6 +40,14 @@ function getGeminiModel(): string {
   return process.env.GEMINI_SEARCH_MODEL?.trim() || 'gemini-2.5-flash';
 }
 
+function createBrief(text: string): string {
+  if (!text) return 'Web search results retrieved.';
+  const firstSentence = text.split(/(?<=[.?!])\s+/)[0] || text;
+  const clean = firstSentence.replace(/\s+/g, ' ').trim();
+  if (clean.length <= 80) return clean;
+  return clean.slice(0, 77) + '...';
+}
+
 function normalizeQuery(input: unknown): string {
   return String(input ?? '').replace(/\s+/g, ' ').trim().slice(0, 1000);
 }
@@ -336,7 +344,7 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
   const query = normalizeQuery(rawQuery);
   const nowIso = new Date().toISOString();
   const requestedIntent = (req.body?.intent || req.query?.intent || '').toString().trim().toUpperCase();
-  const responseIntent = requestedIntent === 'WEB_SEARCH_GENERAL' ? 'WEB_SEARCH_GENERAL' : 'WEB_SEARCH';
+  const responseIntent = requestedIntent === 'WEB_SEARCH' ? 'WEB_SEARCH' : 'WEB_SEARCH_GENERAL';
 
   if (!query) {
     res.status(400).json({ status: 'error', miner_id: 501, intent: responseIntent, error: 'A search query is required.' });
@@ -351,7 +359,9 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
       intent: responseIntent,
       query,
       answer: unconfAnswer,
+      brief: createBrief(unconfAnswer),
       summary: unconfAnswer,
+      sources: [],
       results: [],
       hits: [],
       confidence: 0.0,
@@ -372,7 +382,9 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
       intent: responseIntent,
       query,
       answer: unavAnswer,
+      brief: createBrief(unavAnswer),
       summary: unavAnswer,
+      sources: [],
       results: [],
       hits: [],
       confidence: 0.0,
@@ -385,6 +397,8 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
   }
 
   const confidence = calculateWebConfidence(liveData);
+  const sources = (liveData.results || []).map((r) => r.url || r.title).filter(Boolean);
+  const brief = createBrief(liveData.answer);
 
   res.status(200).json({
     status: 'success',
@@ -392,7 +406,9 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
     intent: responseIntent,
     query: liveData.query,
     answer: liveData.answer,
+    brief,
     summary: liveData.answer,
+    sources,
     results: liveData.results,
     hits: liveData.results,
     risk_signal: calculateWebRisk(liveData),

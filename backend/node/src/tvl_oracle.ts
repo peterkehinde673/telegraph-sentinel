@@ -303,7 +303,7 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
 
   const nowIso = new Date().toISOString();
   const requestedIntent = (req.body?.intent || req.query?.intent || '').toString().trim().toUpperCase();
-  const responseIntent = requestedIntent === 'TVL_LOOKUP_GENERAL' ? 'TVL_LOOKUP_GENERAL' : 'TVL_LOOKUP';
+  const responseIntent = requestedIntent === 'TVL_LOOKUP' ? 'TVL_LOOKUP' : 'TVL_LOOKUP_GENERAL';
 
   // If explicit chain query or raw input matches a known chain alias
   const normalizedRaw = String(rawInput).toLowerCase().trim();
@@ -320,11 +320,13 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
         miner_id: 501,
         intent: responseIntent,
         kind: 'chain',
+        protocol_or_chain: chainData.name,
         chain: chainData.name,
         chain_id: chainData.chainId,
         answer,
         summary: answer,
         tvl_usd: chainData.tvl_usd,
+        chain_tvl_usd: chainData.tvl_usd,
         confidence: 0.96,
         confidence_score: 0.96,
         source: chainData.source,
@@ -372,11 +374,13 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
     miner_id: 501,
     intent: responseIntent,
     kind: 'protocol',
+    protocol_or_chain: liveData.protocol,
     protocol: liveData.protocol,
     protocol_slug: liveData.protocol_slug,
     answer,
     summary: answer,
     tvl_usd: liveData.tvl_usd,
+    chain_tvl_usd: null,
     tvl_7d_delta_pct: liveData.tvl_7d_delta_pct,
     risk_signal: riskSignal,
     confidence,

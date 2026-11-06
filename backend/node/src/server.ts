@@ -15,6 +15,10 @@ import { handleMinerTvlLookup } from './tvl_oracle';
 import { handleMinerWebSearch } from './web_search';
 import { handleMinerFraudRisk } from './fraud_risk';
 import { handleMinerYieldRate } from './yield_oracle';
+import { handleMinerTransactionRisk } from './transaction_risk';
+import { handleMinerSanctionsScreening } from './sanctions_screening';
+import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
+import { handleMinerFinancialData } from './financial_data';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -46,12 +50,21 @@ app.get(['/sentinel-miner.yaml', '/miner.yaml'], (_req: Request, res: Response) 
   return res.send(serializeToYaml(generateDefaultSentinelYaml(host)));
 });
 
-// Telegraph Miner Endpoints
-app.all('/api/v1/miner/risk-assessment', handleMinerRiskAssessment);
-app.all('/api/v1/miner/tvl', handleMinerTvlLookup);
-app.all('/api/v1/miner/web-search', handleMinerWebSearch);
-app.all('/api/v1/miner/fraud-risk', handleMinerFraudRisk);
-app.all('/api/v1/miner/yield', handleMinerYieldRate);
+// Telegraph Miner Endpoints (14 Canonical Intents)
+app.all('/api/v1/miner/risk-assessment', handleMinerRiskAssessment); // CRYPTO_PRICE_USD
+app.all('/api/v1/miner/tvl', handleMinerTvlLookup); // TVL_LOOKUP_GENERAL
+app.all('/api/v1/miner/web-search', handleMinerWebSearch); // WEB_SEARCH_GENERAL
+app.all('/api/v1/miner/fraud-risk', handleMinerFraudRisk); // FRAUD_RISK_GENERAL
+app.all('/api/v1/miner/yield', handleMinerYieldRate); // CRYPTO_YIELD_RATE_GENERAL
+app.all('/api/v1/miner/transaction-risk', handleMinerTransactionRisk); // TRANSACTION_RISK_GENERAL
+app.all('/api/v1/miner/sanctions-screening', handleMinerSanctionsScreening); // SANCTIONS_SCREENING_MATCH_GENERAL
+app.all('/api/v1/miner/gas-price', handleMinerGasPrice); // GAS_PRICE_GENERAL
+app.all('/api/v1/miner/wallet-balance', handleMinerWalletBalance); // WALLET_BALANCE_CHECK_GENERAL
+app.all('/api/v1/miner/total-supply', handleMinerTotalSupply); // TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
+app.all('/api/v1/miner/token-holders', handleMinerTokenHolders); // TOKEN_HOLDER_COUNT_GENERAL
+app.all('/api/v1/miner/tx-lookup', handleMinerTxLookup); // ONCHAIN_TX_LOOKUP_GENERAL
+app.all('/api/v1/miner/financial-data', handleMinerFinancialData); // FINANCIAL_DATA_GENERAL
+app.all('/api/v1/miner/fraud-detection', handleMinerFraudRisk); // FRAUD_DETECTION_GENERAL
 
 app.get('/api/v1/miner/spec.yaml', (req: Request, res: Response) => {
   const publicPath = path.join(__dirname, '../public/sentinel-miner.yaml');

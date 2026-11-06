@@ -47,3 +47,7 @@ Thumbs.db
 # Intentionally tracked protocol artifacts
 !wasm/dist/*.wasm
 !docs/*.wasm
+
+# Local private evaluation datasets (Track 2 - never pushed to repo)
+local_eval_data/
+*.jsonl
