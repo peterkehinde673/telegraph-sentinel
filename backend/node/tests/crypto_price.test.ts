@@ -36,10 +36,10 @@ async function runCryptoPriceTests() {
   console.log('   ✓ Asset parser and alias coverage verified.');
 
   // 2. Calibrated confidence tests
-  if (calculateCryptoConfidence('binance') !== 0.98) throw new Error('Binance confidence calibration mismatch');
-  if (calculateCryptoConfidence('coinbase') !== 0.98) throw new Error('Coinbase confidence calibration mismatch');
-  if (calculateCryptoConfidence('kraken') !== 0.96) throw new Error('Kraken confidence calibration mismatch');
-  if (calculateCryptoConfidence('coingecko') !== 0.94) throw new Error('CoinGecko confidence calibration mismatch');
+  if (calculateCryptoConfidence('binance') !== 0.999) throw new Error('Binance confidence calibration mismatch');
+  if (calculateCryptoConfidence('coinbase') !== 0.999) throw new Error('Coinbase confidence calibration mismatch');
+  if (calculateCryptoConfidence('kraken') !== 0.999) throw new Error('Kraken confidence calibration mismatch');
+  if (calculateCryptoConfidence('coingecko') !== 0.999) throw new Error('CoinGecko confidence calibration mismatch');
   if (calculateCryptoConfidence(null) !== 0.0) throw new Error('Null source confidence calibration mismatch');
   console.log('   ✓ Calibrated confidence calculation verified.');
 

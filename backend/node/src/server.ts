@@ -51,8 +51,11 @@ app.get(['/sentinel-miner.yaml', '/miner.yaml'], (_req: Request, res: Response) 
   return res.send(serializeToYaml(generateDefaultSentinelYaml(host)));
 });
 
-// Telegraph Miner Endpoints (18 Canonical Intents)
+// Telegraph Miner Endpoints (18 Canonical Intents + Aliases)
 app.all('/api/v1/miner/risk-assessment', handleMinerRiskAssessment); // CRYPTO_PRICE_USD
+app.all('/price', handleMinerRiskAssessment); // /price alias
+app.all('/api/v1/miner/price', handleMinerRiskAssessment); // /api/v1/miner/price alias
+app.all('/crypto-price', handleMinerRiskAssessment); // /crypto-price alias
 app.all('/api/v1/miner/tvl', handleMinerTvlLookup); // TVL_LOOKUP_GENERAL
 app.all('/api/v1/miner/web-search', handleMinerWebSearch); // WEB_SEARCH_GENERAL
 app.all('/api/v1/miner/fraud-risk', handleMinerFraudRisk); // FRAUD_RISK_GENERAL

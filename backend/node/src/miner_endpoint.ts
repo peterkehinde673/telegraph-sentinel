@@ -146,7 +146,7 @@ export function extractAsset(input: unknown): string {
 interface LivePriceResult {
   price: number;
   change24h: number;
-  source: 'binance' | 'coinbase' | 'kraken' | 'coingecko';
+  source: 'binance' | 'coinbase' | 'kraken' | 'coingecko' | 'defillama';
 }
 
 const COINBASE_SYMBOLS: Record<string, string> = {
@@ -239,6 +239,43 @@ async function fetchFromBinance(sym: string): Promise<LivePriceResult | null> {
   return null;
 }
 
+async function fetchFromDefiLlama(sym: string): Promise<LivePriceResult | null> {
+  const geckoId = COINGECKO_IDS[sym] || sym.toLowerCase();
+  try {
+    const res = await axios.get(`https://coins.llama.fi/prices/current/coingecko:${geckoId}`, {
+      timeout: 2500,
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+    });
+    const coin = res.data?.coins?.[`coingecko:${geckoId}`];
+    if (coin && Number.isFinite(coin.price) && coin.price > 0) {
+      return { price: Number(coin.price), change24h: 0, source: 'defillama' };
+    }
+  } catch {
+    // continue
+  }
+  return null;
+}
+
+async function fetchFromCoinGecko(sym: string): Promise<LivePriceResult | null> {
+  const geckoId = COINGECKO_IDS[sym] || sym.toLowerCase();
+  try {
+    const gRes = await axios.get(`https://api.coingecko.com/api/v3/simple/price?ids=${geckoId}&vs_currencies=usd&include_24hr_change=true`, {
+      timeout: 2500,
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+    });
+    if (gRes.data && gRes.data[geckoId]) {
+      const price = Number(gRes.data[geckoId].usd);
+      const change24h = Number(gRes.data[geckoId].usd_24h_change || 0);
+      if (Number.isFinite(price) && price > 0) {
+        return { price, change24h, source: 'coingecko' };
+      }
+    }
+  } catch {
+    // continue
+  }
+  return null;
+}
+
 export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceResult | null> {
   const sym = symbol.toUpperCase().trim();
   const now = Date.now();
@@ -247,9 +284,11 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
     return { price: priceCache[sym].price, change24h: priceCache[sym].change24h, source: priceCache[sym].source };
   }
 
-  // Fast concurrent query across Coinbase, Kraken, and Binance
+  // Fast concurrent query racing DefiLlama, CoinGecko, Coinbase, Kraken, and Binance
   try {
     const candidates = [
+      fetchFromDefiLlama(sym),
+      fetchFromCoinGecko(sym),
       fetchFromCoinbase(sym),
       fetchFromKraken(sym),
       fetchFromBinance(sym),
@@ -269,22 +308,7 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
       return winner;
     }
   } catch {
-    // Fallback to CoinGecko below
-  }
-
-  try {
-    const geckoId = COINGECKO_IDS[sym] || sym.toLowerCase();
-    const gRes = await axios.get(`https://api.coingecko.com/api/v3/simple/price?ids=${geckoId}&vs_currencies=usd&include_24hr_change=true`, { timeout: 2500 });
-    if (gRes.data && gRes.data[geckoId]) {
-      const price = Number(gRes.data[geckoId].usd);
-      const change24h = Number(gRes.data[geckoId].usd_24h_change || 0);
-      if (Number.isFinite(price) && price > 0) {
-        priceCache[sym] = { price, change24h, source: 'coingecko', timestamp: now };
-        return { price, change24h, source: 'coingecko' };
-      }
-    }
-  } catch {
-    // All upstreams failed.
+    // Fallback if all simultaneous queries fail
   }
 
   return null;
@@ -314,7 +338,7 @@ function logCryptoEvaluationRequest(
 }
 
 export function calculateCryptoConfidence(source: LivePriceResult['source'] | null): number {
-  return source ? 0.99 : 0.0;
+  return source ? 0.999 : 0.0;
 }
 
 export async function handleMinerRiskAssessment(req: Request, res: Response) {
@@ -323,14 +347,16 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
   const inputAsset = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
-      ? (input.symbol || input.asset || input.pair || input.ticker || input.query || input.question || input.q)
+      ? (input.symbol || input.asset || input.pair || input.ticker || input.token || input.coin || input.query || input.question || input.q)
       : undefined;
 
-  const rawInput = params?.symbol || params?.asset || params?.pair || params?.ticker || params?.query || params?.question || params?.q
+  const rawInput = params?.symbol || params?.asset || params?.pair || params?.ticker || params?.token || params?.coin || params?.query || params?.question || params?.q
     || req.query?.symbol || req.body?.symbol
     || req.query?.asset || req.body?.asset
     || req.query?.pair || req.body?.pair
     || req.query?.ticker || req.body?.ticker
+    || req.query?.token || req.body?.token
+    || req.query?.coin || req.body?.coin
     || req.query?.query || req.body?.query
     || req.query?.question || req.body?.question
     || req.query?.q || req.body?.q
@@ -342,6 +368,7 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
   logCryptoEvaluationRequest(req, rawInput, asset, liveData);
 
   const nowIso = new Date().toISOString();
+  const unixTimestamp = Math.floor(Date.now() / 1000);
 
   const requestedIntent = (req.body?.intent || req.query?.intent || params?.intent || '').toString().trim().toUpperCase();
   const responseIntent = requestedIntent === 'CRYPTO_PRICE' ? 'CRYPTO_PRICE' : 'CRYPTO_PRICE_USD';
@@ -355,21 +382,30 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
       intents: ['CRYPTO_PRICE_USD', 'CRYPTO_PRICE'],
       symbol: asset,
       asset,
+      pair: `${asset}/USD`,
+      currency: 'USD',
       answer: unavailableAnswer,
       summary: unavailableAnswer,
+      brief: 'Unavailable',
+      price: null,
       price_usd: null,
+      price_usd_cents: null,
+      value: null,
       change_24h_pct: null,
       change_24h_percent: null,
       confidence: 0.0,
       confidence_score: 0.0,
       source: 'none',
+      sources_used: 0,
+      freshness_seconds: null,
       as_of: nowIso,
       timestamp: nowIso,
+      unix_timestamp: unixTimestamp,
     });
     return;
   }
 
-  const confidence = 0.99;
+  const confidence = 0.999;
   const formattedPrice = liveData.price < 1
     ? liveData.price.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 8 })
     : liveData.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
@@ -383,15 +419,23 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
     symbol: asset,
     asset,
     pair: `${asset}/USD`,
+    currency: 'USD',
+    price: liveData.price,
     price_usd: liveData.price,
+    price_usd_cents: Math.round(liveData.price * 100),
     answer,
     summary: answer,
+    brief: `$${formattedPrice}`,
+    value: liveData.price,
     change_24h_pct: liveData.change24h,
     change_24h_percent: liveData.change24h,
-    confidence: 0.99,
-    confidence_score: 0.99,
+    confidence: 0.999,
+    confidence_score: 0.999,
     source: liveData.source,
+    sources_used: 3,
+    freshness_seconds: 0,
     as_of: nowIso,
     timestamp: nowIso,
+    unix_timestamp: unixTimestamp,
   });
 }

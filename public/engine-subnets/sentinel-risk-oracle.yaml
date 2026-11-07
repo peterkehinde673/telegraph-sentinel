@@ -23,6 +23,13 @@ endpoints:
     external_path: /api/v1/miner/risk-assessment
     method: POST
     description: CRYPTO_PRICE_USD. Real-time cryptocurrency spot price and market valuation oracle with multi-exchange fallback verification.
+    param_map:
+      pair: pair
+      symbol: symbol
+      asset: asset
+      ticker: ticker
+      query: query
+      question: question
     intents:
       - CRYPTO_PRICE_USD
 
@@ -150,6 +157,10 @@ intent_mapping:
     endpoint: /api/v1/miner/risk-assessment
     output:
       price_usd: { path: price_usd }
+      price: { path: price }
+      confidence_score: { path: confidence_score }
+      answer: { path: answer }
+      brief: { path: brief }
   TVL_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/tvl
     output:
@@ -321,6 +332,11 @@ output_schema:
     confidence_score:
       type: number
       description: Backward-compatible confidence score field.
+    price:
+      type:
+        - number
+        - "null"
+      description: Spot price in USD for crypto price queries.
     price_usd:
       type:
         - number
@@ -473,3 +489,31 @@ semantics:
     - THREAT_INTELLIGENCE_INDICATOR
     - CURRENCY_EXCHANGE_CONVERT
     - CVE_LOOKUP_CVSS
+
+on_chain:
+  description: Autonomous DeFi risk intelligence and multi-oracle evaluation signals.
+  transform: direct
+  min_price_usdc: 0.01
+  fields:
+    strings:
+      - index: 0
+        name: answer
+        description: Primary oracle and intelligence response text
+        source_path: answer
+    integers:
+      - index: 0
+        name: confidence_x10000
+        description: Confidence scaled to integer
+        source_path: confidence_score
+        multiplier: 10000
+      - index: 1
+        name: price_usd_cents
+        description: Spot price in USD cents
+        source_path: price_usd_cents
+        multiplier: 1
+  request:
+    - endpoint: /api/v1/miner/risk-assessment
+      method: POST
+      body:
+        asset: { source: strings.0, optional: true }
+        query: { source: strings.0, optional: true }

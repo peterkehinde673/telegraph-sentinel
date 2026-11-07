@@ -264,6 +264,7 @@ export function generateDefaultSentinelYaml(hostUrl?: string, feeRecipient?: str
         brief: { type: 'string', description: 'Concise factual answer (<=80 chars).' },
         confidence: { type: 'number', description: 'Calibrated confidence score between 0.0 and 1.0.' },
         confidence_score: { type: 'number', description: 'Backward-compatible confidence score field.' },
+        price: { type: ['number', 'null'], description: 'Spot price in USD for crypto price queries.' },
         price_usd: { type: ['number', 'null'], description: 'Spot price in USD for CRYPTO_PRICE_USD queries.' },
         tvl_usd: { type: ['number', 'null'], description: 'Total value locked in USD for TVL queries.' },
         results: { type: 'array', description: 'Web search intelligence results.' },
