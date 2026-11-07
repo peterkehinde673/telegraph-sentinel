@@ -1,0 +1,17 @@
+[package]
+name = "telegraph_comparator"
+version = "0.1.0"
+edition = "2021"
+authors = ["peterkehinde673"]
+description = "Deterministic WebAssembly Comparator Module for Telegraph Protocol / Anjoman"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+overflow-checks = false
