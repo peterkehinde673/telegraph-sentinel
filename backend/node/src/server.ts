@@ -20,6 +20,7 @@ import { handleMinerSanctionsScreening } from './sanctions_screening';
 import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
 import { handleMinerFinancialData } from './financial_data';
 import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyExchange, handleMinerCveLookup } from './cyber_financial';
+import { handleComparatorBatch } from './evaluator_endpoint';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -73,6 +74,19 @@ app.all('/api/v1/miner/liquidity-depth', handleMinerLiquidityDepth); // LIQUIDIT
 app.all('/api/v1/miner/threat-intel', handleMinerThreatIntel); // THREAT_INTELLIGENCE_INDICATOR
 app.all('/api/v1/miner/currency-exchange', handleMinerCurrencyExchange); // CURRENCY_EXCHANGE_CONVERT
 app.all('/api/v1/miner/cve-lookup', handleMinerCveLookup); // CVE_LOOKUP_CVSS
+
+// Telegraph Evaluator Runnable Endpoint & WASM Binary Host
+app.all(['/api/v1/evaluator/comparator', '/runnable'], handleComparatorBatch);
+app.get(['/telegraph_comparator.wasm', '/api/v1/evaluator/telegraph_comparator.wasm'], (_req: Request, res: Response) => {
+  const publicWasm = path.resolve(__dirname, '../public/telegraph_comparator.wasm');
+  const distWasm = path.resolve(__dirname, '../../../wasm/dist/telegraph_comparator.wasm');
+  const target = fs.existsSync(publicWasm) ? publicWasm : distWasm;
+  if (fs.existsSync(target)) {
+    res.setHeader('Content-Type', 'application/wasm');
+    return res.sendFile(target);
+  }
+  return res.status(404).send('WASM file not found');
+});
 
 app.get('/api/v1/miner/spec.yaml', (req: Request, res: Response) => {
   const publicPath = path.join(__dirname, '../public/sentinel-miner.yaml');
