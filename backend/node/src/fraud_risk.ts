@@ -215,20 +215,39 @@ export function evaluateFraudRisk(
 }
 
 export async function handleMinerFraudRisk(req: Request, res: Response): Promise<void> {
-  const input = req.body?.input;
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
   const inputTarget = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
-      ? (input.query || input.question || input.address || input.description || input.tx || input.q)
+      ? (input.query || input.question || input.address || input.description || input.tx || input.q || input.subject)
       : undefined;
 
-  const rawAddress = req.query?.address || req.body?.address || (input && typeof input === 'object' ? input.address : undefined);
-  const rawInput = req.query?.query || req.body?.query
-    || req.query?.question || req.body?.question
-    || req.query?.description || req.body?.description
-    || req.query?.tx || req.body?.tx
-    || req.query?.transaction || req.body?.transaction
-    || req.query?.q || req.body?.q
+  const rawAddress = params?.address || req.query?.address || req.body?.address || (input && typeof input === 'object' ? input.address : undefined);
+  const rawInput = params?.subject
+    || req.body?.subject
+    || req.query?.subject
+    || params?.query
+    || req.query?.query
+    || req.body?.query
+    || params?.address
+    || req.query?.address
+    || req.body?.address
+    || params?.question
+    || req.query?.question
+    || req.body?.question
+    || params?.description
+    || req.query?.description
+    || req.body?.description
+    || params?.tx
+    || req.query?.tx
+    || req.body?.tx
+    || params?.transaction
+    || req.query?.transaction
+    || req.body?.transaction
+    || params?.q
+    || req.query?.q
+    || req.body?.q
     || inputTarget
     || rawAddress
     || '';

@@ -77,21 +77,27 @@ export function screenSanctions(rawInput: string): {
 }
 
 export async function handleMinerSanctionsScreening(req: Request, res: Response) {
-  const input = req.body?.input;
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
   const inputName = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
       ? (input.name || input.entity || input.address || input.query || input.question)
       : undefined;
 
-  const rawName = req.body?.name
+  const rawName = params?.name
+    || req.body?.name
     || req.query?.name
+    || params?.entity
     || req.body?.entity
     || req.query?.entity
+    || params?.address
     || req.body?.address
     || req.query?.address
+    || params?.query
     || req.body?.query
     || req.query?.query
+    || params?.question
     || req.body?.question
     || req.query?.question
     || inputName

@@ -223,19 +223,20 @@ export function findMatchingPool(
 }
 
 export async function handleMinerYieldRate(req: Request, res: Response): Promise<void> {
-  const input = req.body?.input;
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
   const inputTarget = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
-      ? (input.pool || input.venue || input.protocol || input.asset || input.symbol || input.query || input.question || input.q)
+      ? (input.pool || input.venue || input.protocol || input.asset || input.symbol || input.project || input.query || input.question || input.q)
       : undefined;
 
-  const explicitPool = req.query?.pool || req.body?.pool;
-  const explicitVenue = req.query?.venue || req.body?.venue || req.query?.protocol || req.body?.protocol;
-  const explicitAsset = req.query?.asset || req.body?.asset || req.query?.symbol || req.body?.symbol;
-  const rawInput = req.query?.query || req.body?.query
-    || req.query?.question || req.body?.question
-    || req.query?.q || req.body?.q
+  const explicitPool = params?.pool || req.query?.pool || req.body?.pool;
+  const explicitVenue = params?.project || params?.venue || req.query?.venue || req.body?.venue || req.query?.protocol || req.body?.protocol;
+  const explicitAsset = params?.symbol || params?.asset || req.query?.asset || req.body?.asset || req.query?.symbol || req.body?.symbol;
+  const rawInput = params?.query || req.query?.query || req.body?.query
+    || params?.question || req.query?.question || req.body?.question
+    || params?.q || req.query?.q || req.body?.q
     || explicitPool
     || inputTarget
     || 'stETH';

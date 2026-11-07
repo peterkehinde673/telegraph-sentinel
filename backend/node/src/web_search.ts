@@ -327,14 +327,16 @@ export function calculateWebRisk(result: WebSearchResult): number {
 }
 
 export async function handleMinerWebSearch(req: Request, res: Response) {
-  const input = req.body?.input;
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
   const inputQuery = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
       ? (input.query || input.question || input.q || input.search)
       : undefined;
 
-  const rawQuery = req.query?.query || req.body?.query
+  const rawQuery = params?.query || params?.question || params?.q || params?.search || params?.prompt
+    || req.query?.query || req.body?.query
     || req.query?.q || req.body?.q
     || req.query?.question || req.body?.question
     || req.query?.search || req.body?.search

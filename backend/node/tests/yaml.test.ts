@@ -71,6 +71,10 @@ async function runYamlTests() {
     'ONCHAIN_TX_LOOKUP_GENERAL',
     'FINANCIAL_DATA_GENERAL',
     'FRAUD_DETECTION_GENERAL',
+    'LIQUIDITY_DEPTH_VERIFY_GENERAL',
+    'THREAT_INTELLIGENCE_INDICATOR',
+    'CURRENCY_EXCHANGE_CONVERT',
+    'CVE_LOOKUP_CVSS',
   ];
 
   for (const expected of expectedCanonicalIntents) {

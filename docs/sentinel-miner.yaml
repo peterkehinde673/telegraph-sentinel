@@ -117,6 +117,34 @@ endpoints:
     intents:
       - FRAUD_DETECTION_GENERAL
 
+  - path: /api/v1/miner/liquidity-depth
+    external_path: /api/v1/miner/liquidity-depth
+    method: POST
+    description: LIQUIDITY_DEPTH_VERIFY_GENERAL. DEX pool total liquidity depth verification oracle reporting reserve liquidity in US dollars across chains.
+    intents:
+      - LIQUIDITY_DEPTH_VERIFY_GENERAL
+
+  - path: /api/v1/miner/threat-intel
+    external_path: /api/v1/miner/threat-intel
+    method: POST
+    description: THREAT_INTELLIGENCE_INDICATOR. Real-time threat intelligence indicator oracle evaluating IP addresses, domains, contract hashes, and malicious indicators.
+    intents:
+      - THREAT_INTELLIGENCE_INDICATOR
+
+  - path: /api/v1/miner/currency-exchange
+    external_path: /api/v1/miner/currency-exchange
+    method: POST
+    description: CURRENCY_EXCHANGE_CONVERT. Global foreign exchange conversion oracle backed by European Central Bank reference rates.
+    intents:
+      - CURRENCY_EXCHANGE_CONVERT
+
+  - path: /api/v1/miner/cve-lookup
+    external_path: /api/v1/miner/cve-lookup
+    method: POST
+    description: CVE_LOOKUP_CVSS. Cybersecurity vulnerability intelligence oracle reporting CVSS base scores, severity, descriptions, and citations.
+    intents:
+      - CVE_LOOKUP_CVSS
+
 intent_mapping:
   CRYPTO_PRICE_USD:
     endpoint: /api/v1/miner/risk-assessment
@@ -186,6 +214,23 @@ intent_mapping:
     output:
       risk_score: { path: risk_score }
       verdict: { path: verdict }
+  LIQUIDITY_DEPTH_VERIFY_GENERAL:
+    endpoint: /api/v1/miner/liquidity-depth
+    output:
+      liquidity_usd: { path: liquidity_usd }
+  THREAT_INTELLIGENCE_INDICATOR:
+    endpoint: /api/v1/miner/threat-intel
+    output:
+      malicious: { path: malicious }
+  CURRENCY_EXCHANGE_CONVERT:
+    endpoint: /api/v1/miner/currency-exchange
+    output:
+      converted_amount: { path: converted_amount }
+  CVE_LOOKUP_CVSS:
+    endpoint: /api/v1/miner/cve-lookup
+    output:
+      cvss_score: { path: cvss_score }
+      severity: { path: severity }
 
 input_schema:
   type: object
@@ -232,6 +277,21 @@ input_schema:
     project:
       type: string
       description: Lending protocol or venue name for yield lookups.
+    indicator:
+      type: string
+      description: Threat intelligence indicator (IP, domain, hash, or address).
+    from_currency:
+      type: string
+      description: Three-letter fiat currency code to convert from (e.g. USD).
+    to_currency:
+      type: string
+      description: Three-letter fiat currency code to convert into (e.g. EUR).
+    amount:
+      type: number
+      description: Numerical currency amount to convert.
+    cve_id:
+      type: string
+      description: Common Vulnerabilities and Exposures identifier (e.g. CVE-2024-3094).
   required: []
 
 output_schema:
@@ -338,6 +398,36 @@ output_schema:
     verdict:
       type: string
       description: Fraud classification verdict.
+    liquidity_usd:
+      type:
+        - number
+        - "null"
+      description: Total liquidity depth in USD for DEX pool queries.
+    malicious:
+      type:
+        - boolean
+        - "null"
+      description: Whether indicator is confirmed malicious in threat intelligence feeds.
+    converted_amount:
+      type:
+        - number
+        - "null"
+      description: Converted fiat currency amount for foreign exchange queries.
+    rate:
+      type:
+        - number
+        - "null"
+      description: Applied currency exchange conversion rate.
+    cvss_score:
+      type:
+        - number
+        - "null"
+      description: CVSS base vulnerability severity score (0.0 to 10.0).
+    severity:
+      type:
+        - string
+        - "null"
+      description: Vulnerability severity rating (NONE, LOW, MEDIUM, HIGH, CRITICAL).
     signals:
       type: array
       items:
@@ -379,3 +469,7 @@ semantics:
     - ONCHAIN_TX_LOOKUP_GENERAL
     - FINANCIAL_DATA_GENERAL
     - FRAUD_DETECTION_GENERAL
+    - LIQUIDITY_DEPTH_VERIFY_GENERAL
+    - THREAT_INTELLIGENCE_INDICATOR
+    - CURRENCY_EXCHANGE_CONVERT
+    - CVE_LOOKUP_CVSS

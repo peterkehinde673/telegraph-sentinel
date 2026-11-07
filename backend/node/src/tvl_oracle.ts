@@ -279,23 +279,29 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
 }
 
 export async function handleMinerTvlLookup(req: Request, res: Response) {
-  const input = req.body?.input;
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
   const inputTarget = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
       ? (input.protocol || input.chain || input.asset || input.query || input.question || input.q)
       : undefined;
 
-  const chainInput = req.query?.chain || req.body?.chain || (input && typeof input === 'object' ? input.chain : undefined);
+  const chainInput = params?.chain || req.query?.chain || req.body?.chain || (input && typeof input === 'object' ? input.chain : undefined);
   const rawInput = chainInput
+    || params?.protocol
     || req.query?.protocol
     || req.body?.protocol
+    || params?.asset
     || req.query?.asset
     || req.body?.asset
+    || params?.query
     || req.query?.query
     || req.body?.query
+    || params?.question
     || req.query?.question
     || req.body?.question
+    || params?.q
     || req.query?.q
     || req.body?.q
     || inputTarget

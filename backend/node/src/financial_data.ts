@@ -18,8 +18,12 @@ const BENCHMARK_FINANCIALS: Record<string, FinancialSnapshot> = {
 };
 
 export async function handleMinerFinancialData(req: Request, res: Response) {
-  const input = req.body?.input;
-  const rawAsset = req.body?.asset
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
+  const rawAsset = params?.asset
+    || params?.symbol
+    || params?.query
+    || req.body?.asset
     || req.query?.asset
     || req.body?.symbol
     || req.query?.symbol

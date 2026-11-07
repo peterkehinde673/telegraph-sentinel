@@ -27,8 +27,11 @@ const BASELINE_GAS_GWEI: Record<string, number> = {
 
 // 1. GAS_PRICE_GENERAL
 export async function handleMinerGasPrice(req: Request, res: Response) {
-  const input = req.body?.input;
-  const rawChain = req.body?.chain
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
+  const rawChain = params?.chain
+    || params?.network
+    || req.body?.chain
     || req.query?.chain
     || req.body?.network
     || req.query?.network
@@ -85,8 +88,11 @@ export async function handleMinerGasPrice(req: Request, res: Response) {
 
 // 2. WALLET_BALANCE_CHECK_GENERAL
 export async function handleMinerWalletBalance(req: Request, res: Response) {
-  const input = req.body?.input;
-  const rawAddr = req.body?.address
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
+  const rawAddr = params?.address
+    || params?.wallet
+    || req.body?.address
     || req.query?.address
     || req.body?.wallet
     || req.query?.wallet
@@ -94,8 +100,8 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
     || req.body?.query
     || '0x0000000000000000000000000000000000000000';
 
-  const rawChain = req.body?.chain || req.query?.chain || (input && typeof input === 'object' ? input.chain : null) || 'ethereum';
-  const rawToken = req.body?.token || req.query?.token || (input && typeof input === 'object' ? input.token : null) || 'ETH';
+  const rawChain = params?.chain || req.body?.chain || req.query?.chain || (input && typeof input === 'object' ? input.chain : null) || 'ethereum';
+  const rawToken = params?.token || params?.token_symbol || req.body?.token || req.query?.token || (input && typeof input === 'object' ? input.token : null) || 'ETH';
 
   const address = String(rawAddr).trim();
   const chain = String(rawChain).toLowerCase().trim();
@@ -146,8 +152,12 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
 
 // 3. TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
 export async function handleMinerTotalSupply(req: Request, res: Response) {
-  const input = req.body?.input;
-  const rawToken = req.body?.token
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
+  const rawToken = params?.token
+    || params?.asset
+    || params?.symbol
+    || req.body?.token
     || req.query?.token
     || req.body?.asset
     || req.query?.asset
@@ -186,15 +196,19 @@ export async function handleMinerTotalSupply(req: Request, res: Response) {
 
 // 4. TOKEN_HOLDER_COUNT_GENERAL
 export async function handleMinerTokenHolders(req: Request, res: Response) {
-  const input = req.body?.input;
-  const rawToken = req.body?.token
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
+  const rawToken = params?.token
+    || params?.asset
+    || params?.symbol
+    || req.body?.token
     || req.query?.token
     || req.body?.asset
     || req.query?.asset
     || (input && typeof input === 'object' ? (input.token || input.asset) : input)
     || 'USDC';
 
-  const rawChain = req.body?.chain || req.query?.chain || (input && typeof input === 'object' ? input.chain : null) || 'ethereum';
+  const rawChain = params?.chain || req.body?.chain || req.query?.chain || (input && typeof input === 'object' ? input.chain : null) || 'ethereum';
   const tokenKey = String(rawToken).toLowerCase().replace(/[^a-z0-9]/g, '');
   const chain = String(rawChain).toLowerCase().trim();
   const nowIso = new Date().toISOString();
@@ -229,8 +243,12 @@ export async function handleMinerTokenHolders(req: Request, res: Response) {
 
 // 5. ONCHAIN_TX_LOOKUP_GENERAL
 export async function handleMinerTxLookup(req: Request, res: Response) {
-  const input = req.body?.input;
-  const rawTx = req.body?.tx_hash
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
+  const rawTx = params?.tx_hash
+    || params?.tx
+    || params?.hash
+    || req.body?.tx_hash
     || req.query?.tx_hash
     || req.body?.tx
     || req.query?.tx
@@ -238,7 +256,7 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
     || req.body?.query
     || '';
 
-  const rawChain = req.body?.chain || req.query?.chain || (input && typeof input === 'object' ? input.chain : null) || 'ethereum';
+  const rawChain = params?.chain || req.body?.chain || req.query?.chain || (input && typeof input === 'object' ? input.chain : null) || 'ethereum';
   const txHash = String(rawTx).trim();
   const chain = String(rawChain).toLowerCase().trim();
   const nowIso = new Date().toISOString();

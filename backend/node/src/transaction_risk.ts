@@ -122,21 +122,29 @@ export function evaluateTransactionRisk(txText: string): {
 }
 
 export async function handleMinerTransactionRisk(req: Request, res: Response) {
-  const input = req.body?.input;
+  const params = req.body?.params || req.query?.params;
+  const input = req.body?.input || params?.input;
   const inputTx = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
       ? (input.transaction || input.tx || input.tx_hash || input.calldata || input.query || input.question)
       : undefined;
 
-  const rawTx = req.body?.transaction
+  const rawTx = params?.transaction
+    || req.body?.transaction
     || req.query?.transaction
+    || params?.tx
     || req.body?.tx
     || req.query?.tx
+    || params?.tx_hash
     || req.body?.tx_hash
     || req.query?.tx_hash
+    || params?.calldata
+    || req.body?.calldata
+    || params?.query
     || req.body?.query
     || req.query?.query
+    || params?.question
     || req.body?.question
     || req.query?.question
     || inputTx

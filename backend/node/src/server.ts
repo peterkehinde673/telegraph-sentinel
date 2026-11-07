@@ -19,6 +19,7 @@ import { handleMinerTransactionRisk } from './transaction_risk';
 import { handleMinerSanctionsScreening } from './sanctions_screening';
 import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
 import { handleMinerFinancialData } from './financial_data';
+import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyExchange, handleMinerCveLookup } from './cyber_financial';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -50,7 +51,7 @@ app.get(['/sentinel-miner.yaml', '/miner.yaml'], (_req: Request, res: Response) 
   return res.send(serializeToYaml(generateDefaultSentinelYaml(host)));
 });
 
-// Telegraph Miner Endpoints (14 Canonical Intents)
+// Telegraph Miner Endpoints (18 Canonical Intents)
 app.all('/api/v1/miner/risk-assessment', handleMinerRiskAssessment); // CRYPTO_PRICE_USD
 app.all('/api/v1/miner/tvl', handleMinerTvlLookup); // TVL_LOOKUP_GENERAL
 app.all('/api/v1/miner/web-search', handleMinerWebSearch); // WEB_SEARCH_GENERAL
@@ -65,6 +66,10 @@ app.all('/api/v1/miner/token-holders', handleMinerTokenHolders); // TOKEN_HOLDER
 app.all('/api/v1/miner/tx-lookup', handleMinerTxLookup); // ONCHAIN_TX_LOOKUP_GENERAL
 app.all('/api/v1/miner/financial-data', handleMinerFinancialData); // FINANCIAL_DATA_GENERAL
 app.all('/api/v1/miner/fraud-detection', handleMinerFraudRisk); // FRAUD_DETECTION_GENERAL
+app.all('/api/v1/miner/liquidity-depth', handleMinerLiquidityDepth); // LIQUIDITY_DEPTH_VERIFY_GENERAL
+app.all('/api/v1/miner/threat-intel', handleMinerThreatIntel); // THREAT_INTELLIGENCE_INDICATOR
+app.all('/api/v1/miner/currency-exchange', handleMinerCurrencyExchange); // CURRENCY_EXCHANGE_CONVERT
+app.all('/api/v1/miner/cve-lookup', handleMinerCveLookup); // CVE_LOOKUP_CVSS
 
 app.get('/api/v1/miner/spec.yaml', (req: Request, res: Response) => {
   const publicPath = path.join(__dirname, '../public/sentinel-miner.yaml');
