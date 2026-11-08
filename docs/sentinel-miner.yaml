@@ -158,6 +158,8 @@ intent_mapping:
     output:
       price_usd: { path: price_usd }
       price: { path: price }
+      value: { path: value }
+      spot_price: { path: spot_price }
       confidence_score: { path: confidence_score }
       answer: { path: answer }
       brief: { path: brief }
@@ -165,6 +167,8 @@ intent_mapping:
     endpoint: /api/v1/miner/tvl
     output:
       tvl_usd: { path: tvl_usd }
+      tvl: { path: tvl }
+      value: { path: value }
       protocol_or_chain: { path: protocol_or_chain }
       as_of: { path: as_of }
   WEB_SEARCH_GENERAL:
@@ -172,6 +176,7 @@ intent_mapping:
     output:
       brief: { path: brief }
       answer: { path: answer }
+      summary: { path: summary }
   FRAUD_RISK_GENERAL:
     endpoint: /api/v1/miner/fraud-risk
     output:
@@ -182,6 +187,10 @@ intent_mapping:
     endpoint: /api/v1/miner/yield
     output:
       supply_apy: { path: supply_apy }
+      apy: { path: apy }
+      apy_bps: { path: apy_bps }
+      rate: { path: rate }
+      value: { path: value }
   TRANSACTION_RISK_GENERAL:
     endpoint: /api/v1/miner/transaction-risk
     output:
@@ -197,23 +206,38 @@ intent_mapping:
     endpoint: /api/v1/miner/gas-price
     output:
       gas_price_gwei: { path: gas_price_gwei }
+      gas_price: { path: gas_price }
+      gwei: { path: gwei }
+      base_fee_gwei: { path: base_fee_gwei }
+      value: { path: value }
       transfer_fee_usd: { path: transfer_fee_usd }
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /api/v1/miner/wallet-balance
     output:
       balance: { path: balance }
+      balance_wei: { path: balance_wei }
+      balance_eth: { path: balance_eth }
+      value: { path: value }
   TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
     endpoint: /api/v1/miner/total-supply
     output:
       total_supply: { path: total_supply }
+      supply: { path: supply }
+      value: { path: value }
   TOKEN_HOLDER_COUNT_GENERAL:
     endpoint: /api/v1/miner/token-holders
     output:
       holders_count: { path: holders_count }
+      token_holders_count: { path: token_holders_count }
+      holders: { path: holders }
+      count: { path: count }
+      value: { path: value }
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/tx-lookup
     output:
       status: { path: status }
+      tx_status: { path: tx_status }
+      confirmed: { path: confirmed }
       block_number: { path: block_number }
   FINANCIAL_DATA_GENERAL:
     endpoint: /api/v1/miner/financial-data
@@ -229,18 +253,30 @@ intent_mapping:
     endpoint: /api/v1/miner/liquidity-depth
     output:
       liquidity_usd: { path: liquidity_usd }
+      liquidity: { path: liquidity }
+      depth_usd: { path: depth_usd }
+      value: { path: value }
   THREAT_INTELLIGENCE_INDICATOR:
     endpoint: /api/v1/miner/threat-intel
     output:
       malicious: { path: malicious }
+      ioc_flagged: { path: ioc_flagged }
+      abuse_confidence: { path: abuse_confidence }
+      threat_level: { path: threat_level }
+      verdict: { path: verdict }
   CURRENCY_EXCHANGE_CONVERT:
     endpoint: /api/v1/miner/currency-exchange
     output:
       converted_amount: { path: converted_amount }
+      result: { path: result }
+      value: { path: value }
+      rate: { path: rate }
   CVE_LOOKUP_CVSS:
     endpoint: /api/v1/miner/cve-lookup
     output:
       cvss_score: { path: cvss_score }
+      cvss: { path: cvss }
+      score: { path: score }
       severity: { path: severity }
 
 input_schema:
