@@ -171,6 +171,9 @@ intent_mapping:
       value: { path: value }
       protocol_or_chain: { path: protocol_or_chain }
       as_of: { path: as_of }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   WEB_SEARCH_GENERAL:
     endpoint: /api/v1/miner/web-search
     output:
@@ -211,6 +214,9 @@ intent_mapping:
       base_fee_gwei: { path: base_fee_gwei }
       value: { path: value }
       transfer_fee_usd: { path: transfer_fee_usd }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /api/v1/miner/wallet-balance
     output:
@@ -218,12 +224,18 @@ intent_mapping:
       balance_wei: { path: balance_wei }
       balance_eth: { path: balance_eth }
       value: { path: value }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
     endpoint: /api/v1/miner/total-supply
     output:
       total_supply: { path: total_supply }
       supply: { path: supply }
       value: { path: value }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   TOKEN_HOLDER_COUNT_GENERAL:
     endpoint: /api/v1/miner/token-holders
     output:
@@ -232,6 +244,9 @@ intent_mapping:
       holders: { path: holders }
       count: { path: count }
       value: { path: value }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/tx-lookup
     output:
@@ -239,6 +254,9 @@ intent_mapping:
       tx_status: { path: tx_status }
       confirmed: { path: confirmed }
       block_number: { path: block_number }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   FINANCIAL_DATA_GENERAL:
     endpoint: /api/v1/miner/financial-data
     output:
@@ -264,6 +282,9 @@ intent_mapping:
       abuse_confidence: { path: abuse_confidence }
       threat_level: { path: threat_level }
       verdict: { path: verdict }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   CURRENCY_EXCHANGE_CONVERT:
     endpoint: /api/v1/miner/currency-exchange
     output:
@@ -271,6 +292,9 @@ intent_mapping:
       result: { path: result }
       value: { path: value }
       rate: { path: rate }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
   CVE_LOOKUP_CVSS:
     endpoint: /api/v1/miner/cve-lookup
     output:
@@ -278,6 +302,9 @@ intent_mapping:
       cvss: { path: cvss }
       score: { path: score }
       severity: { path: severity }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
 
 input_schema:
   type: object

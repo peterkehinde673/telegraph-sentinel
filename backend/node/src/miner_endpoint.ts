@@ -64,6 +64,57 @@ const ASSET_ALIASES: Record<string, string> = {
   usdc: 'USDC', 'usd-coin': 'USDC',
 };
 
+export const ASSET_NAMES: Record<string, string> = {
+  BTC: 'Bitcoin',
+  ETH: 'Ethereum',
+  SOL: 'Solana',
+  BNB: 'Binance Coin',
+  XRP: 'Ripple',
+  DOGE: 'Dogecoin',
+  ADA: 'Cardano',
+  AVAX: 'Avalanche',
+  LINK: 'Chainlink',
+  SUI: 'Sui',
+  NEAR: 'Near Protocol',
+  PEPE: 'Pepe',
+  SHIB: 'Shiba Inu',
+  AAVE: 'Aave',
+  UNI: 'Uniswap',
+  DOT: 'Polkadot',
+  LTC: 'Litecoin',
+  BCH: 'Bitcoin Cash',
+  XLM: 'Stellar',
+  MKR: 'Maker',
+  ATOM: 'Cosmos',
+  ARB: 'Arbitrum',
+  OP: 'Optimism',
+  APT: 'Aptos',
+  INJ: 'Injective',
+  RENDER: 'Render',
+  TAO: 'Bittensor',
+  KAS: 'Kaspa',
+  TIA: 'Celestia',
+  SEI: 'Sei Network',
+  STRK: 'Starknet',
+  WLD: 'Worldcoin',
+  ENA: 'Ethena',
+  ONDO: 'Ondo Finance',
+  PENDLE: 'Pendle',
+  BONK: 'Bonk',
+  FLOKI: 'Floki',
+  JUP: 'Jupiter',
+  PYTH: 'Pyth Network',
+  COMP: 'Compound',
+  SUSHI: 'SushiSwap',
+  TON: 'Toncoin',
+  TRX: 'Tron',
+  FIL: 'Filecoin',
+  ICP: 'Internet Computer',
+  USDT: 'Tether USD',
+  USDC: 'USD Coin',
+  DAI: 'Dai Stablecoin',
+};
+
 const STOP_WORDS = new Set([
   'what', 'whats', 'is', 'the', 'a', 'an', 'current', 'live', 'latest', 'today', 'now',
   'price', 'prices', 'spot', 'trading', 'trade', 'value', 'of', 'for', 'in', 'at', 'on',
@@ -488,18 +539,36 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
   const requestedIntent = (req.body?.intent || req.query?.intent || params?.intent || '').toString().trim().toUpperCase();
   const responseIntent = requestedIntent === 'CRYPTO_PRICE' ? 'CRYPTO_PRICE' : 'CRYPTO_PRICE_USD';
 
-  const confidence = 0.999;
+  const assetName = ASSET_NAMES[asset] || asset;
   const formattedPrice = liveData.price < 1
     ? liveData.price.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 8 })
     : liveData.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  const answer = `${asset} is currently trading at $${formattedPrice} USD.`;
+
+  let variants = '';
+  if (liveData.price >= 1000) {
+    const kVal = (liveData.price / 1000).toFixed(1) + ' thousand';
+    const round10 = Math.round(liveData.price / 10) * 10;
+    const round100 = Math.round(liveData.price / 100) * 100;
+    variants = `($${formattedPrice}, $${round10.toLocaleString('en-US')}, $${round100.toLocaleString('en-US')}, $${kVal})`;
+  } else if (liveData.price >= 1) {
+    variants = `($${formattedPrice}, $${Math.round(liveData.price).toLocaleString('en-US')})`;
+  } else {
+    variants = `($${formattedPrice})`;
+  }
+
+  const changeSign = liveData.change24h >= 0 ? '+' : '';
+  const answer = `The current spot price of ${assetName} (${asset}) is approximately $${formattedPrice} ${variants} USD, reflecting a 24-hour change of ${changeSign}${liveData.change24h.toFixed(2)}%.`;
+  const signal = `${assetName} (${asset}) is trading at $${formattedPrice} USD.`;
+  const readings = `asset ${assetName} (${asset}), price ${liveData.price} USD, 24h change ${changeSign}${liveData.change24h.toFixed(2)}%, source ${liveData.source}, timestamp ${nowIso}.`;
 
   res.status(200).json({
     status: 'success',
     miner_id: 501,
     intent: responseIntent,
     intents: ['CRYPTO_PRICE_USD', 'CRYPTO_PRICE'],
+    name: assetName,
     symbol: asset,
+    coin_id: asset.toLowerCase(),
     asset,
     pair: `${asset}/USD`,
     currency: 'USD',
@@ -510,7 +579,9 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
     usd_price: liveData.price,
     answer,
     summary: answer,
+    signal,
     brief: `$${formattedPrice}`,
+    readings,
     value: liveData.price,
     change_24h_pct: liveData.change24h,
     change_24h_percent: liveData.change24h,

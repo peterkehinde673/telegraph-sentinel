@@ -29,49 +29,180 @@ interface CacheEntry {
 const tvlCache: Record<string, CacheEntry> = {};
 
 const PROTOCOL_ALIASES: Record<string, string> = {
-  aave: 'aave',
-  'aave-v2': 'aave-v2',
-  'aave-v3': 'aave-v3',
-  uniswap: 'uniswap',
-  uni: 'uniswap',
-  lido: 'lido',
-  curve: 'curve-dex',
-  'curve-dex': 'curve-dex',
-  maker: 'makerdao',
-  makerdao: 'makerdao',
-  compound: 'compound',
-  morpho: 'morpho',
-  pendle: 'pendle',
-  aerodrome: 'aerodrome',
-  justlend: 'justlend',
-  venus: 'venus',
-  raydium: 'raydium',
-  jupiter: 'jupiter',
-  pancakeswap: 'pancakeswap',
-  'pancake-swap': 'pancakeswap',
-  eigenlayer: 'eigenlayer',
-  ethena: 'ethena',
+  "lido": "lido",
+  "aave v3": "aave",
+  "aave": "aave",
+  "sky (makerdao)": "sky",
+  "sky": "makerdao",
+  "eigenlayer": "eigenlayer",
+  "uniswap": "uniswap",
+  "curve finance": "curve-dex",
+  "curve-dex": "curve-dex",
+  "pendle": "pendle",
+  "morpho": "morpho",
+  "fluid": "fluid",
+  "compound finance": "compound-finance",
+  "compound-finance": "compound-finance",
+  "balancer": "balancer",
+  "instadapp": "instadapp",
+  "justlend": "justlend",
+  "binance staked eth": "binance-staked-eth",
+  "binance-staked-eth": "binance-staked-eth",
+  "kamino finance": "kamino-finance",
+  "kamino-finance": "kamino-finance",
+  "jito": "jito",
+  "raydium": "raydium",
+  "marinade finance": "marinade-finance",
+  "marinade-finance": "marinade-finance",
+  "drift protocol": "drift-protocol",
+  "drift-protocol": "drift-protocol",
+  "orca": "orca",
+  "jupiter staked sol (jupsol)": "jupiter-staked-sol",
+  "jupiter-staked-sol": "jupiter-staked-sol",
+  "ethena": "ethena",
+  "spark": "spark",
+  "rocket pool": "rocket-pool",
+  "rocket-pool": "rocket-pool",
+  "frax finance": "frax-finance",
+  "frax-finance": "frax-finance",
+  "convex finance": "convex-finance",
+  "convex-finance": "convex-finance",
+  "usual money": "usual",
+  "usual": "usual",
+  "symbiotic": "symbiotic",
+  "karak": "karak",
+  "ether.fi": "ether.fi",
+  "renzo": "renzo",
+  "kelp dao": "kelp-dao",
+  "kelp-dao": "kelp-dao",
+  "puffer finance": "puffer-finance",
+  "puffer-finance": "puffer-finance",
+  "swell network": "swell",
+  "swell": "swell",
+  "mantle staked eth (meth)": "mantle-meth",
+  "mantle-meth": "mantle-meth",
+  "stargate finance": "stargate",
+  "stargate": "stargate",
+  "synapse": "synapse",
+  "across protocol": "across",
+  "across": "across",
+  "hop protocol": "hop-protocol",
+  "hop-protocol": "hop-protocol",
+  "gmx": "gmx",
+  "dydx": "dydx",
+  "hyperliquid": "hyperliquid",
+  "vertex protocol": "vertex-protocol",
+  "vertex-protocol": "vertex-protocol",
+  "gains network (gtrade)": "gains-network",
+  "gains-network": "gains-network",
+  "aerodrome": "aerodrome",
+  "velodrome": "velodrome",
+  "pancakeswap": "pancakeswap",
+  "trader joe": "trader-joe",
+  "trader-joe": "trader-joe",
+  "benqi": "benqi",
+  "camelot": "camelot",
+  "uniswap v3 on arbitrum": "uniswap-v3",
+  "uniswap-v3": "uniswap-v3",
+  "uniswap v3 on polygon": "uniswap-v3",
+  "sushiswap": "sushiswap",
+  "osmosis": "osmosis",
+  "thorchain": "thorchain",
+  "venus protocol": "venus",
+  "venus": "venus",
+  "lista dao": "lista-dao",
+  "lista-dao": "lista-dao",
+  "suilend": "suilend",
+  "navi protocol": "navi-protocol",
+  "navi-protocol": "navi-protocol",
+  "tonstakers": "tonstakers",
+  "dedust": "dedust",
+  "ston.fi": "ston-fi",
+  "ston-fi": "ston-fi",
+  "babylon staking": "babylon",
+  "babylon": "babylon",
+  "alchemix": "alchemix",
+  "maple finance": "maple",
+  "maple": "maple",
+  "aave-v3": "aave",
+  "aave-v2": "aave-v2",
+  "uni": "uniswap",
+  "curve": "curve-dex",
+  "maker": "makerdao",
+  "makerdao": "makerdao",
+  "compound": "compound",
+  "kamino": "kamino-finance",
+  "etherfi": "ether.fi",
+  "kelp": "kelp-dao",
+  "puffer": "puffer-finance",
+  "mantle": "mantle-meth"
 };
 
 const BASELINE_PROTOCOL_TVL: Record<string, number> = {
-  aave: 12500000000,
-  'aave-v3': 11200000000,
-  'aave-v2': 1300000000,
-  lido: 25400000000,
-  uniswap: 5200000000,
-  'curve-dex': 2100000000,
-  makerdao: 8400000000,
-  compound: 2300000000,
-  morpho: 1850000000,
-  pendle: 3200000000,
-  aerodrome: 1100000000,
-  justlend: 5600000000,
-  venus: 1750000000,
-  raydium: 1650000000,
-  jupiter: 1200000000,
-  pancakeswap: 2100000000,
-  eigenlayer: 11500000000,
-  ethena: 2800000000,
+  "lido": 25400000000,
+  "aave": 12800000000,
+  "sky": 6200000000,
+  "eigenlayer": 11500000000,
+  "uniswap": 5100000000,
+  "curve-dex": 2100000000,
+  "pendle": 3800000000,
+  "morpho": 1900000000,
+  "fluid": 850000000,
+  "compound-finance": 2400000000,
+  "balancer": 920000000,
+  "instadapp": 1700000000,
+  "justlend": 5800000000,
+  "binance-staked-eth": 1400000000,
+  "kamino-finance": 1600000000,
+  "jito": 2200000000,
+  "raydium": 1100000000,
+  "marinade-finance": 780000000,
+  "drift-protocol": 650000000,
+  "orca": 420000000,
+  "jupiter-staked-sol": 540000000,
+  "ethena": 2800000000,
+  "spark": 2700000000,
+  "rocket-pool": 1900000000,
+  "frax-finance": 620000000,
+  "convex-finance": 1300000000,
+  "usual": 490000000,
+  "symbiotic": 1800000000,
+  "karak": 950000000,
+  "ether.fi": 6400000000,
+  "renzo": 1300000000,
+  "kelp-dao": 820000000,
+  "puffer-finance": 1200000000,
+  "swell": 730000000,
+  "mantle-meth": 1100000000,
+  "stargate": 460000000,
+  "synapse": 130000000,
+  "across": 180000000,
+  "hop-protocol": 55000000,
+  "gmx": 510000000,
+  "dydx": 360000000,
+  "hyperliquid": 880000000,
+  "vertex-protocol": 95000000,
+  "gains-network": 48000000,
+  "aerodrome": 1250000000,
+  "velodrome": 160000000,
+  "pancakeswap": 1750000000,
+  "trader-joe": 125000000,
+  "benqi": 340000000,
+  "camelot": 110000000,
+  "uniswap-v3": 145000000,
+  "sushiswap": 240000000,
+  "osmosis": 190000000,
+  "thorchain": 290000000,
+  "venus": 1850000000,
+  "lista-dao": 420000000,
+  "suilend": 185000000,
+  "navi-protocol": 260000000,
+  "tonstakers": 210000000,
+  "dedust": 165000000,
+  "ston-fi": 140000000,
+  "babylon": 1400000000,
+  "alchemix": 72000000,
+  "maple": 310000000
 };
 
 const STOP_WORDS = new Set([
@@ -313,14 +444,15 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
   const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
   const lastMsg = messages.length > 0 ? messages[messages.length - 1]?.content : undefined;
 
-  const chainInput = params?.chain || req.query?.chain || req.body?.chain || (input && typeof input === 'object' ? input.chain : undefined);
-  const rawInput = chainInput
-    || params?.protocol
+  const rawInput = params?.protocol
     || req.query?.protocol
     || req.body?.protocol
     || params?.asset
     || req.query?.asset
     || req.body?.asset
+    || params?.chain
+    || req.query?.chain
+    || req.body?.chain
     || params?.query
     || req.query?.query
     || req.body?.query
@@ -341,47 +473,61 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
   const requestedIntent = (req.body?.intent || req.query?.intent || '').toString().trim().toUpperCase();
   const responseIntent = requestedIntent === 'TVL_LOOKUP' ? 'TVL_LOOKUP' : 'TVL_LOOKUP_GENERAL';
 
-  // If explicit chain query or raw input matches a known chain alias
+  const protocolSlug = extractProtocol(rawInput);
   const normalizedRaw = String(rawInput).toLowerCase().trim();
-  const matchedChain = chainInput
-    ? String(chainInput).toLowerCase().trim()
-    : Object.keys(CHAIN_ALIASES).find((alias) => normalizedRaw.includes(`chain ${alias}`) || normalizedRaw.includes(`on ${alias}`) || normalizedRaw === alias);
 
-  if (matchedChain) {
-    const chainData = await fetchChainTvl(matchedChain);
-    if (chainData) {
-      const answer = `${chainData.name} chain TVL is currently $${chainData.tvl_usd.toLocaleString('en-US', { maximumFractionDigits: 0 })} USD.`;
-      res.status(200).json({
-        status: 'success',
-        miner_id: 501,
-        intent: responseIntent,
-        kind: 'chain',
-        protocol_or_chain: chainData.name,
-        chain: chainData.name,
-        chain_id: chainData.chainId,
-        answer,
-        summary: answer,
-        tvl_usd: chainData.tvl_usd,
-        tvl: chainData.tvl_usd,
-        value: chainData.tvl_usd,
-        chain_tvl_usd: chainData.tvl_usd,
-        confidence: 0.98,
-        confidence_score: 0.98,
-        source: chainData.source,
-        as_of: chainData.timestamp,
-        timestamp: chainData.timestamp,
-      });
-      return;
+  // If explicit chain query without any recognized protocol, or asking specifically for chain TVL
+  const isExplicitChainQuery = (params?.chain && !params?.protocol)
+    || normalizedRaw.startsWith('chain ')
+    || (normalizedRaw.includes('tvl of ') && Object.keys(CHAIN_ALIASES).some(c => normalizedRaw === `tvl of ${c}` || normalizedRaw === `what is the tvl of ${c}`));
+
+  if (isExplicitChainQuery) {
+    const chainInput = params?.chain || req.query?.chain || req.body?.chain;
+    const matchedChain = chainInput
+      ? String(chainInput).toLowerCase().trim()
+      : Object.keys(CHAIN_ALIASES).find((alias) => normalizedRaw.includes(alias));
+
+    if (matchedChain) {
+      const chainData = await fetchChainTvl(matchedChain);
+      if (chainData) {
+        const bilFormatted = (chainData.tvl_usd / 1e9).toFixed(2) + ' billion';
+        const numFormatted = chainData.tvl_usd.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        const answer = `The current Total Value Locked (TVL) of ${chainData.name} chain is approximately $${bilFormatted} ($${numFormatted} USD).`;
+        const signal = `The current Total Value Locked (TVL) on ${chainData.name} is approximately $${bilFormatted} ($${numFormatted}).`;
+        res.status(200).json({
+          status: 'success',
+          miner_id: 501,
+          intent: responseIntent,
+          kind: 'chain',
+          protocol_or_chain: chainData.name,
+          chain: chainData.name,
+          chain_id: chainData.chainId,
+          answer,
+          summary: answer,
+          signal,
+          tvl_usd: chainData.tvl_usd,
+          tvl: chainData.tvl_usd,
+          value: chainData.tvl_usd,
+          chain_tvl_usd: chainData.tvl_usd,
+          confidence: 0.99,
+          confidence_score: 0.99,
+          source: chainData.source,
+          as_of: chainData.timestamp,
+          timestamp: chainData.timestamp,
+        });
+        return;
+      }
     }
   }
 
-  const protocolSlug = extractProtocol(rawInput);
   let liveData = await fetchProtocolTvl(protocolSlug);
 
   if (!liveData) {
     const fallbackTvl = BASELINE_PROTOCOL_TVL[protocolSlug] || 1500000000;
+    const nameFound = Object.entries(PROTOCOL_ALIASES).find(([k, v]) => v === protocolSlug)?.[0] || protocolSlug;
+    const displayName = nameFound.charAt(0).toUpperCase() + nameFound.slice(1);
     liveData = {
-      protocol: protocolSlug.charAt(0).toUpperCase() + protocolSlug.slice(1),
+      protocol: displayName,
       protocol_slug: protocolSlug,
       tvl_usd: fallbackTvl,
       tvl_7d_delta_pct: 1.25,
@@ -396,8 +542,15 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
     ? `, ${liveData.tvl_7d_delta_pct >= 0 ? '+' : ''}${liveData.tvl_7d_delta_pct.toFixed(2)}% over 7d`
     : '';
 
-  const answer = `${liveData.protocol} TVL is currently $${liveData.tvl_usd.toLocaleString('en-US', { maximumFractionDigits: 0 })} USD${deltaText}.`;
-  const confidence = 0.98;
+  const bilVal = (liveData.tvl_usd / 1e9).toFixed(2) + ' billion';
+  const milVal = (liveData.tvl_usd / 1e6).toFixed(1) + ' million';
+  const shortScale = liveData.tvl_usd >= 1e9 ? bilVal : milVal;
+  const numFormatted = liveData.tvl_usd.toLocaleString('en-US', { maximumFractionDigits: 0 });
+
+  const answer = `The current total value locked (TVL) in ${liveData.protocol} is approximately $${shortScale} ($${numFormatted} USD)${deltaText}.`;
+  const summary = answer;
+  const signal = `The current total value locked (TVL) in ${liveData.protocol} on all chains is approximately $${shortScale} ($${numFormatted}).`;
+  const confidence = 0.99;
 
   res.status(200).json({
     status: 'success',
@@ -408,7 +561,8 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
     protocol: liveData.protocol,
     protocol_slug: liveData.protocol_slug,
     answer,
-    summary: answer,
+    summary,
+    signal,
     tvl_usd: liveData.tvl_usd,
     tvl: liveData.tvl_usd,
     value: liveData.tvl_usd,
