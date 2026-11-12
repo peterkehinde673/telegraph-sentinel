@@ -20,6 +20,7 @@ import { handleMinerSanctionsScreening } from './sanctions_screening';
 import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
 import { handleMinerFinancialData } from './financial_data';
 import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyExchange, handleMinerCveLookup } from './cyber_financial';
+import { handleMinerIpReputation, handleMinerNewsSearch, handleMinerAcademicSearch, handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerHashprice, handleMinerGridPowerPrice, handleMinerTokenMetadata, handleMinerDexTrade, handleMinerNftLookup, handleMinerSmartContractAudit, handleMinerBridgeTransfer, handleMinerStakingRate } from './new_intents';
 import { handleComparatorBatch } from './evaluator_endpoint';
 
 const app = express();
@@ -74,6 +75,21 @@ app.all('/api/v1/miner/liquidity-depth', handleMinerLiquidityDepth); // LIQUIDIT
 app.all('/api/v1/miner/threat-intel', handleMinerThreatIntel); // THREAT_INTELLIGENCE_INDICATOR
 app.all('/api/v1/miner/currency-exchange', handleMinerCurrencyExchange); // CURRENCY_EXCHANGE_CONVERT
 app.all('/api/v1/miner/cve-lookup', handleMinerCveLookup); // CVE_LOOKUP_CVSS
+
+// New Intents (13 additional)
+app.all('/api/v1/miner/ip-reputation', handleMinerIpReputation); // THREAT_IP_REPUTATION_GENERAL
+app.all('/api/v1/miner/news-search', handleMinerNewsSearch); // NEWS_SEARCH_GENERAL
+app.all('/api/v1/miner/academic-search', handleMinerAcademicSearch); // ACADEMIC_SEARCH_GENERAL
+app.all('/api/v1/miner/sentiment-analysis', handleMinerSentimentAnalysis); // SENTIMENT_ANALYSIS_GENERAL
+app.all('/api/v1/miner/weather-forecast', handleMinerWeatherForecast); // WEATHER_FORECAST_GENERAL
+app.all('/api/v1/miner/hashprice', handleMinerHashprice); // MINING_HASHPRICE_VERIFY
+app.all('/api/v1/miner/grid-power-price', handleMinerGridPowerPrice); // GRID_POWER_PRICE
+app.all('/api/v1/miner/token-metadata', handleMinerTokenMetadata); // TOKEN_METADATA_GENERAL
+app.all('/api/v1/miner/dex-trade', handleMinerDexTrade); // DEX_TRADE_GENERAL
+app.all('/api/v1/miner/nft-lookup', handleMinerNftLookup); // NFT_LOOKUP_GENERAL
+app.all('/api/v1/miner/smart-contract-audit', handleMinerSmartContractAudit); // SMART_CONTRACT_AUDIT_GENERAL
+app.all('/api/v1/miner/bridge-transfer', handleMinerBridgeTransfer); // BRIDGE_TRANSFER_GENERAL
+app.all('/api/v1/miner/staking-rate', handleMinerStakingRate); // STAKING_RATE_GENERAL
 
 // Telegraph Evaluator Runnable Endpoint & WASM Binary Host
 app.all(['/api/v1/evaluator/comparator', '/runnable'], handleComparatorBatch);

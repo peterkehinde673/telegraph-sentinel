@@ -152,6 +152,97 @@ endpoints:
     intents:
       - CVE_LOOKUP_CVSS
 
+  - path: /api/v1/miner/ip-reputation
+    external_path: /api/v1/miner/ip-reputation
+    method: POST
+    description: THREAT_IP_REPUTATION_GENERAL. IP address threat reputation and abuse confidence scoring oracle backed by multi-source threat feeds.
+    intents:
+      - THREAT_IP_REPUTATION_GENERAL
+
+  - path: /api/v1/miner/news-search
+    external_path: /api/v1/miner/news-search
+    method: POST
+    description: NEWS_SEARCH_GENERAL. Real-time news article search and aggregation engine with source provenance and recency controls.
+    intents:
+      - NEWS_SEARCH_GENERAL
+
+  - path: /api/v1/miner/academic-search
+    external_path: /api/v1/miner/academic-search
+    method: POST
+    description: ACADEMIC_SEARCH_GENERAL. Scholarly literature and peer-reviewed paper search oracle via Crossref and Semantic Scholar.
+    intents:
+      - ACADEMIC_SEARCH_GENERAL
+
+  - path: /api/v1/miner/sentiment-analysis
+    external_path: /api/v1/miner/sentiment-analysis
+    method: POST
+    description: SENTIMENT_ANALYSIS_GENERAL. Text and market sentiment polarity analysis engine for crypto, financial, and general content.
+    intents:
+      - SENTIMENT_ANALYSIS_GENERAL
+
+  - path: /api/v1/miner/weather-forecast
+    external_path: /api/v1/miner/weather-forecast
+    method: POST
+    description: WEATHER_FORECAST_GENERAL. Location-based meteorological forecast intelligence oracle backed by Open-Meteo data.
+    intents:
+      - WEATHER_FORECAST_GENERAL
+
+  - path: /api/v1/miner/hashprice
+    external_path: /api/v1/miner/hashprice
+    method: POST
+    description: MINING_HASHPRICE_VERIFY. Bitcoin mining hashprice, difficulty, and profitability metrics oracle.
+    intents:
+      - MINING_HASHPRICE_VERIFY
+
+  - path: /api/v1/miner/grid-power-price
+    external_path: /api/v1/miner/grid-power-price
+    method: POST
+    description: GRID_POWER_PRICE. Regional electricity grid nodal locational marginal pricing and spot rate oracle.
+    intents:
+      - GRID_POWER_PRICE
+
+  - path: /api/v1/miner/token-metadata
+    external_path: /api/v1/miner/token-metadata
+    method: POST
+    description: TOKEN_METADATA_GENERAL. Token metadata resolution oracle reporting name, symbol, decimals, standard, and contract address.
+    intents:
+      - TOKEN_METADATA_GENERAL
+
+  - path: /api/v1/miner/dex-trade
+    external_path: /api/v1/miner/dex-trade
+    method: POST
+    description: DEX_TRADE_GENERAL. Decentralized exchange trade data, pool liquidity, and swap execution intelligence oracle.
+    intents:
+      - DEX_TRADE_GENERAL
+
+  - path: /api/v1/miner/nft-lookup
+    external_path: /api/v1/miner/nft-lookup
+    method: POST
+    description: NFT_LOOKUP_GENERAL. NFT collection metadata, floor pricing, ownership lineage, and rarity oracle.
+    intents:
+      - NFT_LOOKUP_GENERAL
+
+  - path: /api/v1/miner/smart-contract-audit
+    external_path: /api/v1/miner/smart-contract-audit
+    method: POST
+    description: SMART_CONTRACT_AUDIT_GENERAL. Smart contract verification, ABI lookup, and security posture assessment oracle.
+    intents:
+      - SMART_CONTRACT_AUDIT_GENERAL
+
+  - path: /api/v1/miner/bridge-transfer
+    external_path: /api/v1/miner/bridge-transfer
+    method: POST
+    description: BRIDGE_TRANSFER_GENERAL. Cross-chain bridge protocol tracking, TVL, and transfer finality oracle.
+    intents:
+      - BRIDGE_TRANSFER_GENERAL
+
+  - path: /api/v1/miner/staking-rate
+    external_path: /api/v1/miner/staking-rate
+    method: POST
+    description: STAKING_RATE_GENERAL. Protocol-specific staking yield, APY, and validator reward rate oracle.
+    intents:
+      - STAKING_RATE_GENERAL
+
 intent_mapping:
   CRYPTO_PRICE_USD:
     endpoint: /api/v1/miner/risk-assessment
@@ -305,6 +396,92 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+  THREAT_IP_REPUTATION_GENERAL:
+    endpoint: /api/v1/miner/ip-reputation
+    output:
+      threat_level: { path: threat_level }
+      abuse_confidence: { path: abuse_confidence }
+      malicious: { path: malicious }
+      verdict: { path: verdict }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+  NEWS_SEARCH_GENERAL:
+    endpoint: /api/v1/miner/news-search
+    output:
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+  ACADEMIC_SEARCH_GENERAL:
+    endpoint: /api/v1/miner/academic-search
+    output:
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+  SENTIMENT_ANALYSIS_GENERAL:
+    endpoint: /api/v1/miner/sentiment-analysis
+    output:
+      sentiment: { path: sentiment }
+      polarity: { path: polarity }
+      answer: { path: answer }
+      summary: { path: summary }
+  WEATHER_FORECAST_GENERAL:
+    endpoint: /api/v1/miner/weather-forecast
+    output:
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+  MINING_HASHPRICE_VERIFY:
+    endpoint: /api/v1/miner/hashprice
+    output:
+      hashprice_usd_th_day: { path: hashprice_usd_th_day }
+      answer: { path: answer }
+      summary: { path: summary }
+  GRID_POWER_PRICE:
+    endpoint: /api/v1/miner/grid-power-price
+    output:
+      price_kwh: { path: price_kwh }
+      price_mwh: { path: price_mwh }
+      answer: { path: answer }
+      summary: { path: summary }
+  TOKEN_METADATA_GENERAL:
+    endpoint: /api/v1/miner/token-metadata
+    output:
+      name: { path: name }
+      symbol: { path: symbol }
+      decimals: { path: decimals }
+      answer: { path: answer }
+      summary: { path: summary }
+  DEX_TRADE_GENERAL:
+    endpoint: /api/v1/miner/dex-trade
+    output:
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+  NFT_LOOKUP_GENERAL:
+    endpoint: /api/v1/miner/nft-lookup
+    output:
+      floor_price_eth: { path: floor_price_eth }
+      answer: { path: answer }
+      summary: { path: summary }
+  SMART_CONTRACT_AUDIT_GENERAL:
+    endpoint: /api/v1/miner/smart-contract-audit
+    output:
+      verified: { path: verified }
+      answer: { path: answer }
+      summary: { path: summary }
+  BRIDGE_TRANSFER_GENERAL:
+    endpoint: /api/v1/miner/bridge-transfer
+    output:
+      tvl: { path: tvl }
+      answer: { path: answer }
+      summary: { path: summary }
+  STAKING_RATE_GENERAL:
+    endpoint: /api/v1/miner/staking-rate
+    output:
+      apy: { path: apy }
+      answer: { path: answer }
+      summary: { path: summary }
 
 input_schema:
   type: object
@@ -552,6 +729,19 @@ semantics:
     - THREAT_INTELLIGENCE_INDICATOR
     - CURRENCY_EXCHANGE_CONVERT
     - CVE_LOOKUP_CVSS
+    - THREAT_IP_REPUTATION_GENERAL
+    - NEWS_SEARCH_GENERAL
+    - ACADEMIC_SEARCH_GENERAL
+    - SENTIMENT_ANALYSIS_GENERAL
+    - WEATHER_FORECAST_GENERAL
+    - MINING_HASHPRICE_VERIFY
+    - GRID_POWER_PRICE
+    - TOKEN_METADATA_GENERAL
+    - DEX_TRADE_GENERAL
+    - NFT_LOOKUP_GENERAL
+    - SMART_CONTRACT_AUDIT_GENERAL
+    - BRIDGE_TRANSFER_GENERAL
+    - STAKING_RATE_GENERAL
 
 on_chain:
   description: Autonomous DeFi risk intelligence and multi-oracle evaluation signals.
