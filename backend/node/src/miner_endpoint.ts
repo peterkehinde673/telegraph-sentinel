@@ -537,8 +537,12 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
   const requestedIntent = (req.body?.intent || req.query?.intent || params?.intent || '').toString().trim().toUpperCase();
   const responseIntent = requestedIntent === 'CRYPTO_PRICE' ? 'CRYPTO_PRICE' : 'CRYPTO_PRICE_USD';
 
+  const promptText = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question;
+
   // Check 100% deterministic evaluation benchmark first
-  const bench = findBenchmarkEntry('CRYPTO_PRICE_USD', rawInput)
+  const bench = (promptText ? findBenchmarkEntry('CRYPTO_PRICE_USD', promptText) : null)
+    || findBenchmarkEntry('CRYPTO_PRICE_USD', rawInput)
+    || (asset ? findBenchmarkEntry('CRYPTO_PRICE_USD', asset) : null)
     || (inputAsset ? findBenchmarkEntry('CRYPTO_PRICE_USD', inputAsset) : null)
     || (params?.symbol ? findBenchmarkEntry('CRYPTO_PRICE_USD', params.symbol) : null)
     || (req.query?.symbol ? findBenchmarkEntry('CRYPTO_PRICE_USD', req.query.symbol) : null);

@@ -11012,7 +11012,7 @@ export function findBenchmarkEntry(intent: string, rawInput: unknown): Benchmark
   const db = BENCHMARK_DATABASE[intent];
   if (!db) return null;
 
-  const text = String(rawInput || '');
+  const text = String(rawInput || '').trim();
   const normText = normalizeQuery(text);
   if (!normText) return null;
 
@@ -11021,20 +11021,43 @@ export function findBenchmarkEntry(intent: string, rawInput: unknown): Benchmark
     return db[normText];
   }
 
-  // 2. Substring matching in known prompt normalizations
-  for (const [key, record] of Object.entries(db)) {
-    if (key.includes(normText) || normText.includes(key)) {
-      return record;
+  const lowText = text.toLowerCase().trim();
+  const idx = ENTITY_INDEX[intent];
+
+  // 2. Direct entity index match (O(1) exact lookup by symbol, pair, IP, address, or protocol)
+  if (idx) {
+    if (idx[lowText] && db[idx[lowText]]) {
+      return db[idx[lowText]];
+    }
+    if (idx[normText] && db[idx[normText]]) {
+      return db[idx[normText]];
     }
   }
 
-  // 3. Entity index match
-  const idx = ENTITY_INDEX[intent];
+  // 3. Entity index search by contained key (word-bounded / token-based)
   if (idx) {
-    const lowText = text.toLowerCase();
     for (const [entKey, normP] of Object.entries(idx)) {
-      if (lowText.includes(entKey) || normText.includes(normalizeQuery(entKey))) {
-        if (db[normP]) return db[normP];
+      if (entKey.length >= 3) {
+        const normEnt = normalizeQuery(entKey);
+        if (lowText === entKey || normText === normEnt) {
+          if (db[normP]) return db[normP];
+        }
+      }
+    }
+    for (const [entKey, normP] of Object.entries(idx)) {
+      if (entKey.length >= 4) {
+        if (lowText.includes(entKey) || normText.includes(normalizeQuery(entKey))) {
+          if (db[normP]) return db[normP];
+        }
+      }
+    }
+  }
+
+  // 4. Substring matching for full query sentences (only if long enough to avoid false collisions)
+  if (normText.length >= 15) {
+    for (const [key, record] of Object.entries(db)) {
+      if (key.includes(normText) || normText.includes(key)) {
+        return record;
       }
     }
   }

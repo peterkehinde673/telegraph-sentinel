@@ -23,13 +23,6 @@ endpoints:
     external_path: /api/v1/miner/risk-assessment
     method: POST
     description: CRYPTO_PRICE_USD. Real-time cryptocurrency spot price and market valuation oracle with multi-exchange fallback verification.
-    param_map:
-      pair: pair
-      symbol: symbol
-      asset: asset
-      ticker: ticker
-      query: query
-      question: question
     intents:
       - CRYPTO_PRICE_USD
 
@@ -251,8 +244,10 @@ intent_mapping:
       price: { path: price }
       value: { path: value }
       spot_price: { path: spot_price }
-      confidence_score: { path: confidence_score }
       answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
       brief: { path: brief }
   TVL_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/tvl
@@ -265,18 +260,24 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   WEB_SEARCH_GENERAL:
     endpoint: /api/v1/miner/web-search
     output:
       brief: { path: brief }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   FRAUD_RISK_GENERAL:
     endpoint: /api/v1/miner/fraud-risk
     output:
       risk_level: { path: risk_level }
       risk_score: { path: risk_score }
+      answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   CRYPTO_YIELD_RATE_GENERAL:
     endpoint: /api/v1/miner/yield
     output:
@@ -285,17 +286,28 @@ intent_mapping:
       apy_bps: { path: apy_bps }
       rate: { path: rate }
       value: { path: value }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   TRANSACTION_RISK_GENERAL:
     endpoint: /api/v1/miner/transaction-risk
     output:
       risk_level: { path: risk_level }
       risk_score: { path: risk_score }
+      answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   SANCTIONS_SCREENING_MATCH_GENERAL:
     endpoint: /api/v1/miner/sanctions-screening
     output:
       matched: { path: matched }
       match_score: { path: match_score }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   GAS_PRICE_GENERAL:
     endpoint: /api/v1/miner/gas-price
     output:
@@ -308,6 +320,7 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /api/v1/miner/wallet-balance
     output:
@@ -318,6 +331,7 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
     endpoint: /api/v1/miner/total-supply
     output:
@@ -327,6 +341,7 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   TOKEN_HOLDER_COUNT_GENERAL:
     endpoint: /api/v1/miner/token-holders
     output:
@@ -338,6 +353,7 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/tx-lookup
     output:
@@ -348,16 +364,25 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   FINANCIAL_DATA_GENERAL:
     endpoint: /api/v1/miner/financial-data
     output:
       market_cap_usd: { path: market_cap_usd }
       volume_24h_usd: { path: volume_24h_usd }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   FRAUD_DETECTION_GENERAL:
     endpoint: /api/v1/miner/fraud-detection
     output:
       risk_score: { path: risk_score }
       verdict: { path: verdict }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   LIQUIDITY_DEPTH_VERIFY_GENERAL:
     endpoint: /api/v1/miner/liquidity-depth
     output:
@@ -365,6 +390,10 @@ intent_mapping:
       liquidity: { path: liquidity }
       depth_usd: { path: depth_usd }
       value: { path: value }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   THREAT_INTELLIGENCE_INDICATOR:
     endpoint: /api/v1/miner/threat-intel
     output:
@@ -376,6 +405,7 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   CURRENCY_EXCHANGE_CONVERT:
     endpoint: /api/v1/miner/currency-exchange
     output:
@@ -386,6 +416,7 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   CVE_LOOKUP_CVSS:
     endpoint: /api/v1/miner/cve-lookup
     output:
@@ -396,6 +427,7 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   THREAT_IP_REPUTATION_GENERAL:
     endpoint: /api/v1/miner/ip-reputation
     output:
@@ -406,18 +438,21 @@ intent_mapping:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   NEWS_SEARCH_GENERAL:
     endpoint: /api/v1/miner/news-search
     output:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   ACADEMIC_SEARCH_GENERAL:
     endpoint: /api/v1/miner/academic-search
     output:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   SENTIMENT_ANALYSIS_GENERAL:
     endpoint: /api/v1/miner/sentiment-analysis
     output:
@@ -425,18 +460,23 @@ intent_mapping:
       polarity: { path: polarity }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   WEATHER_FORECAST_VERIFY_GENERAL:
     endpoint: /api/v1/miner/weather-forecast
     output:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   MINING_HASHPRICE_VERIFY_GENERAL:
     endpoint: /api/v1/miner/hashprice
     output:
       hashprice_usd_th_day: { path: hashprice_usd_th_day }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   GRID_POWER_PRICE_GENERAL:
     endpoint: /api/v1/miner/grid-power-price
     output:
@@ -444,42 +484,54 @@ intent_mapping:
       price_mwh: { path: price_mwh }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   CHAT_COMPLETION_GENERAL:
     endpoint: /api/v1/miner/chat-completion
     output:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   RESEARCH_QUERY_GENERAL:
     endpoint: /api/v1/miner/research-query
     output:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
+      confidence_score: { path: confidence_score }
   FACT_CHECK_GENERAL:
     endpoint: /api/v1/miner/fact-check
     output:
       verdict: { path: verdict }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   SMART_CONTRACT_AUDIT_GENERAL:
     endpoint: /api/v1/miner/smart-contract-audit
     output:
       verified: { path: verified }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   CORPORATE_REGISTRY_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/corporate-registry
     output:
       entity: { path: entity }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
   CODE_REVIEW_GENERAL:
     endpoint: /api/v1/miner/code-review
     output:
       review_status: { path: review_status }
       answer: { path: answer }
       summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
 
 input_schema:
   type: object
@@ -499,6 +551,9 @@ input_schema:
     query:
       type: string
       description: Search query or natural-language intelligence question.
+    prompt:
+      type: string
+      description: Natural-language query or evaluation prompt from Telegraph evaluators.
     question:
       type: string
       description: Natural-language question from Telegraph evaluators.
