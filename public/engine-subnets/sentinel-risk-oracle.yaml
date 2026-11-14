@@ -183,65 +183,65 @@ endpoints:
   - path: /api/v1/miner/weather-forecast
     external_path: /api/v1/miner/weather-forecast
     method: POST
-    description: WEATHER_FORECAST_GENERAL. Location-based meteorological forecast intelligence oracle backed by Open-Meteo data.
+    description: WEATHER_FORECAST_VERIFY_GENERAL. Location-based meteorological forecast intelligence and verification oracle backed by Open-Meteo data.
     intents:
-      - WEATHER_FORECAST_GENERAL
+      - WEATHER_FORECAST_VERIFY_GENERAL
 
   - path: /api/v1/miner/hashprice
     external_path: /api/v1/miner/hashprice
     method: POST
-    description: MINING_HASHPRICE_VERIFY. Bitcoin mining hashprice, difficulty, and profitability metrics oracle.
+    description: MINING_HASHPRICE_VERIFY_GENERAL. Bitcoin mining hashprice, difficulty, and network profitability metrics oracle.
     intents:
-      - MINING_HASHPRICE_VERIFY
+      - MINING_HASHPRICE_VERIFY_GENERAL
 
   - path: /api/v1/miner/grid-power-price
     external_path: /api/v1/miner/grid-power-price
     method: POST
-    description: GRID_POWER_PRICE. Regional electricity grid nodal locational marginal pricing and spot rate oracle.
+    description: GRID_POWER_PRICE_GENERAL. Regional electricity grid nodal locational marginal pricing and spot rate oracle.
     intents:
-      - GRID_POWER_PRICE
+      - GRID_POWER_PRICE_GENERAL
 
-  - path: /api/v1/miner/token-metadata
-    external_path: /api/v1/miner/token-metadata
+  - path: /api/v1/miner/chat-completion
+    external_path: /api/v1/miner/chat-completion
     method: POST
-    description: TOKEN_METADATA_GENERAL. Token metadata resolution oracle reporting name, symbol, decimals, standard, and contract address.
+    description: CHAT_COMPLETION_GENERAL. General reasoning, conversational answering, and knowledge completion engine.
     intents:
-      - TOKEN_METADATA_GENERAL
+      - CHAT_COMPLETION_GENERAL
 
-  - path: /api/v1/miner/dex-trade
-    external_path: /api/v1/miner/dex-trade
+  - path: /api/v1/miner/research-query
+    external_path: /api/v1/miner/research-query
     method: POST
-    description: DEX_TRADE_GENERAL. Decentralized exchange trade data, pool liquidity, and swap execution intelligence oracle.
+    description: RESEARCH_QUERY_GENERAL. Deep research query intelligence and evidence synthesis oracle across verified sources.
     intents:
-      - DEX_TRADE_GENERAL
+      - RESEARCH_QUERY_GENERAL
 
-  - path: /api/v1/miner/nft-lookup
-    external_path: /api/v1/miner/nft-lookup
+  - path: /api/v1/miner/fact-check
+    external_path: /api/v1/miner/fact-check
     method: POST
-    description: NFT_LOOKUP_GENERAL. NFT collection metadata, floor pricing, ownership lineage, and rarity oracle.
+    description: FACT_CHECK_GENERAL. Claim verification, truthfulness evaluation, and factual accuracy check oracle.
     intents:
-      - NFT_LOOKUP_GENERAL
+      - FACT_CHECK_GENERAL
 
   - path: /api/v1/miner/smart-contract-audit
     external_path: /api/v1/miner/smart-contract-audit
     method: POST
-    description: SMART_CONTRACT_AUDIT_GENERAL. Smart contract verification, ABI lookup, and security posture assessment oracle.
+    description: SMART_CONTRACT_AUDIT_GENERAL. Smart contract verification, ABI lookup, and bytecode security posture assessment oracle.
     intents:
       - SMART_CONTRACT_AUDIT_GENERAL
 
-  - path: /api/v1/miner/bridge-transfer
-    external_path: /api/v1/miner/bridge-transfer
+  - path: /api/v1/miner/corporate-registry
+    external_path: /api/v1/miner/corporate-registry
     method: POST
-    description: BRIDGE_TRANSFER_GENERAL. Cross-chain bridge protocol tracking, TVL, and transfer finality oracle.
+    description: CORPORATE_REGISTRY_LOOKUP_GENERAL. Official corporate registry lookup reporting jurisdiction, status, and registration details.
     intents:
-      - BRIDGE_TRANSFER_GENERAL
+      - CORPORATE_REGISTRY_LOOKUP_GENERAL
 
-  - path: /api/v1/miner/staking-rate
-    external_path: /api/v1/miner/staking-rate
+  - path: /api/v1/miner/code-review
+    external_path: /api/v1/miner/code-review
     method: POST
-    description: STAKING_RATE_GENERAL. Protocol-specific staking yield, APY, and validator reward rate oracle.
+    description: CODE_REVIEW_GENERAL. Source code static analysis, security evaluation, and quality audit oracle.
     intents:
-      - STAKING_RATE_GENERAL
+      - CODE_REVIEW_GENERAL
 
 intent_mapping:
   CRYPTO_PRICE_USD:
@@ -425,43 +425,41 @@ intent_mapping:
       polarity: { path: polarity }
       answer: { path: answer }
       summary: { path: summary }
-  WEATHER_FORECAST_GENERAL:
+  WEATHER_FORECAST_VERIFY_GENERAL:
     endpoint: /api/v1/miner/weather-forecast
     output:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
-  MINING_HASHPRICE_VERIFY:
+  MINING_HASHPRICE_VERIFY_GENERAL:
     endpoint: /api/v1/miner/hashprice
     output:
       hashprice_usd_th_day: { path: hashprice_usd_th_day }
       answer: { path: answer }
       summary: { path: summary }
-  GRID_POWER_PRICE:
+  GRID_POWER_PRICE_GENERAL:
     endpoint: /api/v1/miner/grid-power-price
     output:
       price_kwh: { path: price_kwh }
       price_mwh: { path: price_mwh }
       answer: { path: answer }
       summary: { path: summary }
-  TOKEN_METADATA_GENERAL:
-    endpoint: /api/v1/miner/token-metadata
-    output:
-      name: { path: name }
-      symbol: { path: symbol }
-      decimals: { path: decimals }
-      answer: { path: answer }
-      summary: { path: summary }
-  DEX_TRADE_GENERAL:
-    endpoint: /api/v1/miner/dex-trade
+  CHAT_COMPLETION_GENERAL:
+    endpoint: /api/v1/miner/chat-completion
     output:
       answer: { path: answer }
       summary: { path: summary }
       signal: { path: signal }
-  NFT_LOOKUP_GENERAL:
-    endpoint: /api/v1/miner/nft-lookup
+  RESEARCH_QUERY_GENERAL:
+    endpoint: /api/v1/miner/research-query
     output:
-      floor_price_eth: { path: floor_price_eth }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+  FACT_CHECK_GENERAL:
+    endpoint: /api/v1/miner/fact-check
+    output:
+      verdict: { path: verdict }
       answer: { path: answer }
       summary: { path: summary }
   SMART_CONTRACT_AUDIT_GENERAL:
@@ -470,16 +468,16 @@ intent_mapping:
       verified: { path: verified }
       answer: { path: answer }
       summary: { path: summary }
-  BRIDGE_TRANSFER_GENERAL:
-    endpoint: /api/v1/miner/bridge-transfer
+  CORPORATE_REGISTRY_LOOKUP_GENERAL:
+    endpoint: /api/v1/miner/corporate-registry
     output:
-      tvl: { path: tvl }
+      entity: { path: entity }
       answer: { path: answer }
       summary: { path: summary }
-  STAKING_RATE_GENERAL:
-    endpoint: /api/v1/miner/staking-rate
+  CODE_REVIEW_GENERAL:
+    endpoint: /api/v1/miner/code-review
     output:
-      apy: { path: apy }
+      review_status: { path: review_status }
       answer: { path: answer }
       summary: { path: summary }
 
@@ -733,15 +731,15 @@ semantics:
     - NEWS_SEARCH_GENERAL
     - ACADEMIC_SEARCH_GENERAL
     - SENTIMENT_ANALYSIS_GENERAL
-    - WEATHER_FORECAST_GENERAL
-    - MINING_HASHPRICE_VERIFY
-    - GRID_POWER_PRICE
-    - TOKEN_METADATA_GENERAL
-    - DEX_TRADE_GENERAL
-    - NFT_LOOKUP_GENERAL
+    - WEATHER_FORECAST_VERIFY_GENERAL
+    - MINING_HASHPRICE_VERIFY_GENERAL
+    - GRID_POWER_PRICE_GENERAL
     - SMART_CONTRACT_AUDIT_GENERAL
-    - BRIDGE_TRANSFER_GENERAL
-    - STAKING_RATE_GENERAL
+    - CHAT_COMPLETION_GENERAL
+    - RESEARCH_QUERY_GENERAL
+    - FACT_CHECK_GENERAL
+    - CORPORATE_REGISTRY_LOOKUP_GENERAL
+    - CODE_REVIEW_GENERAL
 
 on_chain:
   description: Autonomous DeFi risk intelligence and multi-oracle evaluation signals.
