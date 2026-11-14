@@ -5,10 +5,10 @@ slug: sentinel-risk-oracle
 protocol: generic
 name: Telegraph Sentinel Risk Intelligence
 description: Autonomous pre-flight DeFi risk intelligence with live crypto pricing, protocol TVL, transaction risk, sanctions screening, onchain telemetry, and real-time web intelligence.
-base_url: https://telegraph-sentinel-d68u.onrender.com
+base_url: https://telegraph-sentinel-ql8d.onrender.com
 
 docs:
-  website: https://telegraph-sentinel-d68u.onrender.com
+  website: https://telegraph-sentinel-ql8d.onrender.com
 
 auth:
   type: none
