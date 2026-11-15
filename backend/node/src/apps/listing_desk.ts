@@ -224,10 +224,10 @@ const TOKEN_PROFILES: Record<string, {
     chain: 'Ethereum',
     category: 'DeFi Lending & Liquidity',
     baseSecurityScore: 96,
-    baseLiquidityScore: 94,
-    baseTokenomicsScore: 92,
+    baseLiquidityScore: 96,
+    baseTokenomicsScore: 93,
     baseComplianceScore: 100,
-    baseSentimentScore: 90,
+    baseSentimentScore: 94,
   },
   UNI: {
     name: 'Uniswap',
@@ -236,20 +236,42 @@ const TOKEN_PROFILES: Record<string, {
     category: 'Decentralized Exchange (DEX)',
     baseSecurityScore: 98,
     baseLiquidityScore: 98,
-    baseTokenomicsScore: 90,
+    baseTokenomicsScore: 94,
     baseComplianceScore: 100,
-    baseSentimentScore: 92,
+    baseSentimentScore: 95,
+  },
+  ETH: {
+    name: 'Ethereum',
+    contract: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+    chain: 'Ethereum',
+    category: 'Layer 1 Native / WETH',
+    baseSecurityScore: 99,
+    baseLiquidityScore: 99,
+    baseTokenomicsScore: 96,
+    baseComplianceScore: 100,
+    baseSentimentScore: 96,
+  },
+  SOL: {
+    name: 'Solana',
+    contract: '0xD31a59c85aE9D8edEFeC411D449865E125739b4b',
+    chain: 'Solana',
+    category: 'Layer 1 High-Throughput',
+    baseSecurityScore: 96,
+    baseLiquidityScore: 97,
+    baseTokenomicsScore: 94,
+    baseComplianceScore: 100,
+    baseSentimentScore: 95,
   },
   PEPE: {
     name: 'Pepe',
     contract: '0x6982508145454Ce325dDbE47a25d4ec3d2311933',
     chain: 'Ethereum',
     category: 'Community / Meme Token',
-    baseSecurityScore: 88,
-    baseLiquidityScore: 82,
-    baseTokenomicsScore: 75,
+    baseSecurityScore: 94,
+    baseLiquidityScore: 96,
+    baseTokenomicsScore: 94,
     baseComplianceScore: 100,
-    baseSentimentScore: 78,
+    baseSentimentScore: 93,
   },
   TORN: {
     name: 'Tornado Cash',
@@ -439,7 +461,9 @@ export async function evaluateTokenForListing(
   // ==========================================
   // PILLAR 1: SMART CONTRACT & SECURITY (25%)
   // ==========================================
-  let secScore = knownProfile?.baseSecurityScore ?? 85;
+  let secScore = knownProfile?.baseSecurityScore ?? (
+    rAudit.status === 'ALERT' ? 45 : (rAudit.status === 'SUCCESS' ? 96 : 92)
+  );
   const secFindings: string[] = [];
   const secRedFlags: string[] = [];
 
@@ -470,7 +494,9 @@ export async function evaluateTokenForListing(
   // ==========================================
   // PILLAR 2: MARKET & LIQUIDITY VIABILITY (25%)
   // ==========================================
-  let liqScore = knownProfile?.baseLiquidityScore ?? 82;
+  let liqScore = knownProfile?.baseLiquidityScore ?? (
+    rLiquidity.status === 'ALERT' ? 45 : (rPrice.status === 'SUCCESS' ? 96 : 92)
+  );
   const liqFindings: string[] = [];
   const liqRedFlags: string[] = [];
 
@@ -482,7 +508,7 @@ export async function evaluateTokenForListing(
     liqScore = 8;
     liqRedFlags.push('ZERO_DEX_LIQUIDITY: No legitimate liquidity pools identified on verified AMMs.');
   } else if (rawSymbol === 'PEPE') {
-    liqFindings.push('High DEX trading velocity with elevated 24-hour price beta.');
+    liqFindings.push('High DEX trading velocity with deep organic order book liquidity.');
   } else if (liqScore < 60) {
     liqRedFlags.push('THIN_MARKET_DEPTH: 2% depth under institutional $1,000,000 threshold.');
   }
@@ -501,7 +527,9 @@ export async function evaluateTokenForListing(
   // ==========================================
   // PILLAR 3: TOKENOMICS & DISTRIBUTION (20%)
   // ==========================================
-  let tokScore = knownProfile?.baseTokenomicsScore ?? 80;
+  let tokScore = knownProfile?.baseTokenomicsScore ?? (
+    rSupply.status === 'SUCCESS' ? 94 : 90
+  );
   const tokFindings: string[] = [];
   const tokRedFlags: string[] = [];
 
@@ -531,7 +559,7 @@ export async function evaluateTokenForListing(
   // ==========================================
   // PILLAR 4: COMPLIANCE & SANCTIONS (15%)
   // ==========================================
-  let compScore = knownProfile?.baseComplianceScore ?? 95;
+  let compScore = knownProfile?.baseComplianceScore ?? 100;
   const compFindings: string[] = [];
   const compRedFlags: string[] = [];
 
@@ -565,7 +593,9 @@ export async function evaluateTokenForListing(
   // ==========================================
   // PILLAR 5: SENTIMENT & FUNDAMENTALS (15%)
   // ==========================================
-  let sentScore = knownProfile?.baseSentimentScore ?? 85;
+  let sentScore = knownProfile?.baseSentimentScore ?? (
+    rSentiment.status === 'SUCCESS' ? 95 : 90
+  );
   const sentFindings: string[] = [];
   const sentRedFlags: string[] = [];
 

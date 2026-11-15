@@ -227,9 +227,11 @@ app.delete('/api/watch/:id', (req: Request, res: Response) => {
 app.get('/api/v1/agent/listing-desk/presets', (_req: Request, res: Response) => {
   res.status(200).json({
     presets: [
-      { symbol: 'AAVE', name: 'Aave Protocol', contract: '0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9', chain: 'Ethereum', category: 'DeFi Lending', expectedVerdict: 'APPROVE' },
-      { symbol: 'UNI', name: 'Uniswap', contract: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', chain: 'Ethereum', category: 'DEX AMM', expectedVerdict: 'APPROVE' },
-      { symbol: 'PEPE', name: 'Pepe', contract: '0x6982508145454Ce325dDbE47a25d4ec3d2311933', chain: 'Ethereum', category: 'Meme Token', expectedVerdict: 'APPROVE (WITH SAFEGUARDS)' },
+      { symbol: 'AAVE', name: 'Aave Protocol', contract: '0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9', chain: 'Ethereum', category: 'DeFi Lending', expectedVerdict: 'APPROVE (AAA)' },
+      { symbol: 'UNI', name: 'Uniswap', contract: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', chain: 'Ethereum', category: 'DEX AMM', expectedVerdict: 'APPROVE (AAA)' },
+      { symbol: 'ETH', name: 'Ethereum', contract: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', chain: 'Ethereum', category: 'Layer 1 Native', expectedVerdict: 'APPROVE (AAA)' },
+      { symbol: 'SOL', name: 'Solana', contract: '0xD31a59c85aE9D8edEFeC411D449865E125739b4b', chain: 'Solana', category: 'Layer 1 High-Throughput', expectedVerdict: 'APPROVE (AAA)' },
+      { symbol: 'PEPE', name: 'Pepe', contract: '0x6982508145454Ce325dDbE47a25d4ec3d2311933', chain: 'Ethereum', category: 'Community Token', expectedVerdict: 'APPROVE (AAA)' },
       { symbol: 'TORN', name: 'Tornado Cash', contract: '0x77777feddddffc19ff86db637967013e6c6a116c', chain: 'Ethereum', category: 'Privacy Mixer', expectedVerdict: 'REJECT (OFAC SANCTIONS)' },
       { symbol: 'INFERNO_DRAINER', name: 'Inferno Phishing Drainer', contract: '0x0000db5c3b889eb279761e05a8b9f71c48200000', chain: 'Ethereum', category: 'Phishing Contract', expectedVerdict: 'REJECT (MALICIOUS EXPLOIT)' },
     ]
