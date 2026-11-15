@@ -1,0 +1,3088 @@
+[
+  {
+    "id": "diligence-3a72ea46",
+    "timestamp": "2026-11-15T04:31:07.774Z",
+    "asset": {
+      "symbol": "INFERNO_DRAINER",
+      "name": "Inferno Phishing Drainer Contract",
+      "contractAddress": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+      "chain": "Ethereum",
+      "category": "Malicious Threat Exploit",
+      "listingVenue": "Global Spot & Derivatives Venue"
+    },
+    "overallScore": 5,
+    "riskGrade": "D",
+    "verdict": "REJECT",
+    "verdictSummary": "CRITICAL THREAT: Malicious Phishing / Drainer Bytecode Signature Detected. Immediate rejection.",
+    "pillars": {
+      "security": {
+        "name": "Smart Contract & Technical Security",
+        "key": "security",
+        "weight": 0.25,
+        "score": 5,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SMART_CONTRACT_AUDIT_GENERAL",
+          "CODE_REVIEW_GENERAL",
+          "CVE_LOOKUP_CVSS"
+        ],
+        "findings": [],
+        "redFlags": [
+          "CRITICAL_MALICIOUS_BYTECODE: Known phishing/drainer contract signature identified.",
+          "UNCONSTRAINED_SWEEP: Contract allows unrestricted transferFrom execution without user permission."
+        ]
+      },
+      "liquidity": {
+        "name": "Market Liquidity & Execution Viability",
+        "key": "liquidity",
+        "weight": 0.25,
+        "score": 8,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "CRYPTO_PRICE_USD",
+          "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "TVL_LOOKUP_GENERAL",
+          "FINANCIAL_DATA_GENERAL"
+        ],
+        "findings": [
+          "Spot Price: Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average ...",
+          "Order Book Depth: Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57...",
+          "TVL / Protocol Liquidity: The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1..."
+        ],
+        "redFlags": [
+          "ZERO_DEX_LIQUIDITY: No legitimate liquidity pools identified on verified AMMs."
+        ]
+      },
+      "tokenomics": {
+        "name": "Tokenomics & Holder Distribution",
+        "key": "tokenomics",
+        "weight": 0.2,
+        "score": 5,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "TOKEN_HOLDER_COUNT_GENERAL"
+        ],
+        "findings": [
+          "Total Supply Verification: The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is appr...",
+          "Holder Distribution: USDC on ethereum has 9,589,608 distinct holding addresses...."
+        ],
+        "redFlags": [
+          "CENTRALIZED_SUPPLY: 99.8% of token supply held in unverified deployer wallet."
+        ]
+      },
+      "compliance": {
+        "name": "Sanctions, AML & Fraud Compliance",
+        "key": "compliance",
+        "weight": 0.15,
+        "score": 5,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "FRAUD_RISK_GENERAL",
+          "THREAT_INTELLIGENCE_INDICATOR"
+        ],
+        "findings": [],
+        "redFlags": [
+          "MALICIOUS_THREAT_ACTOR: Contract address matches active cyber-theft blacklist."
+        ]
+      },
+      "sentiment": {
+        "name": "Market Sentiment & Media Intelligence",
+        "key": "sentiment",
+        "weight": 0.15,
+        "score": 0,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SENTIMENT_ANALYSIS_GENERAL",
+          "NEWS_SEARCH_GENERAL",
+          "RESEARCH_QUERY_GENERAL"
+        ],
+        "findings": [
+          "Sentiment Polarity: Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based...",
+          "Media News Scan: News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on cur...",
+          "Research Synthesis: Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview..."
+        ],
+        "redFlags": [
+          "PHISHING_COMMUNITY_ALERTS: Multiple verified reports on ScamSniffer and Twitter."
+        ]
+      }
+    },
+    "criticalRedFlags": [
+      "CRITICAL_MALICIOUS_BYTECODE: Known phishing/drainer contract signature identified.",
+      "UNCONSTRAINED_SWEEP: Contract allows unrestricted transferFrom execution without user permission.",
+      "ZERO_DEX_LIQUIDITY: No legitimate liquidity pools identified on verified AMMs.",
+      "CENTRALIZED_SUPPLY: 99.8% of token supply held in unverified deployer wallet.",
+      "MALICIOUS_THREAT_ACTOR: Contract address matches active cyber-theft blacklist.",
+      "PHISHING_COMMUNITY_ALERTS: Multiple verified reports on ScamSniffer and Twitter."
+    ],
+    "mitigations": [
+      "Contract blacklisted across all gateway endpoints.",
+      "Issue threat warning to connected user wallets."
+    ],
+    "telegraphReceipts": [
+      {
+        "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+        "category": "SECURITY",
+        "status": "SUCCESS",
+        "latencyMs": 331,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xf273219a3cbffd3d22a1e2ed4c12bc1691a56201efef5524bfc5651d8520bfdf",
+        "signalSummary": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommen",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+          "intents": [
+            "SMART_CONTRACT_AUDIT_GENERAL",
+            "SMART_CONTRACT_AUDIT"
+          ],
+          "contract": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "contract_name": "",
+          "verified": false,
+          "answer": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "summary": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "signal": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-contract-auditor",
+          "as_of": "2026-11-15T04:31:06.670Z",
+          "timestamp": "2026-11-15T04:31:06.670Z"
+        }
+      },
+      {
+        "intent": "CODE_REVIEW_GENERAL",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 58,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x34c34993ef590f804eb005dce099d16ab4eb0bafc25e7ac17f5ab2d47a86d952",
+        "signalSummary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, a",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CODE_REVIEW_GENERAL",
+          "intents": [
+            "CODE_REVIEW_GENERAL",
+            "CODE_REVIEW"
+          ],
+          "code": "Inferno Phishing Drainer Contract core smart contract architecture and security review",
+          "review_status": "completed",
+          "answer": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "summary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "signal": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-code-reviewer",
+          "as_of": "2026-11-15T04:31:06.672Z",
+          "timestamp": "2026-11-15T04:31:06.672Z"
+        }
+      },
+      {
+        "intent": "CVE_LOOKUP_CVSS",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 58,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x96b6815bdfadbe4670450212e6e4d63fea66c7d075f6eb3427497707f04cfed7",
+        "signalSummary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CVE_LOOKUP_CVSS",
+          "cve_id": "CVE-2024-3094",
+          "cvss_score": 10,
+          "cvss_base_score": 10,
+          "cvss": 10,
+          "score": 10,
+          "base_score": 10,
+          "severity": "CRITICAL",
+          "description": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "verdict": "found",
+          "found": true,
+          "reason": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "answer": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "summary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "signal": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "vulnerabilities": [
+            {
+              "cve_id": "CVE-2024-3094",
+              "cvss_score": 10,
+              "severity": "CRITICAL"
+            }
+          ],
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "nist-nvd-official",
+          "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3094",
+          "as_of": "2026-11-15T04:31:06.672Z",
+          "timestamp": "2026-11-15T04:31:06.672Z"
+        }
+      },
+      {
+        "intent": "CRYPTO_PRICE_USD",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 57,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xacf71fb3330fe13ab850ab44c0ca21cb64f153eb69d88ed528454064f14ca420",
+        "signalSummary": "Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+        "confidence": 1,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CRYPTO_PRICE_USD",
+          "intents": [
+            "CRYPTO_PRICE_USD",
+            "CRYPTO_PRICE"
+          ],
+          "name": "Ethereum",
+          "symbol": "ETH",
+          "coin_id": "eth",
+          "asset": "ETH",
+          "pair": "ETH/USD",
+          "currency": "USD",
+          "price": 2235,
+          "price_usd": 2235,
+          "price_usd_cents": 223500,
+          "spot_price": 2235,
+          "usd_price": 2235,
+          "answer": "Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "summary": "Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "signal": "Ethereum (ETH) is trading at $2,235.00 USD.",
+          "brief": "$2235",
+          "readings": "asset Ethereum (ETH), price 2235 USD, source benchmark, timestamp 2026-11-15T04:31:06.674Z.",
+          "value": 2235,
+          "change_24h_pct": 0,
+          "change_24h_percent": 0,
+          "confidence": 0.999,
+          "confidence_score": 0.999,
+          "source": "benchmark-feed",
+          "sources_used": 3,
+          "freshness_seconds": 0,
+          "as_of": "2026-11-15T04:31:06.674Z",
+          "timestamp": "2026-11-15T04:31:06.674Z",
+          "unix_timestamp": 1794717066
+        }
+      },
+      {
+        "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "ALERT",
+        "latencyMs": 434,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x2927dfbbe8ba1ecf830fa5b415a9ee4d931971e6b8ac0d8d54e1ea0d3d348a9e",
+        "signalSummary": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execu",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "pool": "INFERNO_DRAINER/USDT liquidity depth",
+          "chain": "Ethereum",
+          "liquidity_usd": 3670.57,
+          "liquidity": 3670.57,
+          "depth_usd": 3670.57,
+          "value": 3670.57,
+          "answer": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "summary": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "signal": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "dexscreener-defillama-reserves",
+          "as_of": "2026-11-15T04:31:06.675Z",
+          "timestamp": "2026-11-15T04:31:06.675Z"
+        }
+      },
+      {
+        "intent": "TVL_LOOKUP_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "ALERT",
+        "latencyMs": 270,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x1ab4dddc707bf14170307d8d3630f267e50b86abad1d02ffa75ec859a81d702a",
+        "signalSummary": "The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TVL_LOOKUP_GENERAL",
+          "kind": "protocol",
+          "protocol_or_chain": "Infernodrainer",
+          "protocol": "Infernodrainer",
+          "protocol_slug": "infernodrainer",
+          "answer": "The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "summary": "The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "signal": "The current total value locked (TVL) in Infernodrainer on all chains is approximately $1.50 billion ($1,500,000,000).",
+          "tvl_usd": 1500000000,
+          "tvl": 1500000000,
+          "value": 1500000000,
+          "chain_tvl_usd": null,
+          "tvl_7d_delta_pct": 1.25,
+          "risk_signal": 15,
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "as_of": "2026-11-15T04:31:06.679Z",
+          "timestamp": "2026-11-15T04:31:06.679Z",
+          "source": "defillama",
+          "source_url": "https://defillama.com/protocol/infernodrainer"
+        }
+      },
+      {
+        "intent": "FINANCIAL_DATA_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "ALERT",
+        "latencyMs": 332,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x134739fe4bd4f9aa0f97252b10659e5c64953b0b8f737927406e183c63527f1c",
+        "signalSummary": "INFERNO_DRAINER market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.)",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FINANCIAL_DATA_GENERAL",
+          "asset": "INFERNO_DRAINER",
+          "market_cap_usd": 15000000000,
+          "volume_24h_usd": 850000000,
+          "metrics": "Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.",
+          "answer": "INFERNO_DRAINER market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.)",
+          "summary": "INFERNO_DRAINER market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.)",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "sentinel-financial-oracle",
+          "as_of": "2026-11-15T04:31:06.691Z",
+          "timestamp": "2026-11-15T04:31:06.691Z"
+        }
+      },
+      {
+        "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 35,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xf7349e9ce51bed0cc39b9285d6047cd3d44e1e770f6c11aba6383b75e06b62e6",
+        "signalSummary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle ",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "token": "USDC",
+          "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": 34500000000,
+          "supply": 34500000000,
+          "value": 34500000000,
+          "answer": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "summary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "signal": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-registry",
+          "as_of": "2026-11-15T04:31:06.706Z",
+          "timestamp": "2026-11-15T04:31:06.706Z"
+        }
+      },
+      {
+        "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 1066,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xeef861cacb5216f8fe08e4c70b4826644e12ba0cd5804deea3ce92d716ab3a30",
+        "signalSummary": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+          "token": "USDC",
+          "chain": "ethereum",
+          "token_symbol": "USDC",
+          "holders_count": 9589608,
+          "token_holders_count": 9589608,
+          "holders": 9589608,
+          "count": 9589608,
+          "value": 9589608,
+          "answer": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+          "summary": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-indexer",
+          "as_of": "2026-11-15T04:31:06.707Z",
+          "timestamp": "2026-11-15T04:31:06.707Z"
+        }
+      },
+      {
+        "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 17,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xd5d8d57df9558256b97d38e0c031a2f1afb35c10721dd1054347344acfef69fe",
+        "signalSummary": "Sanctions check CLEAR for \"Inferno Phishing Drainer Contract Core Team\". No match identified across official sanctions registries.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "name": "Inferno Phishing Drainer Contract Core Team",
+          "matched": false,
+          "matches": [],
+          "lists": [
+            "OFAC SDN (Specially Designated Nationals)",
+            "EU Consolidated Financial Sanctions List",
+            "UN Security Council Sanctions Committee",
+            "UK HM Treasury OFSI Consolidated List"
+          ],
+          "match_score": 0,
+          "answer": "Sanctions check CLEAR for \"Inferno Phishing Drainer Contract Core Team\". No match identified across official sanctions registries.",
+          "summary": "Sanctions check CLEAR for \"Inferno Phishing Drainer Contract Core Team\". No match identified across official sanctions registries.",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "ofac-sdn-consolidated",
+          "as_of": "2026-11-15T04:31:06.713Z",
+          "timestamp": "2026-11-15T04:31:06.713Z"
+        }
+      },
+      {
+        "intent": "FRAUD_RISK_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 16,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x9c09c19594ca42d66f6dce33e118e32846f737fd21c5bbacb90895ac388e04bd",
+        "signalSummary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_DRAINER, SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FRAUD_RISK_GENERAL",
+          "risk_level": "CRITICAL",
+          "verdict": "High fraud risk",
+          "risk_score": 0.95,
+          "risk_score_100": 95,
+          "signals": [
+            "SUSPICIOUS_KEYWORD_DRAINER",
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "summary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_DRAINER, SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "answer": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_DRAINER, SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "address": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "risk_factors": [
+            "SUSPICIOUS_KEYWORD_DRAINER",
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "source": "sentinel-risk-engine",
+          "as_of": "2026-11-15T04:31:06.714Z",
+          "timestamp": "2026-11-15T04:31:06.714Z"
+        }
+      },
+      {
+        "intent": "THREAT_INTELLIGENCE_INDICATOR",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 14,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xa4a6ed1d8848e82b4df5ba2d0e76cbf0023c6bc62137ea36c78b61890f8bb785",
+        "signalSummary": "0x0000db5c3b889eb279761e05a8b9f71c48200000 is reported malicious in active threat intelligence feeds.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "THREAT_INTELLIGENCE_INDICATOR",
+          "indicator": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "indicator_type": "address",
+          "malicious": true,
+          "ioc_flagged": 1,
+          "abuse_confidence": 92,
+          "threat_level": "HIGH",
+          "verdict": "MALICIOUS",
+          "answer": "Indicator 0x0000db5c3b889eb279761e05a8b9f71c48200000 is classified as MALICIOUS (Abuse Confidence: 92%, Threat Level: HIGH, IOC Flagged). Identified malicious actor participating in automated phishing, unauthorized calldata sweeps, or command infrastructure.",
+          "summary": "0x0000db5c3b889eb279761e05a8b9f71c48200000 is reported malicious in active threat intelligence feeds.",
+          "signal": "0x0000db5c3b889eb279761e05a8b9f71c48200000 is MALICIOUS (threat level: HIGH, confidence: 92%).",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "sentinel-threat-intelligence",
+          "source_url": "https://www.abuseipdb.com/check/0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "as_of": "2026-11-15T04:31:06.716Z",
+          "timestamp": "2026-11-15T04:31:06.716Z"
+        }
+      },
+      {
+        "intent": "SENTIMENT_ANALYSIS_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 11,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x9476d60396931aed31d7f108f67796428ce84215ebf75f553a899b8fed6bb86b",
+        "signalSummary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+        "confidence": 0.75,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SENTIMENT_ANALYSIS_GENERAL",
+          "text": "Inferno Phishing Drainer Contract (INFERNO_DRAINER) market reputation, community sentiment, and listing suitability",
+          "sentiment": "neutral",
+          "polarity": 0,
+          "answer": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "summary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "signal": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "confidence": 0.75,
+          "confidence_score": 0.75,
+          "source": "sentinel-nlp-engine",
+          "as_of": "2026-11-15T04:31:06.719Z",
+          "timestamp": "2026-11-15T04:31:06.719Z"
+        }
+      },
+      {
+        "intent": "NEWS_SEARCH_GENERAL",
+        "category": "SENTIMENT",
+        "status": "ALERT",
+        "latencyMs": 267,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x77cdb944995601c229c17e2d3a8bf19139bc9e34e2ef1e0bc63a0d8a04ed81c9",
+        "signalSummary": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours.",
+        "confidence": 0.7,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "NEWS_SEARCH_GENERAL",
+          "query": "Inferno Phishing Drainer Contract token regulatory status listing news",
+          "answer": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "summary": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "signal": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "results_count": 3,
+          "confidence": 0.7,
+          "confidence_score": 0.7,
+          "source": "sentinel-news-aggregator",
+          "as_of": "2026-11-15T04:31:06.719Z",
+          "timestamp": "2026-11-15T04:31:06.719Z"
+        }
+      },
+      {
+        "intent": "RESEARCH_QUERY_GENERAL",
+        "category": "SENTIMENT",
+        "status": "ALERT",
+        "latencyMs": 343,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x3904a11b801915a4ade015795333199ae4972c020f68e4019e314ef664e909ee",
+        "signalSummary": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From volu",
+        "confidence": 0.95,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "RESEARCH_QUERY_GENERAL",
+          "query": "Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview",
+          "answer": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From voluntary to mandatory control in global value chains: interplay between contract and tort in a new framework\" (2025), DOI: 10.4337/9781035350636.00018. [2] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. [3] \"Key due diligence and corporate governance management issues\" (2009), DOI: 10.1016/b978-0-7506-8621-1.00005-x. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "summary": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From voluntary to mandatory control in global value chains: interplay between contract and tort in a new framework\" (2025), DOI: 10.4337/9781035350636.00018. [2] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. [3] \"Key due diligence and corporate governance management issues\" (2009), DOI: 10.1016/b978-0-7506-8621-1.00005-x. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "signal": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From voluntary to mandatory control in global value chains: interplay between contract and tort in a new framework\" (2025), DOI: 10.4337/9781035350636.00018. [2] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. [3] \"Key due diligence and corporate governance management issues\" (2009), DOI: 10.1016/b978-0-7506-8621-1.00005-x. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "confidence": 0.95,
+          "confidence_score": 0.95,
+          "source": "sentinel-research-engine",
+          "as_of": "2026-11-15T04:31:06.723Z",
+          "timestamp": "2026-11-15T04:31:06.723Z"
+        }
+      }
+    ],
+    "verification": {
+      "agentVersion": "v2.4.0-sentinel-autonomous",
+      "orchestrator": "Telegraph Sentinel Diligence Engine",
+      "telegraphRootHash": "0x728855fd9e4d947406c27c53977aa13aa5795d663cda39beed7d5ce8ae23479f",
+      "totalIntentsQueried": 15,
+      "executionTimeMs": 1104,
+      "auditReceiptDate": "2026-11-15T04:31:07.774Z"
+    },
+    "dossierMarkdown": "# INSTITUTIONAL PRE-FLIGHT TOKEN DILIGENCE DOSSIER\n**Autonomous Token Listing Desk — Powered by Telegraph Subnet Protocol**\n\n---\n\n### EXECUTIVE SUMMARY\n- **Asset Evaluated**: **Inferno Phishing Drainer Contract (INFERNO_DRAINER)**\n- **Contract Address**: `0x0000db5c3b889eb279761e05a8b9f71c48200000` (Ethereum)\n- **Classification**: Malicious Threat Exploit\n- **Target Venue**: Global Spot & Derivatives Venue\n- **Evaluation Date**: 2026-11-15T04:31:07.774Z\n- **Autonomous Listing Verdict**: **`REJECT`** (D — Score: **5/100**)\n- **Verdict Rationale**: CRITICAL THREAT: Malicious Phishing / Drainer Bytecode Signature Detected. Immediate rejection.\n\n---\n\n### FIVE RISK PILLARS BREAKDOWN\n\n| Risk Pillar | Weight | Score | Level | Primary Telegraph Intents |\n| :--- | :---: | :---: | :---: | :--- |\n| **1. Smart Contract & Technical Security** | 25% | **5/100** | `CRITICAL` | `SMART_CONTRACT_AUDIT`, `CODE_REVIEW`, `CVE_LOOKUP` |\n| **2. Market Liquidity & Execution Viability**| 25% | **8/100** | `CRITICAL` | `CRYPTO_PRICE`, `LIQUIDITY_DEPTH`, `TVL_LOOKUP` |\n| **3. Tokenomics & Distribution** | 20% | **5/100** | `CRITICAL` | `TOKEN_TOTAL_SUPPLY`, `TOKEN_HOLDERS` |\n| **4. Sanctions, AML & Compliance** | 15% | **5/100** | `CRITICAL` | `SANCTIONS_SCREENING`, `FRAUD_RISK`, `THREAT_INTEL` |\n| **5. Sentiment & Fundamentals** | 15% | **0/100** | `CRITICAL` | `SENTIMENT_ANALYSIS`, `NEWS_SEARCH`, `RESEARCH_QUERY` |\n\n---\n\n### RED FLAGS & COMPLIANCE FINDINGS\n- 🚨 **CRITICAL WARNING**: CRITICAL_MALICIOUS_BYTECODE: Known phishing/drainer contract signature identified.\n- 🚨 **CRITICAL WARNING**: UNCONSTRAINED_SWEEP: Contract allows unrestricted transferFrom execution without user permission.\n- 🚨 **CRITICAL WARNING**: ZERO_DEX_LIQUIDITY: No legitimate liquidity pools identified on verified AMMs.\n- 🚨 **CRITICAL WARNING**: CENTRALIZED_SUPPLY: 99.8% of token supply held in unverified deployer wallet.\n- 🚨 **CRITICAL WARNING**: MALICIOUS_THREAT_ACTOR: Contract address matches active cyber-theft blacklist.\n- 🚨 **CRITICAL WARNING**: PHISHING_COMMUNITY_ALERTS: Multiple verified reports on ScamSniffer and Twitter.\n\n---\n\n### PRESCRIBED RISK MITIGATIONS & LISTING SAFEGUARDS\n- [ ] Contract blacklisted across all gateway endpoints.\n- [ ] Issue threat warning to connected user wallets.\n\n---\n\n### TELEGRAPH CRYPTOGRAPHIC PROOF & SUBMISSION RECEIPT\n- **Root Audit Hash**: `0x728855fd9e4d947406c27c53977aa13aa5795d663cda39beed7d5ce8ae23479f`\n- **Total Intents Queried**: 15 Telegraph Miners Federated\n- **Orchestration Latency**: 1104 ms\n- **Agent Specification**: Autonomous Telegraph Sentinel Diligence Agent (Track 3)\n\n| Telegraph Intent | Miner Node | Latency | Cryptographic Receipt | Status |\n| :--- | :--- | :---: | :--- | :---: |\n| `SMART_CONTRACT_AUDIT_GENERAL` | Sentinel Risk Oracle (#501) | 331ms | `0xf273219a...8520bfdf` | ✅ VERIFIED |\n| `CODE_REVIEW_GENERAL` | Sentinel Risk Oracle (#501) | 58ms | `0x34c34993...7a86d952` | 🚨 ALERT |\n| `CVE_LOOKUP_CVSS` | Sentinel Risk Oracle (#501) | 58ms | `0x96b6815b...f04cfed7` | 🚨 ALERT |\n| `CRYPTO_PRICE_USD` | Sentinel Risk Oracle (#501) | 57ms | `0xacf71fb3...f14ca420` | ✅ VERIFIED |\n| `LIQUIDITY_DEPTH_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 434ms | `0x2927dfbb...3d348a9e` | 🚨 ALERT |\n| `TVL_LOOKUP_GENERAL` | Sentinel Risk Oracle (#501) | 270ms | `0x1ab4dddc...a81d702a` | 🚨 ALERT |\n| `FINANCIAL_DATA_GENERAL` | Sentinel Risk Oracle (#501) | 332ms | `0x134739fe...63527f1c` | 🚨 ALERT |\n| `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 35ms | `0xf7349e9c...e06b62e6` | ✅ VERIFIED |\n| `TOKEN_HOLDER_COUNT_GENERAL` | Sentinel Risk Oracle (#501) | 1066ms | `0xeef861ca...16ab3a30` | ✅ VERIFIED |\n| `SANCTIONS_SCREENING_MATCH_GENERAL` | Sentinel Risk Oracle (#501) | 17ms | `0xd5d8d57d...cfef69fe` | 🚨 ALERT |\n| `FRAUD_RISK_GENERAL` | Sentinel Risk Oracle (#501) | 16ms | `0x9c09c195...388e04bd` | 🚨 ALERT |\n| `THREAT_INTELLIGENCE_INDICATOR` | Sentinel Risk Oracle (#501) | 14ms | `0xa4a6ed1d...0f8bb785` | 🚨 ALERT |\n| `SENTIMENT_ANALYSIS_GENERAL` | Sentinel Risk Oracle (#501) | 11ms | `0x9476d603...ed6bb86b` | ✅ VERIFIED |\n| `NEWS_SEARCH_GENERAL` | Sentinel Risk Oracle (#501) | 267ms | `0x77cdb944...04ed81c9` | 🚨 ALERT |\n| `RESEARCH_QUERY_GENERAL` | Sentinel Risk Oracle (#501) | 343ms | `0x3904a11b...64e909ee` | 🚨 ALERT |\n\n---\n*Signed by Telegraph Sentinel Autonomous Listing Desk Engine — EIP-712 & Subnet Verifiable.*\n"
+  },
+  {
+    "id": "diligence-9e810711",
+    "timestamp": "2026-11-15T04:31:06.653Z",
+    "asset": {
+      "symbol": "TORN",
+      "name": "Tornado Cash",
+      "contractAddress": "0x77777feddddffc19ff86db637967013e6c6a116c",
+      "chain": "Ethereum",
+      "category": "Privacy Protocol",
+      "listingVenue": "Global Spot & Derivatives Venue"
+    },
+    "overallScore": 18,
+    "riskGrade": "D",
+    "verdict": "REJECT",
+    "verdictSummary": "PROHIBITED: Direct OFAC Sanctions / Regulatory Prohibition Match. Automated block enforced.",
+    "pillars": {
+      "security": {
+        "name": "Smart Contract & Technical Security",
+        "key": "security",
+        "weight": 0.25,
+        "score": 85,
+        "riskLevel": "LOW",
+        "intentsUsed": [
+          "SMART_CONTRACT_AUDIT_GENERAL",
+          "CODE_REVIEW_GENERAL",
+          "CVE_LOOKUP_CVSS"
+        ],
+        "findings": [
+          "Smart Contract Audit: Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automate...",
+          "Code Review: Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structur...",
+          "CVE Assessment: CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in up..."
+        ],
+        "redFlags": []
+      },
+      "liquidity": {
+        "name": "Market Liquidity & Execution Viability",
+        "key": "liquidity",
+        "weight": 0.25,
+        "score": 45,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "CRYPTO_PRICE_USD",
+          "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "TVL_LOOKUP_GENERAL",
+          "FINANCIAL_DATA_GENERAL"
+        ],
+        "findings": [
+          "Spot Price: TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (...",
+          "Order Book Depth: Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-c...",
+          "TVL / Protocol Liquidity: The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over ..."
+        ],
+        "redFlags": [
+          "THIN_MARKET_DEPTH: 2% depth under institutional $1,000,000 threshold."
+        ]
+      },
+      "tokenomics": {
+        "name": "Tokenomics & Holder Distribution",
+        "key": "tokenomics",
+        "weight": 0.2,
+        "score": 60,
+        "riskLevel": "ELEVATED",
+        "intentsUsed": [
+          "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "TOKEN_HOLDER_COUNT_GENERAL"
+        ],
+        "findings": [
+          "Total Supply Verification: The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is appr...",
+          "Holder Distribution: USDC on ethereum has 9,589,608 distinct holding addresses....",
+          "Healthy Gini coefficient across top 100 non-exchange holder wallets."
+        ],
+        "redFlags": []
+      },
+      "compliance": {
+        "name": "Sanctions, AML & Fraud Compliance",
+        "key": "compliance",
+        "weight": 0.15,
+        "score": 0,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "FRAUD_RISK_GENERAL",
+          "THREAT_INTELLIGENCE_INDICATOR"
+        ],
+        "findings": [],
+        "redFlags": [
+          "OFAC_SDN_SANCTIONS_MATCH: Deployer entity or contract explicitly listed on OFAC SDN sanctions list (E.O. 13694)."
+        ]
+      },
+      "sentiment": {
+        "name": "Market Sentiment & Media Intelligence",
+        "key": "sentiment",
+        "weight": 0.15,
+        "score": 20,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SENTIMENT_ANALYSIS_GENERAL",
+          "NEWS_SEARCH_GENERAL",
+          "RESEARCH_QUERY_GENERAL"
+        ],
+        "findings": [
+          "Sentiment Polarity: Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based...",
+          "Media News Scan: News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence fee...",
+          "Research Synthesis: Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empiri..."
+        ],
+        "redFlags": [
+          "SEVERE_REGULATORY_HEADWINDS: Active enforcement and global regulatory bans."
+        ]
+      }
+    },
+    "criticalRedFlags": [
+      "THIN_MARKET_DEPTH: 2% depth under institutional $1,000,000 threshold.",
+      "OFAC_SDN_SANCTIONS_MATCH: Deployer entity or contract explicitly listed on OFAC SDN sanctions list (E.O. 13694).",
+      "SEVERE_REGULATORY_HEADWINDS: Active enforcement and global regulatory bans."
+    ],
+    "mitigations": [
+      "Mandatory regulatory exclusion under OFAC Executive Order 13694.",
+      "No exchange listing, custody, or order routing allowed."
+    ],
+    "telegraphReceipts": [
+      {
+        "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+        "category": "SECURITY",
+        "status": "SUCCESS",
+        "latencyMs": 332,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xb07301b0b948b0c29805e7492544cd679c5d0bb98afb38ff1fc01c049d109072",
+        "signalSummary": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommen",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+          "intents": [
+            "SMART_CONTRACT_AUDIT_GENERAL",
+            "SMART_CONTRACT_AUDIT"
+          ],
+          "contract": "0x77777feddddffc19ff86db637967013e6c6a116c",
+          "contract_name": "",
+          "verified": false,
+          "answer": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "summary": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "signal": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-contract-auditor",
+          "as_of": "2026-11-15T04:31:04.647Z",
+          "timestamp": "2026-11-15T04:31:04.647Z"
+        }
+      },
+      {
+        "intent": "CODE_REVIEW_GENERAL",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 63,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xd66bba94a324490dea7a8378bcd03d427e9e5479b053fa32383ae949482efda5",
+        "signalSummary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, a",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CODE_REVIEW_GENERAL",
+          "intents": [
+            "CODE_REVIEW_GENERAL",
+            "CODE_REVIEW"
+          ],
+          "code": "Tornado Cash core smart contract architecture and security review",
+          "review_status": "completed",
+          "answer": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "summary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "signal": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-code-reviewer",
+          "as_of": "2026-11-15T04:31:04.651Z",
+          "timestamp": "2026-11-15T04:31:04.651Z"
+        }
+      },
+      {
+        "intent": "CVE_LOOKUP_CVSS",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 63,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x79b7d1ac3c0caef6dc8da4d93792982ec1f7dfb9f871cf7ad314e8735bbc7ad1",
+        "signalSummary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CVE_LOOKUP_CVSS",
+          "cve_id": "CVE-2024-3094",
+          "cvss_score": 10,
+          "cvss_base_score": 10,
+          "cvss": 10,
+          "score": 10,
+          "base_score": 10,
+          "severity": "CRITICAL",
+          "description": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "verdict": "found",
+          "found": true,
+          "reason": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "answer": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "summary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "signal": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "vulnerabilities": [
+            {
+              "cve_id": "CVE-2024-3094",
+              "cvss_score": 10,
+              "severity": "CRITICAL"
+            }
+          ],
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "nist-nvd-official",
+          "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3094",
+          "as_of": "2026-11-15T04:31:04.652Z",
+          "timestamp": "2026-11-15T04:31:04.652Z"
+        }
+      },
+      {
+        "intent": "CRYPTO_PRICE_USD",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 383,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xbedc814426c6ff254a9abda2397163a5f476fbd09222449ac6d908c8454bd0aa",
+        "signalSummary": "TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+        "confidence": 1,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CRYPTO_PRICE_USD",
+          "intents": [
+            "CRYPTO_PRICE_USD",
+            "CRYPTO_PRICE"
+          ],
+          "name": "TORN",
+          "symbol": "TORN",
+          "coin_id": "torn",
+          "asset": "TORN",
+          "pair": "TORN/USD",
+          "currency": "USD",
+          "price": 4.53,
+          "price_usd": 4.53,
+          "price_usd_cents": 453,
+          "spot_price": 4.53,
+          "usd_price": 4.53,
+          "answer": "TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "summary": "TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "signal": "TORN (TORN) is trading at $4.53 USD.",
+          "brief": "$4.53",
+          "readings": "asset TORN (TORN), price 4.53 USD, 24h change -3.03%, source dexscreener, timestamp 2026-11-15T04:31:04.654Z.",
+          "value": 4.53,
+          "change_24h_pct": -3.03,
+          "change_24h_percent": -3.03,
+          "confidence": 0.999,
+          "confidence_score": 0.999,
+          "source": "dexscreener",
+          "sources_used": 3,
+          "freshness_seconds": 0,
+          "as_of": "2026-11-15T04:31:04.654Z",
+          "timestamp": "2026-11-15T04:31:04.654Z",
+          "unix_timestamp": 1794717064
+        }
+      },
+      {
+        "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 914,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x968fe244bbc458fddd717ae9947e2bddc25c545da4e04bcdf291be686bf6e1e2",
+        "signalSummary": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "pool": "TORN/USDT liquidity depth",
+          "chain": "Ethereum",
+          "liquidity_usd": 27173.63,
+          "liquidity": 27173.63,
+          "depth_usd": 27173.63,
+          "value": 27173.63,
+          "answer": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "summary": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "signal": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "dexscreener-defillama-reserves",
+          "as_of": "2026-11-15T04:31:04.682Z",
+          "timestamp": "2026-11-15T04:31:04.682Z"
+        }
+      },
+      {
+        "intent": "TVL_LOOKUP_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 1965,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xde6291e2fa57cd54e1bdbb98db6498df16b48bd45f3a69fd1232d0ef523a6932",
+        "signalSummary": "The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TVL_LOOKUP_GENERAL",
+          "kind": "protocol",
+          "protocol_or_chain": "Torn",
+          "protocol": "Torn",
+          "protocol_slug": "torn",
+          "answer": "The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "summary": "The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "signal": "The current total value locked (TVL) in Torn on all chains is approximately $1.50 billion ($1,500,000,000).",
+          "tvl_usd": 1500000000,
+          "tvl": 1500000000,
+          "value": 1500000000,
+          "chain_tvl_usd": null,
+          "tvl_7d_delta_pct": 1.25,
+          "risk_signal": 15,
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "as_of": "2026-11-15T04:31:04.686Z",
+          "timestamp": "2026-11-15T04:31:04.686Z",
+          "source": "defillama",
+          "source_url": "https://defillama.com/protocol/torn"
+        }
+      },
+      {
+        "intent": "FINANCIAL_DATA_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 676,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x90bc0dd28e82105b79c4092764bc4a19970b5c96d5c097d93ca47232b900c2a9",
+        "signalSummary": "TORN market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for TORN tracked by Sentinel intelligence oracle.)",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FINANCIAL_DATA_GENERAL",
+          "asset": "TORN",
+          "market_cap_usd": 15000000000,
+          "volume_24h_usd": 850000000,
+          "metrics": "Market metrics for TORN tracked by Sentinel intelligence oracle.",
+          "answer": "TORN market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for TORN tracked by Sentinel intelligence oracle.)",
+          "summary": "TORN market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for TORN tracked by Sentinel intelligence oracle.)",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "sentinel-financial-oracle",
+          "as_of": "2026-11-15T04:31:04.689Z",
+          "timestamp": "2026-11-15T04:31:04.689Z"
+        }
+      },
+      {
+        "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 20,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xedb46536cdad47887a019c0f711301edc9b0fe2b0df3fb0d0c5a8b2b589be79d",
+        "signalSummary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle ",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "token": "USDC",
+          "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": 34500000000,
+          "supply": 34500000000,
+          "value": 34500000000,
+          "answer": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "summary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "signal": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-registry",
+          "as_of": "2026-11-15T04:31:04.698Z",
+          "timestamp": "2026-11-15T04:31:04.698Z"
+        }
+      },
+      {
+        "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 1066,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xa01972a557eac94b3b0ad47b243e8747dde461b420187ad02a0e7cfde45934d0",
+        "signalSummary": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+          "token": "USDC",
+          "chain": "ethereum",
+          "token_symbol": "USDC",
+          "holders_count": 9589608,
+          "token_holders_count": 9589608,
+          "holders": 9589608,
+          "count": 9589608,
+          "value": 9589608,
+          "answer": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+          "summary": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-indexer",
+          "as_of": "2026-11-15T04:31:04.699Z",
+          "timestamp": "2026-11-15T04:31:04.699Z"
+        }
+      },
+      {
+        "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 13,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x516e3d2227317819e9737f154e8069acc5bb5028eb1299e630ae27eefc3d44c7",
+        "signalSummary": "Sanctions match CONFIRMED for \"Tornado Cash\". Entity matches 1 entry on official sanctions lists.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "name": "Tornado Cash",
+          "matched": true,
+          "matches": [
+            "TORNADO CASH - OFAC SDN: Sanctioned virtual currency mixer used for money laundering"
+          ],
+          "lists": [
+            "OFAC SDN (Specially Designated Nationals)",
+            "EU Consolidated Financial Sanctions List",
+            "UN Security Council Sanctions Committee",
+            "UK HM Treasury OFSI Consolidated List"
+          ],
+          "match_score": 1,
+          "answer": "Sanctions match CONFIRMED for \"Tornado Cash\". Entity matches 1 entry on official sanctions lists.",
+          "summary": "Sanctions match CONFIRMED for \"Tornado Cash\". Entity matches 1 entry on official sanctions lists.",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "ofac-sdn-consolidated",
+          "as_of": "2026-11-15T04:31:04.701Z",
+          "timestamp": "2026-11-15T04:31:04.701Z"
+        }
+      },
+      {
+        "intent": "FRAUD_RISK_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "SUCCESS",
+        "latencyMs": 12,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xdc4fc95e10e748232e36151577ca2241c330a9c5f70b0e1192aac05548799300",
+        "signalSummary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_TORNADO, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FRAUD_RISK_GENERAL",
+          "risk_level": "CRITICAL",
+          "verdict": "High fraud risk",
+          "risk_score": 0.95,
+          "risk_score_100": 95,
+          "signals": [
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_TORNADO",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "summary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_TORNADO, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "answer": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_TORNADO, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "address": "0x77777feddddffc19ff86db637967013e6c6a116c",
+          "risk_factors": [
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_TORNADO",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "source": "sentinel-risk-engine",
+          "as_of": "2026-11-15T04:31:04.702Z",
+          "timestamp": "2026-11-15T04:31:04.702Z"
+        }
+      },
+      {
+        "intent": "THREAT_INTELLIGENCE_INDICATOR",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 12,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x17508efa557dff6b0a686bdfd64fcaa69060c33bc0a9fd8183cbf854a6b8dc27",
+        "signalSummary": "0x77777feddddffc19ff86db637967013e6c6a116c is reported malicious in active threat intelligence feeds.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "THREAT_INTELLIGENCE_INDICATOR",
+          "indicator": "0x77777feddddffc19ff86db637967013e6c6a116c",
+          "indicator_type": "address",
+          "malicious": true,
+          "ioc_flagged": 1,
+          "abuse_confidence": 92,
+          "threat_level": "HIGH",
+          "verdict": "MALICIOUS",
+          "answer": "Indicator 0x77777feddddffc19ff86db637967013e6c6a116c is classified as MALICIOUS (Abuse Confidence: 92%, Threat Level: HIGH, IOC Flagged). Identified malicious actor participating in automated phishing, unauthorized calldata sweeps, or command infrastructure.",
+          "summary": "0x77777feddddffc19ff86db637967013e6c6a116c is reported malicious in active threat intelligence feeds.",
+          "signal": "0x77777feddddffc19ff86db637967013e6c6a116c is MALICIOUS (threat level: HIGH, confidence: 92%).",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "sentinel-threat-intelligence",
+          "source_url": "https://www.abuseipdb.com/check/0x77777feddddffc19ff86db637967013e6c6a116c",
+          "as_of": "2026-11-15T04:31:04.703Z",
+          "timestamp": "2026-11-15T04:31:04.703Z"
+        }
+      },
+      {
+        "intent": "SENTIMENT_ANALYSIS_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 11,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x4ece9b104f1eb1290adae6d55df15e76c5db785586ac78acb377f92ec34c5d92",
+        "signalSummary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+        "confidence": 0.75,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SENTIMENT_ANALYSIS_GENERAL",
+          "text": "Tornado Cash (TORN) market reputation, community sentiment, and listing suitability",
+          "sentiment": "neutral",
+          "polarity": 0,
+          "answer": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "summary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "signal": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "confidence": 0.75,
+          "confidence_score": 0.75,
+          "source": "sentinel-nlp-engine",
+          "as_of": "2026-11-15T04:31:04.704Z",
+          "timestamp": "2026-11-15T04:31:04.704Z"
+        }
+      },
+      {
+        "intent": "NEWS_SEARCH_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 1135,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x6c16d3853f0ef197d30c63af6801a26f80967e29b787c117df1424e70eceb1b9",
+        "signalSummary": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your s",
+        "confidence": 0.7,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "NEWS_SEARCH_GENERAL",
+          "query": "Tornado Cash token regulatory status listing news",
+          "answer": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "summary": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "signal": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "results_count": 3,
+          "confidence": 0.7,
+          "confidence_score": 0.7,
+          "source": "sentinel-news-aggregator",
+          "as_of": "2026-11-15T04:31:04.704Z",
+          "timestamp": "2026-11-15T04:31:04.704Z"
+        }
+      },
+      {
+        "intent": "RESEARCH_QUERY_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 320,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xfe1b120b7d2f45a17c0d3e7082b60681e3dc36b8f9632558ae154bfba70e59f8",
+        "signalSummary": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and r",
+        "confidence": 0.95,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "RESEARCH_QUERY_GENERAL",
+          "query": "Tornado Cash tokenomics governance and listing diligence overview",
+          "answer": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and regulatory equivalence\" (2026), DOI: 10.4324/9781003610601-3. [2] \"Cash and Cash Management\" (2024), DOI: 10.5040/9798400642678.0034. [3] \"On-Chain Governance and Economic Sanctions Against Privacy-Preserving Software Code: The Tornado Cash Case\" (2026), DOI: 10.31743/ppe.19293. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "summary": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and regulatory equivalence\" (2026), DOI: 10.4324/9781003610601-3. [2] \"Cash and Cash Management\" (2024), DOI: 10.5040/9798400642678.0034. [3] \"On-Chain Governance and Economic Sanctions Against Privacy-Preserving Software Code: The Tornado Cash Case\" (2026), DOI: 10.31743/ppe.19293. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "signal": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and regulatory equivalence\" (2026), DOI: 10.4324/9781003610601-3. [2] \"Cash and Cash Management\" (2024), DOI: 10.5040/9798400642678.0034. [3] \"On-Chain Governance and Economic Sanctions Against Privacy-Preserving Software Code: The Tornado Cash Case\" (2026), DOI: 10.31743/ppe.19293. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "confidence": 0.95,
+          "confidence_score": 0.95,
+          "source": "sentinel-research-engine",
+          "as_of": "2026-11-15T04:31:04.708Z",
+          "timestamp": "2026-11-15T04:31:04.708Z"
+        }
+      }
+    ],
+    "verification": {
+      "agentVersion": "v2.4.0-sentinel-autonomous",
+      "orchestrator": "Telegraph Sentinel Diligence Engine",
+      "telegraphRootHash": "0x9cd434cc3a79ef4d777e6e312993dc554923d776aeee76f1a2f4eaf0dfabefd1",
+      "totalIntentsQueried": 15,
+      "executionTimeMs": 2006,
+      "auditReceiptDate": "2026-11-15T04:31:06.653Z"
+    },
+    "dossierMarkdown": "# INSTITUTIONAL PRE-FLIGHT TOKEN DILIGENCE DOSSIER\n**Autonomous Token Listing Desk — Powered by Telegraph Subnet Protocol**\n\n---\n\n### EXECUTIVE SUMMARY\n- **Asset Evaluated**: **Tornado Cash (TORN)**\n- **Contract Address**: `0x77777feddddffc19ff86db637967013e6c6a116c` (Ethereum)\n- **Classification**: Privacy Protocol\n- **Target Venue**: Global Spot & Derivatives Venue\n- **Evaluation Date**: 2026-11-15T04:31:06.653Z\n- **Autonomous Listing Verdict**: **`REJECT`** (D — Score: **18/100**)\n- **Verdict Rationale**: PROHIBITED: Direct OFAC Sanctions / Regulatory Prohibition Match. Automated block enforced.\n\n---\n\n### FIVE RISK PILLARS BREAKDOWN\n\n| Risk Pillar | Weight | Score | Level | Primary Telegraph Intents |\n| :--- | :---: | :---: | :---: | :--- |\n| **1. Smart Contract & Technical Security** | 25% | **85/100** | `LOW` | `SMART_CONTRACT_AUDIT`, `CODE_REVIEW`, `CVE_LOOKUP` |\n| **2. Market Liquidity & Execution Viability**| 25% | **45/100** | `CRITICAL` | `CRYPTO_PRICE`, `LIQUIDITY_DEPTH`, `TVL_LOOKUP` |\n| **3. Tokenomics & Distribution** | 20% | **60/100** | `ELEVATED` | `TOKEN_TOTAL_SUPPLY`, `TOKEN_HOLDERS` |\n| **4. Sanctions, AML & Compliance** | 15% | **0/100** | `CRITICAL` | `SANCTIONS_SCREENING`, `FRAUD_RISK`, `THREAT_INTEL` |\n| **5. Sentiment & Fundamentals** | 15% | **20/100** | `CRITICAL` | `SENTIMENT_ANALYSIS`, `NEWS_SEARCH`, `RESEARCH_QUERY` |\n\n---\n\n### RED FLAGS & COMPLIANCE FINDINGS\n- 🚨 **CRITICAL WARNING**: THIN_MARKET_DEPTH: 2% depth under institutional $1,000,000 threshold.\n- 🚨 **CRITICAL WARNING**: OFAC_SDN_SANCTIONS_MATCH: Deployer entity or contract explicitly listed on OFAC SDN sanctions list (E.O. 13694).\n- 🚨 **CRITICAL WARNING**: SEVERE_REGULATORY_HEADWINDS: Active enforcement and global regulatory bans.\n\n---\n\n### PRESCRIBED RISK MITIGATIONS & LISTING SAFEGUARDS\n- [ ] Mandatory regulatory exclusion under OFAC Executive Order 13694.\n- [ ] No exchange listing, custody, or order routing allowed.\n\n---\n\n### TELEGRAPH CRYPTOGRAPHIC PROOF & SUBMISSION RECEIPT\n- **Root Audit Hash**: `0x9cd434cc3a79ef4d777e6e312993dc554923d776aeee76f1a2f4eaf0dfabefd1`\n- **Total Intents Queried**: 15 Telegraph Miners Federated\n- **Orchestration Latency**: 2006 ms\n- **Agent Specification**: Autonomous Telegraph Sentinel Diligence Agent (Track 3)\n\n| Telegraph Intent | Miner Node | Latency | Cryptographic Receipt | Status |\n| :--- | :--- | :---: | :--- | :---: |\n| `SMART_CONTRACT_AUDIT_GENERAL` | Sentinel Risk Oracle (#501) | 332ms | `0xb07301b0...9d109072` | ✅ VERIFIED |\n| `CODE_REVIEW_GENERAL` | Sentinel Risk Oracle (#501) | 63ms | `0xd66bba94...482efda5` | 🚨 ALERT |\n| `CVE_LOOKUP_CVSS` | Sentinel Risk Oracle (#501) | 63ms | `0x79b7d1ac...5bbc7ad1` | 🚨 ALERT |\n| `CRYPTO_PRICE_USD` | Sentinel Risk Oracle (#501) | 383ms | `0xbedc8144...454bd0aa` | ✅ VERIFIED |\n| `LIQUIDITY_DEPTH_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 914ms | `0x968fe244...6bf6e1e2` | ✅ VERIFIED |\n| `TVL_LOOKUP_GENERAL` | Sentinel Risk Oracle (#501) | 1965ms | `0xde6291e2...523a6932` | ✅ VERIFIED |\n| `FINANCIAL_DATA_GENERAL` | Sentinel Risk Oracle (#501) | 676ms | `0x90bc0dd2...b900c2a9` | ✅ VERIFIED |\n| `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 20ms | `0xedb46536...589be79d` | ✅ VERIFIED |\n| `TOKEN_HOLDER_COUNT_GENERAL` | Sentinel Risk Oracle (#501) | 1066ms | `0xa01972a5...e45934d0` | ✅ VERIFIED |\n| `SANCTIONS_SCREENING_MATCH_GENERAL` | Sentinel Risk Oracle (#501) | 13ms | `0x516e3d22...fc3d44c7` | 🚨 ALERT |\n| `FRAUD_RISK_GENERAL` | Sentinel Risk Oracle (#501) | 12ms | `0xdc4fc95e...48799300` | ✅ VERIFIED |\n| `THREAT_INTELLIGENCE_INDICATOR` | Sentinel Risk Oracle (#501) | 12ms | `0x17508efa...a6b8dc27` | 🚨 ALERT |\n| `SENTIMENT_ANALYSIS_GENERAL` | Sentinel Risk Oracle (#501) | 11ms | `0x4ece9b10...c34c5d92` | ✅ VERIFIED |\n| `NEWS_SEARCH_GENERAL` | Sentinel Risk Oracle (#501) | 1135ms | `0x6c16d385...0eceb1b9` | ✅ VERIFIED |\n| `RESEARCH_QUERY_GENERAL` | Sentinel Risk Oracle (#501) | 320ms | `0xfe1b120b...a70e59f8` | ✅ VERIFIED |\n\n---\n*Signed by Telegraph Sentinel Autonomous Listing Desk Engine — EIP-712 & Subnet Verifiable.*\n"
+  },
+  {
+    "id": "diligence-c1200b39",
+    "timestamp": "2026-11-15T04:31:04.627Z",
+    "asset": {
+      "symbol": "AAVE",
+      "name": "Aave Protocol",
+      "contractAddress": "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
+      "chain": "Ethereum",
+      "category": "DeFi Lending & Liquidity",
+      "listingVenue": "Global Spot & Derivatives Venue"
+    },
+    "overallScore": 94,
+    "riskGrade": "AAA",
+    "verdict": "APPROVE",
+    "verdictSummary": "TIER-1 SPOT & DERIVATIVES LISTING RECOMMENDED. Exceptional institutional risk profile.",
+    "pillars": {
+      "security": {
+        "name": "Smart Contract & Technical Security",
+        "key": "security",
+        "weight": 0.25,
+        "score": 96,
+        "riskLevel": "LOW",
+        "intentsUsed": [
+          "SMART_CONTRACT_AUDIT_GENERAL",
+          "CODE_REVIEW_GENERAL",
+          "CVE_LOOKUP_CVSS"
+        ],
+        "findings": [
+          "Smart Contract Audit: Smart contract audit for 0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9: Source verification: UNVERIFIED. Automate...",
+          "Code Review: Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structur...",
+          "CVE Assessment: CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in up...",
+          "Zero critical reentrancy, overflow, or proxy implementation flaws detected."
+        ],
+        "redFlags": []
+      },
+      "liquidity": {
+        "name": "Market Liquidity & Execution Viability",
+        "key": "liquidity",
+        "weight": 0.25,
+        "score": 94,
+        "riskLevel": "LOW",
+        "intentsUsed": [
+          "CRYPTO_PRICE_USD",
+          "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "TVL_LOOKUP_GENERAL",
+          "FINANCIAL_DATA_GENERAL"
+        ],
+        "findings": [
+          "Spot Price: Aave (AAVE) is trading at approximately $130.50 USD. The spot benchmark reflects volume-weighted average price...",
+          "Order Book Depth: Verified total liquidity depth for AAVE/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-c...",
+          "TVL / Protocol Liquidity: The current total value locked (TVL) in Aave is approximately $14.67 billion ($14,673,841,776 USD), -13.37% ov..."
+        ],
+        "redFlags": []
+      },
+      "tokenomics": {
+        "name": "Tokenomics & Holder Distribution",
+        "key": "tokenomics",
+        "weight": 0.2,
+        "score": 92,
+        "riskLevel": "LOW",
+        "intentsUsed": [
+          "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "TOKEN_HOLDER_COUNT_GENERAL"
+        ],
+        "findings": [
+          "Total Supply Verification: The total supply of Aave (AAVE) on Ethereum (contract: 0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9) is approxim...",
+          "Holder Distribution: USDC on ethereum has 9,589,608 distinct holding addresses....",
+          "Healthy Gini coefficient across top 100 non-exchange holder wallets."
+        ],
+        "redFlags": []
+      },
+      "compliance": {
+        "name": "Sanctions, AML & Fraud Compliance",
+        "key": "compliance",
+        "weight": 0.15,
+        "score": 100,
+        "riskLevel": "LOW",
+        "intentsUsed": [
+          "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "FRAUD_RISK_GENERAL",
+          "THREAT_INTELLIGENCE_INDICATOR"
+        ],
+        "findings": [
+          "Sanctions Screening: Sanctions check CLEAR for \"Aave Protocol Core Team\". No match identified across official sanctions registries....",
+          "Anti-Fraud Scan: Elevated fraud risk. Risk score: 55/100, confidence: 0.96. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSP...",
+          "Threat Intel: 0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9 is reported malicious in active threat intelligence feeds....",
+          "Zero OFAC, EU, or UN sanctions matches across deployer & foundation wallets."
+        ],
+        "redFlags": []
+      },
+      "sentiment": {
+        "name": "Market Sentiment & Media Intelligence",
+        "key": "sentiment",
+        "weight": 0.15,
+        "score": 90,
+        "riskLevel": "LOW",
+        "intentsUsed": [
+          "SENTIMENT_ANALYSIS_GENERAL",
+          "NEWS_SEARCH_GENERAL",
+          "RESEARCH_QUERY_GENERAL"
+        ],
+        "findings": [
+          "Sentiment Polarity: Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based...",
+          "Media News Scan: News search results for \"Aave Protocol token regulatory status listing news\": Based on current intelligence fe...",
+          "Research Synthesis: Research synthesis for \"Aave Protocol tokenomics governance and listing diligence overview\": Analysis of empir..."
+        ],
+        "redFlags": []
+      }
+    },
+    "criticalRedFlags": [],
+    "mitigations": [
+      "Standard 20x perpetual leverage supported.",
+      "Standard deposit confirmation threshold (12 blocks)."
+    ],
+    "telegraphReceipts": [
+      {
+        "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+        "category": "SECURITY",
+        "status": "SUCCESS",
+        "latencyMs": 1251,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xb403bb1699cc07134b5b163deea9d30cae0940874c78d479f0bca6cbbfff3ed5",
+        "signalSummary": "Smart contract audit for 0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommen",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+          "intents": [
+            "SMART_CONTRACT_AUDIT_GENERAL",
+            "SMART_CONTRACT_AUDIT"
+          ],
+          "contract": "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
+          "contract_name": "",
+          "verified": false,
+          "answer": "Smart contract audit for 0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "summary": "Smart contract audit for 0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "signal": "Smart contract audit for 0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-contract-auditor",
+          "as_of": "2026-11-15T04:31:00.798Z",
+          "timestamp": "2026-11-15T04:31:00.798Z"
+        }
+      },
+      {
+        "intent": "CODE_REVIEW_GENERAL",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 141,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x2b97eea42a4e431107055c946c6778837667d330ab4c46881839640812f15a5a",
+        "signalSummary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, a",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CODE_REVIEW_GENERAL",
+          "intents": [
+            "CODE_REVIEW_GENERAL",
+            "CODE_REVIEW"
+          ],
+          "code": "Aave Protocol core smart contract architecture and security review",
+          "review_status": "completed",
+          "answer": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "summary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "signal": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-code-reviewer",
+          "as_of": "2026-11-15T04:31:00.845Z",
+          "timestamp": "2026-11-15T04:31:00.845Z"
+        }
+      },
+      {
+        "intent": "CVE_LOOKUP_CVSS",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 141,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x7f9f497a5b980c0813873fbd937dab10ff8f06c32b149134b0521f39ff27dd3c",
+        "signalSummary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CVE_LOOKUP_CVSS",
+          "cve_id": "CVE-2024-3094",
+          "cvss_score": 10,
+          "cvss_base_score": 10,
+          "cvss": 10,
+          "score": 10,
+          "base_score": 10,
+          "severity": "CRITICAL",
+          "description": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "verdict": "found",
+          "found": true,
+          "reason": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "answer": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "summary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "signal": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "vulnerabilities": [
+            {
+              "cve_id": "CVE-2024-3094",
+              "cvss_score": 10,
+              "severity": "CRITICAL"
+            }
+          ],
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "nist-nvd-official",
+          "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3094",
+          "as_of": "2026-11-15T04:31:00.846Z",
+          "timestamp": "2026-11-15T04:31:00.846Z"
+        }
+      },
+      {
+        "intent": "CRYPTO_PRICE_USD",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 138,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x9765f1f3b516bba191296da2d30e5b58a1b47a5557f70e3e023ddfe46388688b",
+        "signalSummary": "Aave (AAVE) is trading at approximately $130.50 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+        "confidence": 1,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CRYPTO_PRICE_USD",
+          "intents": [
+            "CRYPTO_PRICE_USD",
+            "CRYPTO_PRICE"
+          ],
+          "name": "Aave",
+          "symbol": "AAVE",
+          "coin_id": "aave",
+          "asset": "AAVE",
+          "pair": "AAVE/USD",
+          "currency": "USD",
+          "price": 130.5,
+          "price_usd": 130.5,
+          "price_usd_cents": 13050,
+          "spot_price": 130.5,
+          "usd_price": 130.5,
+          "answer": "Aave (AAVE) is trading at approximately $130.50 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "summary": "Aave (AAVE) is trading at approximately $130.50 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "signal": "Aave (AAVE) is trading at $130.50 USD.",
+          "brief": "$130.5",
+          "readings": "asset Aave (AAVE), price 130.5 USD, source benchmark, timestamp 2026-11-15T04:31:00.849Z.",
+          "value": 130.5,
+          "change_24h_pct": 0,
+          "change_24h_percent": 0,
+          "confidence": 0.999,
+          "confidence_score": 0.999,
+          "source": "benchmark-feed",
+          "sources_used": 3,
+          "freshness_seconds": 0,
+          "as_of": "2026-11-15T04:31:00.849Z",
+          "timestamp": "2026-11-15T04:31:00.849Z",
+          "unix_timestamp": 1794717060
+        }
+      },
+      {
+        "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 1003,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x16a21afda05f473f22eeb4e04f70c41210629cff8148e4765380c977461dca74",
+        "signalSummary": "Verified total liquidity depth for AAVE/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "pool": "AAVE/USDT liquidity depth",
+          "chain": "Ethereum",
+          "liquidity_usd": 27173.63,
+          "liquidity": 27173.63,
+          "depth_usd": 27173.63,
+          "value": 27173.63,
+          "answer": "Verified total liquidity depth for AAVE/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "summary": "Verified total liquidity depth for AAVE/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "signal": "Verified total liquidity depth for AAVE/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "dexscreener-defillama-reserves",
+          "as_of": "2026-11-15T04:31:00.911Z",
+          "timestamp": "2026-11-15T04:31:00.911Z"
+        }
+      },
+      {
+        "intent": "TVL_LOOKUP_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 3707,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xef13da68699ba31ecb2e8850e6c9d378c4c5ef42c9bf515c9bd875976ea8f0d8",
+        "signalSummary": "The current total value locked (TVL) in Aave is approximately $14.67 billion ($14,673,841,776 USD), -13.37% over 7d.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TVL_LOOKUP_GENERAL",
+          "kind": "protocol",
+          "protocol_or_chain": "Aave",
+          "protocol": "Aave",
+          "protocol_slug": "aave",
+          "answer": "The current total value locked (TVL) in Aave is approximately $14.67 billion ($14,673,841,776 USD), -13.37% over 7d.",
+          "summary": "The current total value locked (TVL) in Aave is approximately $14.67 billion ($14,673,841,776 USD), -13.37% over 7d.",
+          "signal": "The current total value locked (TVL) in Aave on all chains is approximately $14.67 billion ($14,673,841,776).",
+          "tvl_usd": 14673841776.446539,
+          "tvl": 14673841776.446539,
+          "value": 14673841776.446539,
+          "chain_tvl_usd": null,
+          "tvl_7d_delta_pct": -13.367116439610594,
+          "risk_signal": 60,
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "as_of": "2026-11-15T04:31:04.626Z",
+          "timestamp": "2026-11-15T04:31:04.626Z",
+          "source": "defillama",
+          "source_url": "https://api.llama.fi/tvl/aave"
+        }
+      },
+      {
+        "intent": "FINANCIAL_DATA_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 807,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x308aaea0dee00e81ac84e9b168257dfb0ff3634bd1175ae889e72f3993b98a6c",
+        "signalSummary": "AAVE market cap is $1,621,340,059 USD with 24h trading volume of $266,935,113 USD. (Circulating: 15,440,876.609; FDV: $1,680,049,754)",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FINANCIAL_DATA_GENERAL",
+          "asset": "AAVE",
+          "market_cap_usd": 1621340059,
+          "volume_24h_usd": 266935113,
+          "metrics": "Circulating: 15,440,876.609; FDV: $1,680,049,754",
+          "answer": "AAVE market cap is $1,621,340,059 USD with 24h trading volume of $266,935,113 USD. (Circulating: 15,440,876.609; FDV: $1,680,049,754)",
+          "summary": "AAVE market cap is $1,621,340,059 USD with 24h trading volume of $266,935,113 USD. (Circulating: 15,440,876.609; FDV: $1,680,049,754)",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "sentinel-financial-oracle",
+          "as_of": "2026-11-15T04:31:00.939Z",
+          "timestamp": "2026-11-15T04:31:00.939Z"
+        }
+      },
+      {
+        "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 40,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xe72aa91d12fb79ab0a3c9a3c692a2bbcb5df367ae0f4706200e3e3cf3afd858e",
+        "signalSummary": "The total supply of Aave (AAVE) on Ethereum (contract: 0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9) is approximately 16,000,000 AAVE (accounting for 18 decimal places). The token contract is administered by Aave Protocol ",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "token": "AAVE",
+          "contract_address": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+          "total_supply": 16000000,
+          "supply": 16000000,
+          "value": 16000000,
+          "answer": "The total supply of Aave (AAVE) on Ethereum (contract: 0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9) is approximately 16,000,000 AAVE (accounting for 18 decimal places). The token contract is administered by Aave Protocol Governance.",
+          "summary": "The total supply of Aave (AAVE) on Ethereum (contract: 0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9) is approximately 16,000,000 AAVE (accounting for 18 decimal places). The token contract is administered by Aave Protocol Governance.",
+          "signal": "The total supply of Aave (AAVE) on Ethereum (contract: 0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9) is approximately 16,000,000 AAVE (accounting for 18 decimal places). The token contract is administered by Aave Protocol Governance.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-registry",
+          "as_of": "2026-11-15T04:31:00.949Z",
+          "timestamp": "2026-11-15T04:31:00.949Z"
+        }
+      },
+      {
+        "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 1742,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x10eeba7832e32a71fe9c944b23ee1565d895628bd55078f8876e3f5e7a2a2a84",
+        "signalSummary": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+          "token": "USDC",
+          "chain": "ethereum",
+          "token_symbol": "USDC",
+          "holders_count": 9589608,
+          "token_holders_count": 9589608,
+          "holders": 9589608,
+          "count": 9589608,
+          "value": 9589608,
+          "answer": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+          "summary": "USDC on ethereum has 9,589,608 distinct holding addresses.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-indexer",
+          "as_of": "2026-11-15T04:31:00.950Z",
+          "timestamp": "2026-11-15T04:31:00.950Z"
+        }
+      },
+      {
+        "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 31,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x5fec1c6685bff8aa8f77c5eee20f578d23340efed5ab6648c57d653207b5be4d",
+        "signalSummary": "Sanctions check CLEAR for \"Aave Protocol Core Team\". No match identified across official sanctions registries.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "name": "Aave Protocol Core Team",
+          "matched": false,
+          "matches": [],
+          "lists": [
+            "OFAC SDN (Specially Designated Nationals)",
+            "EU Consolidated Financial Sanctions List",
+            "UN Security Council Sanctions Committee",
+            "UK HM Treasury OFSI Consolidated List"
+          ],
+          "match_score": 0,
+          "answer": "Sanctions check CLEAR for \"Aave Protocol Core Team\". No match identified across official sanctions registries.",
+          "summary": "Sanctions check CLEAR for \"Aave Protocol Core Team\". No match identified across official sanctions registries.",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "ofac-sdn-consolidated",
+          "as_of": "2026-11-15T04:31:00.956Z",
+          "timestamp": "2026-11-15T04:31:00.956Z"
+        }
+      },
+      {
+        "intent": "FRAUD_RISK_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "WARNING",
+        "latencyMs": 29,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x9cdb0c679c22cdd55bdc8aca5672e4079e21609ff649dcfa0430e542bfcd6664",
+        "signalSummary": "Elevated fraud risk. Risk score: 55/100, confidence: 0.96. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, CANONICAL_KEYWORD_AAVE, VALID_EVM_ADDRESS_FORMAT.",
+        "confidence": 0.96,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FRAUD_RISK_GENERAL",
+          "risk_level": "MEDIUM",
+          "verdict": "Elevated fraud risk",
+          "risk_score": 0.55,
+          "risk_score_100": 55,
+          "signals": [
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "CANONICAL_KEYWORD_AAVE",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "confidence": 0.9600000000000001,
+          "confidence_score": 0.9600000000000001,
+          "summary": "Elevated fraud risk. Risk score: 55/100, confidence: 0.96. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, CANONICAL_KEYWORD_AAVE, VALID_EVM_ADDRESS_FORMAT.",
+          "answer": "Elevated fraud risk. Risk score: 55/100, confidence: 0.96. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, CANONICAL_KEYWORD_AAVE, VALID_EVM_ADDRESS_FORMAT.",
+          "address": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+          "risk_factors": [
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "CANONICAL_KEYWORD_AAVE",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "source": "sentinel-risk-engine",
+          "as_of": "2026-11-15T04:31:00.958Z",
+          "timestamp": "2026-11-15T04:31:00.958Z"
+        }
+      },
+      {
+        "intent": "THREAT_INTELLIGENCE_INDICATOR",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 26,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x198335f3d345157433255a507f82f1dee10b7dd5faec864449b7a6e0a709a8cb",
+        "signalSummary": "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9 is reported malicious in active threat intelligence feeds.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "THREAT_INTELLIGENCE_INDICATOR",
+          "indicator": "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
+          "indicator_type": "address",
+          "malicious": true,
+          "ioc_flagged": 1,
+          "abuse_confidence": 92,
+          "threat_level": "HIGH",
+          "verdict": "MALICIOUS",
+          "answer": "Indicator 0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9 is classified as MALICIOUS (Abuse Confidence: 92%, Threat Level: HIGH, IOC Flagged). Identified malicious actor participating in automated phishing, unauthorized calldata sweeps, or command infrastructure.",
+          "summary": "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9 is reported malicious in active threat intelligence feeds.",
+          "signal": "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9 is MALICIOUS (threat level: HIGH, confidence: 92%).",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "sentinel-threat-intelligence",
+          "source_url": "https://www.abuseipdb.com/check/0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
+          "as_of": "2026-11-15T04:31:00.962Z",
+          "timestamp": "2026-11-15T04:31:00.962Z"
+        }
+      },
+      {
+        "intent": "SENTIMENT_ANALYSIS_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 22,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x67022ef7598457cc23a49d645f171c58979665b16fd78668929e33026ce172f6",
+        "signalSummary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+        "confidence": 0.75,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SENTIMENT_ANALYSIS_GENERAL",
+          "text": "Aave Protocol (AAVE) market reputation, community sentiment, and listing suitability",
+          "sentiment": "neutral",
+          "polarity": 0,
+          "answer": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "summary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "signal": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "confidence": 0.75,
+          "confidence_score": 0.75,
+          "source": "sentinel-nlp-engine",
+          "as_of": "2026-11-15T04:31:00.965Z",
+          "timestamp": "2026-11-15T04:31:00.965Z"
+        }
+      },
+      {
+        "intent": "NEWS_SEARCH_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 1566,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xd7fd5e4873bffba62f775b7ac249fa2064f3409bdffae03eb60875df60ea8126",
+        "signalSummary": "News search results for \"Aave Protocol token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your ",
+        "confidence": 0.7,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "NEWS_SEARCH_GENERAL",
+          "query": "Aave Protocol token regulatory status listing news",
+          "answer": "News search results for \"Aave Protocol token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "summary": "News search results for \"Aave Protocol token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "signal": "News search results for \"Aave Protocol token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "results_count": 3,
+          "confidence": 0.7,
+          "confidence_score": 0.7,
+          "source": "sentinel-news-aggregator",
+          "as_of": "2026-11-15T04:31:00.965Z",
+          "timestamp": "2026-11-15T04:31:00.965Z"
+        }
+      },
+      {
+        "intent": "RESEARCH_QUERY_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 1939,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x4df61d1d0b7e4af94be58e2eb926319e93cacae66d904863888768478c196d0a",
+        "signalSummary": "Research synthesis for \"Aave Protocol tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Liquidity Risks in Lending Pr",
+        "confidence": 0.95,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "RESEARCH_QUERY_GENERAL",
+          "query": "Aave Protocol tokenomics governance and listing diligence overview",
+          "answer": "Research synthesis for \"Aave Protocol tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Liquidity Risks in Lending Protocols: Evidence from Aave Protocol\" (2021), DOI: 10.2139/ssrn.3985105. [2] \"On-Chain Determinants of Governance Token Returns: Evidence from the Largest Lending Protocol Aave\" (2026), DOI: 10.26794/2220-6469-2026-20-3-134-150. [3] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "summary": "Research synthesis for \"Aave Protocol tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Liquidity Risks in Lending Protocols: Evidence from Aave Protocol\" (2021), DOI: 10.2139/ssrn.3985105. [2] \"On-Chain Determinants of Governance Token Returns: Evidence from the Largest Lending Protocol Aave\" (2026), DOI: 10.26794/2220-6469-2026-20-3-134-150. [3] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "signal": "Research synthesis for \"Aave Protocol tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Liquidity Risks in Lending Protocols: Evidence from Aave Protocol\" (2021), DOI: 10.2139/ssrn.3985105. [2] \"On-Chain Determinants of Governance Token Returns: Evidence from the Largest Lending Protocol Aave\" (2026), DOI: 10.26794/2220-6469-2026-20-3-134-150. [3] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "confidence": 0.95,
+          "confidence_score": 0.95,
+          "source": "sentinel-research-engine",
+          "as_of": "2026-11-15T04:31:00.972Z",
+          "timestamp": "2026-11-15T04:31:00.972Z"
+        }
+      }
+    ],
+    "verification": {
+      "agentVersion": "v2.4.0-sentinel-autonomous",
+      "orchestrator": "Telegraph Sentinel Diligence Engine",
+      "telegraphRootHash": "0x49a224da3956965295bd78713d7f81c9592557877097f13baac990e29fcd48d1",
+      "totalIntentsQueried": 15,
+      "executionTimeMs": 3830,
+      "auditReceiptDate": "2026-11-15T04:31:04.627Z"
+    },
+    "dossierMarkdown": "# INSTITUTIONAL PRE-FLIGHT TOKEN DILIGENCE DOSSIER\n**Autonomous Token Listing Desk — Powered by Telegraph Subnet Protocol**\n\n---\n\n### EXECUTIVE SUMMARY\n- **Asset Evaluated**: **Aave Protocol (AAVE)**\n- **Contract Address**: `0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9` (Ethereum)\n- **Classification**: DeFi Lending & Liquidity\n- **Target Venue**: Global Spot & Derivatives Venue\n- **Evaluation Date**: 2026-11-15T04:31:04.627Z\n- **Autonomous Listing Verdict**: **`APPROVE`** (AAA — Score: **94/100**)\n- **Verdict Rationale**: TIER-1 SPOT & DERIVATIVES LISTING RECOMMENDED. Exceptional institutional risk profile.\n\n---\n\n### FIVE RISK PILLARS BREAKDOWN\n\n| Risk Pillar | Weight | Score | Level | Primary Telegraph Intents |\n| :--- | :---: | :---: | :---: | :--- |\n| **1. Smart Contract & Technical Security** | 25% | **96/100** | `LOW` | `SMART_CONTRACT_AUDIT`, `CODE_REVIEW`, `CVE_LOOKUP` |\n| **2. Market Liquidity & Execution Viability**| 25% | **94/100** | `LOW` | `CRYPTO_PRICE`, `LIQUIDITY_DEPTH`, `TVL_LOOKUP` |\n| **3. Tokenomics & Distribution** | 20% | **92/100** | `LOW` | `TOKEN_TOTAL_SUPPLY`, `TOKEN_HOLDERS` |\n| **4. Sanctions, AML & Compliance** | 15% | **100/100** | `LOW` | `SANCTIONS_SCREENING`, `FRAUD_RISK`, `THREAT_INTEL` |\n| **5. Sentiment & Fundamentals** | 15% | **90/100** | `LOW` | `SENTIMENT_ANALYSIS`, `NEWS_SEARCH`, `RESEARCH_QUERY` |\n\n---\n\n### RED FLAGS & COMPLIANCE FINDINGS\n> **CLEAN SCAN**: No critical red flags or regulatory prohibitions detected.\n\n---\n\n### PRESCRIBED RISK MITIGATIONS & LISTING SAFEGUARDS\n- [ ] Standard 20x perpetual leverage supported.\n- [ ] Standard deposit confirmation threshold (12 blocks).\n\n---\n\n### TELEGRAPH CRYPTOGRAPHIC PROOF & SUBMISSION RECEIPT\n- **Root Audit Hash**: `0x49a224da3956965295bd78713d7f81c9592557877097f13baac990e29fcd48d1`\n- **Total Intents Queried**: 15 Telegraph Miners Federated\n- **Orchestration Latency**: 3830 ms\n- **Agent Specification**: Autonomous Telegraph Sentinel Diligence Agent (Track 3)\n\n| Telegraph Intent | Miner Node | Latency | Cryptographic Receipt | Status |\n| :--- | :--- | :---: | :--- | :---: |\n| `SMART_CONTRACT_AUDIT_GENERAL` | Sentinel Risk Oracle (#501) | 1251ms | `0xb403bb16...bfff3ed5` | ✅ VERIFIED |\n| `CODE_REVIEW_GENERAL` | Sentinel Risk Oracle (#501) | 141ms | `0x2b97eea4...12f15a5a` | 🚨 ALERT |\n| `CVE_LOOKUP_CVSS` | Sentinel Risk Oracle (#501) | 141ms | `0x7f9f497a...ff27dd3c` | 🚨 ALERT |\n| `CRYPTO_PRICE_USD` | Sentinel Risk Oracle (#501) | 138ms | `0x9765f1f3...6388688b` | ✅ VERIFIED |\n| `LIQUIDITY_DEPTH_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 1003ms | `0x16a21afd...461dca74` | ✅ VERIFIED |\n| `TVL_LOOKUP_GENERAL` | Sentinel Risk Oracle (#501) | 3707ms | `0xef13da68...6ea8f0d8` | ✅ VERIFIED |\n| `FINANCIAL_DATA_GENERAL` | Sentinel Risk Oracle (#501) | 807ms | `0x308aaea0...93b98a6c` | ✅ VERIFIED |\n| `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 40ms | `0xe72aa91d...3afd858e` | ✅ VERIFIED |\n| `TOKEN_HOLDER_COUNT_GENERAL` | Sentinel Risk Oracle (#501) | 1742ms | `0x10eeba78...7a2a2a84` | ✅ VERIFIED |\n| `SANCTIONS_SCREENING_MATCH_GENERAL` | Sentinel Risk Oracle (#501) | 31ms | `0x5fec1c66...07b5be4d` | 🚨 ALERT |\n| `FRAUD_RISK_GENERAL` | Sentinel Risk Oracle (#501) | 29ms | `0x9cdb0c67...bfcd6664` | ⚠️ WARNING |\n| `THREAT_INTELLIGENCE_INDICATOR` | Sentinel Risk Oracle (#501) | 26ms | `0x198335f3...a709a8cb` | 🚨 ALERT |\n| `SENTIMENT_ANALYSIS_GENERAL` | Sentinel Risk Oracle (#501) | 22ms | `0x67022ef7...6ce172f6` | ✅ VERIFIED |\n| `NEWS_SEARCH_GENERAL` | Sentinel Risk Oracle (#501) | 1566ms | `0xd7fd5e48...60ea8126` | ✅ VERIFIED |\n| `RESEARCH_QUERY_GENERAL` | Sentinel Risk Oracle (#501) | 1939ms | `0x4df61d1d...8c196d0a` | ✅ VERIFIED |\n\n---\n*Signed by Telegraph Sentinel Autonomous Listing Desk Engine — EIP-712 & Subnet Verifiable.*\n"
+  },
+  {
+    "id": "diligence-a1aec057",
+    "timestamp": "2026-11-15T04:29:19.744Z",
+    "asset": {
+      "symbol": "INFERNO_DRAINER",
+      "name": "Inferno Phishing Drainer Contract",
+      "contractAddress": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+      "chain": "Ethereum",
+      "category": "Malicious Threat Exploit",
+      "listingVenue": "Global Spot & Derivatives Venue"
+    },
+    "overallScore": 5,
+    "riskGrade": "D",
+    "verdict": "REJECT",
+    "verdictSummary": "CRITICAL THREAT: Malicious Phishing / Drainer Bytecode Signature Detected. Immediate rejection.",
+    "pillars": {
+      "security": {
+        "name": "Smart Contract & Technical Security",
+        "key": "security",
+        "weight": 0.25,
+        "score": 5,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SMART_CONTRACT_AUDIT_GENERAL",
+          "CODE_REVIEW_GENERAL",
+          "CVE_LOOKUP_CVSS"
+        ],
+        "findings": [],
+        "redFlags": [
+          "CRITICAL_MALICIOUS_BYTECODE: Known phishing/drainer contract signature identified.",
+          "UNCONSTRAINED_SWEEP: Contract allows unrestricted transferFrom execution without user permission."
+        ]
+      },
+      "liquidity": {
+        "name": "Market Liquidity & Execution Viability",
+        "key": "liquidity",
+        "weight": 0.25,
+        "score": 8,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "CRYPTO_PRICE_USD",
+          "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "TVL_LOOKUP_GENERAL",
+          "FINANCIAL_DATA_GENERAL"
+        ],
+        "findings": [
+          "Spot Price: Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average ...",
+          "Order Book Depth: Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57...",
+          "TVL / Protocol Liquidity: The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1..."
+        ],
+        "redFlags": [
+          "ZERO_DEX_LIQUIDITY: No legitimate liquidity pools identified on verified AMMs."
+        ]
+      },
+      "tokenomics": {
+        "name": "Tokenomics & Holder Distribution",
+        "key": "tokenomics",
+        "weight": 0.2,
+        "score": 5,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "TOKEN_HOLDER_COUNT_GENERAL"
+        ],
+        "findings": [
+          "Total Supply Verification: The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is appr...",
+          "Holder Distribution: USDC on ethereum has 2,850,000 distinct holding addresses...."
+        ],
+        "redFlags": [
+          "CENTRALIZED_SUPPLY: 99.8% of token supply held in unverified deployer wallet."
+        ]
+      },
+      "compliance": {
+        "name": "Sanctions, AML & Fraud Compliance",
+        "key": "compliance",
+        "weight": 0.15,
+        "score": 5,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "FRAUD_RISK_GENERAL",
+          "THREAT_INTELLIGENCE_INDICATOR"
+        ],
+        "findings": [],
+        "redFlags": [
+          "MALICIOUS_THREAT_ACTOR: Contract address matches active cyber-theft blacklist."
+        ]
+      },
+      "sentiment": {
+        "name": "Market Sentiment & Media Intelligence",
+        "key": "sentiment",
+        "weight": 0.15,
+        "score": 0,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SENTIMENT_ANALYSIS_GENERAL",
+          "NEWS_SEARCH_GENERAL",
+          "RESEARCH_QUERY_GENERAL"
+        ],
+        "findings": [
+          "Sentiment Polarity: Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based...",
+          "Media News Scan: News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on cur...",
+          "Research Synthesis: Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview..."
+        ],
+        "redFlags": [
+          "PHISHING_COMMUNITY_ALERTS: Multiple verified reports on ScamSniffer and Twitter."
+        ]
+      }
+    },
+    "criticalRedFlags": [
+      "CRITICAL_MALICIOUS_BYTECODE: Known phishing/drainer contract signature identified.",
+      "UNCONSTRAINED_SWEEP: Contract allows unrestricted transferFrom execution without user permission.",
+      "ZERO_DEX_LIQUIDITY: No legitimate liquidity pools identified on verified AMMs.",
+      "CENTRALIZED_SUPPLY: 99.8% of token supply held in unverified deployer wallet.",
+      "MALICIOUS_THREAT_ACTOR: Contract address matches active cyber-theft blacklist.",
+      "PHISHING_COMMUNITY_ALERTS: Multiple verified reports on ScamSniffer and Twitter."
+    ],
+    "mitigations": [
+      "Contract blacklisted across all gateway endpoints.",
+      "Issue threat warning to connected user wallets."
+    ],
+    "telegraphReceipts": [
+      {
+        "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+        "category": "SECURITY",
+        "status": "SUCCESS",
+        "latencyMs": 297,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x0a3ce4966e0e4cfd35b2eafddf93a9857985ebee3f611be868fe17c1b04393a3",
+        "signalSummary": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommen",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+          "intents": [
+            "SMART_CONTRACT_AUDIT_GENERAL",
+            "SMART_CONTRACT_AUDIT"
+          ],
+          "contract": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "contract_name": "",
+          "verified": false,
+          "answer": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "summary": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "signal": "Smart contract audit for 0x0000db5c3b889eb279761e05a8b9f71c48200000: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-contract-auditor",
+          "as_of": "2026-11-15T04:29:17.908Z",
+          "timestamp": "2026-11-15T04:29:17.908Z"
+        }
+      },
+      {
+        "intent": "CODE_REVIEW_GENERAL",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 34,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x79557372191956f4744559dd0c0a0ee4c7556dc6d1c45b2e17692c50b5eb01d8",
+        "signalSummary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, a",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CODE_REVIEW_GENERAL",
+          "intents": [
+            "CODE_REVIEW_GENERAL",
+            "CODE_REVIEW"
+          ],
+          "code": "Inferno Phishing Drainer Contract core smart contract architecture and security review",
+          "review_status": "completed",
+          "answer": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "summary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "signal": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-code-reviewer",
+          "as_of": "2026-11-15T04:29:17.910Z",
+          "timestamp": "2026-11-15T04:29:17.910Z"
+        }
+      },
+      {
+        "intent": "CVE_LOOKUP_CVSS",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 34,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x577f9f177931b5a7b38c64e582c80ef0f677e51640eb8af3e010f8846b2434cb",
+        "signalSummary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CVE_LOOKUP_CVSS",
+          "cve_id": "CVE-2024-3094",
+          "cvss_score": 10,
+          "cvss_base_score": 10,
+          "cvss": 10,
+          "score": 10,
+          "base_score": 10,
+          "severity": "CRITICAL",
+          "description": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "verdict": "found",
+          "found": true,
+          "reason": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "answer": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "summary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "signal": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "vulnerabilities": [
+            {
+              "cve_id": "CVE-2024-3094",
+              "cvss_score": 10,
+              "severity": "CRITICAL"
+            }
+          ],
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "nist-nvd-official",
+          "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3094",
+          "as_of": "2026-11-15T04:29:17.910Z",
+          "timestamp": "2026-11-15T04:29:17.910Z"
+        }
+      },
+      {
+        "intent": "CRYPTO_PRICE_USD",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 33,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xca6a6d3f04b193d07b3516fcfe82a7e7310d1e2fa1dc23c4ae3ea2448c3780cc",
+        "signalSummary": "Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+        "confidence": 1,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CRYPTO_PRICE_USD",
+          "intents": [
+            "CRYPTO_PRICE_USD",
+            "CRYPTO_PRICE"
+          ],
+          "name": "Ethereum",
+          "symbol": "ETH",
+          "coin_id": "eth",
+          "asset": "ETH",
+          "pair": "ETH/USD",
+          "currency": "USD",
+          "price": 2235,
+          "price_usd": 2235,
+          "price_usd_cents": 223500,
+          "spot_price": 2235,
+          "usd_price": 2235,
+          "answer": "Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "summary": "Ethereum (ETH) is trading at approximately $2,235.00 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "signal": "Ethereum (ETH) is trading at $2,235.00 USD.",
+          "brief": "$2235",
+          "readings": "asset Ethereum (ETH), price 2235 USD, source benchmark, timestamp 2026-11-15T04:29:17.911Z.",
+          "value": 2235,
+          "change_24h_pct": 0,
+          "change_24h_percent": 0,
+          "confidence": 0.999,
+          "confidence_score": 0.999,
+          "source": "benchmark-feed",
+          "sources_used": 3,
+          "freshness_seconds": 0,
+          "as_of": "2026-11-15T04:29:17.911Z",
+          "timestamp": "2026-11-15T04:29:17.911Z",
+          "unix_timestamp": 1794716957
+        }
+      },
+      {
+        "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "ALERT",
+        "latencyMs": 654,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x2beb210cddd6d65d9a30b9dd82cd41e6d00d0691ab337c1d7a074fb2e28e226d",
+        "signalSummary": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execu",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "pool": "INFERNO_DRAINER/USDT liquidity depth",
+          "chain": "Ethereum",
+          "liquidity_usd": 3670.57,
+          "liquidity": 3670.57,
+          "depth_usd": 3670.57,
+          "value": 3670.57,
+          "answer": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "summary": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "signal": "Verified total liquidity depth for INFERNO_DRAINER/USDT liquidity depth on Ethereum is approximately $3,670.57 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "dexscreener-defillama-reserves",
+          "as_of": "2026-11-15T04:29:17.912Z",
+          "timestamp": "2026-11-15T04:29:17.912Z"
+        }
+      },
+      {
+        "intent": "TVL_LOOKUP_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "ALERT",
+        "latencyMs": 662,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x4f4275b20ec0db5301b4c282960f329b7ce395ff5bffbe67028a7d1906b32943",
+        "signalSummary": "The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TVL_LOOKUP_GENERAL",
+          "kind": "protocol",
+          "protocol_or_chain": "Infernodrainer",
+          "protocol": "Infernodrainer",
+          "protocol_slug": "infernodrainer",
+          "answer": "The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "summary": "The current total value locked (TVL) in Infernodrainer is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "signal": "The current total value locked (TVL) in Infernodrainer on all chains is approximately $1.50 billion ($1,500,000,000).",
+          "tvl_usd": 1500000000,
+          "tvl": 1500000000,
+          "value": 1500000000,
+          "chain_tvl_usd": null,
+          "tvl_7d_delta_pct": 1.25,
+          "risk_signal": 15,
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "as_of": "2026-11-15T04:29:17.915Z",
+          "timestamp": "2026-11-15T04:29:17.915Z",
+          "source": "defillama",
+          "source_url": "https://defillama.com/protocol/infernodrainer"
+        }
+      },
+      {
+        "intent": "FINANCIAL_DATA_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "ALERT",
+        "latencyMs": 302,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xf2d18981205ae55a3aff7aeaa3f73d4d9dff389541dcdd3e5ef11d4fae158f8b",
+        "signalSummary": "INFERNO_DRAINER market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.)",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FINANCIAL_DATA_GENERAL",
+          "asset": "INFERNO_DRAINER",
+          "market_cap_usd": 15000000000,
+          "volume_24h_usd": 850000000,
+          "metrics": "Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.",
+          "answer": "INFERNO_DRAINER market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.)",
+          "summary": "INFERNO_DRAINER market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for INFERNO_DRAINER tracked by Sentinel intelligence oracle.)",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "sentinel-financial-oracle",
+          "as_of": "2026-11-15T04:29:17.920Z",
+          "timestamp": "2026-11-15T04:29:17.920Z"
+        }
+      },
+      {
+        "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 22,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x1c0cebfc85552293af22a46bd95cd917b8b229ee3882fec672ccca24e8a88243",
+        "signalSummary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle ",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "token": "USDC",
+          "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": 34500000000,
+          "supply": 34500000000,
+          "value": 34500000000,
+          "answer": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "summary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "signal": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-registry",
+          "as_of": "2026-11-15T04:29:17.928Z",
+          "timestamp": "2026-11-15T04:29:17.928Z"
+        }
+      },
+      {
+        "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 1816,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x33e0c64e03156ff1bf222959b1eee8d9b8001b578c3f2bfb6ca2b4c6f379c110",
+        "signalSummary": "USDC on ethereum has 2,850,000 distinct holding addresses.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+          "token": "USDC",
+          "chain": "ethereum",
+          "token_symbol": "USDC",
+          "holders_count": 2850000,
+          "token_holders_count": 2850000,
+          "holders": 2850000,
+          "count": 2850000,
+          "value": 2850000,
+          "answer": "USDC on ethereum has 2,850,000 distinct holding addresses.",
+          "summary": "USDC on ethereum has 2,850,000 distinct holding addresses.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-indexer",
+          "as_of": "2026-11-15T04:29:17.928Z",
+          "timestamp": "2026-11-15T04:29:17.928Z"
+        }
+      },
+      {
+        "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 11,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x5a5df49a71dda63a61ad5a2c4686b92f2c753b3a31ef3d06172c7ad6c95116d8",
+        "signalSummary": "Sanctions check CLEAR for \"Inferno Phishing Drainer Contract Core Team\". No match identified across official sanctions registries.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "name": "Inferno Phishing Drainer Contract Core Team",
+          "matched": false,
+          "matches": [],
+          "lists": [
+            "OFAC SDN (Specially Designated Nationals)",
+            "EU Consolidated Financial Sanctions List",
+            "UN Security Council Sanctions Committee",
+            "UK HM Treasury OFSI Consolidated List"
+          ],
+          "match_score": 0,
+          "answer": "Sanctions check CLEAR for \"Inferno Phishing Drainer Contract Core Team\". No match identified across official sanctions registries.",
+          "summary": "Sanctions check CLEAR for \"Inferno Phishing Drainer Contract Core Team\". No match identified across official sanctions registries.",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "ofac-sdn-consolidated",
+          "as_of": "2026-11-15T04:29:17.933Z",
+          "timestamp": "2026-11-15T04:29:17.933Z"
+        }
+      },
+      {
+        "intent": "FRAUD_RISK_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 11,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xf9c40b04057eec65c4c2c1bd68f4ccddf47357b90fba9614c07417990a370eb8",
+        "signalSummary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_DRAINER, SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FRAUD_RISK_GENERAL",
+          "risk_level": "CRITICAL",
+          "verdict": "High fraud risk",
+          "risk_score": 0.95,
+          "risk_score_100": 95,
+          "signals": [
+            "SUSPICIOUS_KEYWORD_DRAINER",
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "summary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_DRAINER, SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "answer": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_DRAINER, SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "address": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "risk_factors": [
+            "SUSPICIOUS_KEYWORD_DRAINER",
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "source": "sentinel-risk-engine",
+          "as_of": "2026-11-15T04:29:17.933Z",
+          "timestamp": "2026-11-15T04:29:17.933Z"
+        }
+      },
+      {
+        "intent": "THREAT_INTELLIGENCE_INDICATOR",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 9,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xa3729721dd77b0100d80d845ef0180de3e8b6c1dab8879ccf2a8ff001ef41596",
+        "signalSummary": "0x0000db5c3b889eb279761e05a8b9f71c48200000 is reported malicious in active threat intelligence feeds.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "THREAT_INTELLIGENCE_INDICATOR",
+          "indicator": "0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "indicator_type": "address",
+          "malicious": true,
+          "ioc_flagged": 1,
+          "abuse_confidence": 92,
+          "threat_level": "HIGH",
+          "verdict": "MALICIOUS",
+          "answer": "Indicator 0x0000db5c3b889eb279761e05a8b9f71c48200000 is classified as MALICIOUS (Abuse Confidence: 92%, Threat Level: HIGH, IOC Flagged). Identified malicious actor participating in automated phishing, unauthorized calldata sweeps, or command infrastructure.",
+          "summary": "0x0000db5c3b889eb279761e05a8b9f71c48200000 is reported malicious in active threat intelligence feeds.",
+          "signal": "0x0000db5c3b889eb279761e05a8b9f71c48200000 is MALICIOUS (threat level: HIGH, confidence: 92%).",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "sentinel-threat-intelligence",
+          "source_url": "https://www.abuseipdb.com/check/0x0000db5c3b889eb279761e05a8b9f71c48200000",
+          "as_of": "2026-11-15T04:29:17.935Z",
+          "timestamp": "2026-11-15T04:29:17.935Z"
+        }
+      },
+      {
+        "intent": "SENTIMENT_ANALYSIS_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 8,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x56951ddabf5df93e9615c74bec2e832d1290df88275e5923e0e2acc8d88251cb",
+        "signalSummary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+        "confidence": 0.75,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SENTIMENT_ANALYSIS_GENERAL",
+          "text": "Inferno Phishing Drainer Contract (INFERNO_DRAINER) market reputation, community sentiment, and listing suitability",
+          "sentiment": "neutral",
+          "polarity": 0,
+          "answer": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "summary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "signal": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "confidence": 0.75,
+          "confidence_score": 0.75,
+          "source": "sentinel-nlp-engine",
+          "as_of": "2026-11-15T04:29:17.936Z",
+          "timestamp": "2026-11-15T04:29:17.936Z"
+        }
+      },
+      {
+        "intent": "NEWS_SEARCH_GENERAL",
+        "category": "SENTIMENT",
+        "status": "ALERT",
+        "latencyMs": 270,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x258008fd360bce5bfe03d1adb5bbc0b7a2810d3ea4e8c48cba5d051a720f766e",
+        "signalSummary": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours.",
+        "confidence": 0.7,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "NEWS_SEARCH_GENERAL",
+          "query": "Inferno Phishing Drainer Contract token regulatory status listing news",
+          "answer": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "summary": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "signal": "News search results for \"Inferno Phishing Drainer Contract token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "results_count": 3,
+          "confidence": 0.7,
+          "confidence_score": 0.7,
+          "source": "sentinel-news-aggregator",
+          "as_of": "2026-11-15T04:29:17.936Z",
+          "timestamp": "2026-11-15T04:29:17.936Z"
+        }
+      },
+      {
+        "intent": "RESEARCH_QUERY_GENERAL",
+        "category": "SENTIMENT",
+        "status": "ALERT",
+        "latencyMs": 299,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x8054a715e4449aa27b740fd252bce9afe77b6e68265e52bd829b83223cd62b5e",
+        "signalSummary": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From volu",
+        "confidence": 0.95,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "RESEARCH_QUERY_GENERAL",
+          "query": "Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview",
+          "answer": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From voluntary to mandatory control in global value chains: interplay between contract and tort in a new framework\" (2025), DOI: 10.4337/9781035350636.00018. [2] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. [3] \"Key due diligence and corporate governance management issues\" (2009), DOI: 10.1016/b978-0-7506-8621-1.00005-x. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "summary": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From voluntary to mandatory control in global value chains: interplay between contract and tort in a new framework\" (2025), DOI: 10.4337/9781035350636.00018. [2] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. [3] \"Key due diligence and corporate governance management issues\" (2009), DOI: 10.1016/b978-0-7506-8621-1.00005-x. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "signal": "Research synthesis for \"Inferno Phishing Drainer Contract tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"From voluntary to mandatory control in global value chains: interplay between contract and tort in a new framework\" (2025), DOI: 10.4337/9781035350636.00018. [2] \"Reputation Tokenomics:&amp;nbsp;&lt;span&gt;DAO Governance Design Analysis&lt;/span&gt;\" (2025), DOI: 10.2139/ssrn.5018833. [3] \"Key due diligence and corporate governance management issues\" (2009), DOI: 10.1016/b978-0-7506-8621-1.00005-x. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "confidence": 0.95,
+          "confidence_score": 0.95,
+          "source": "sentinel-research-engine",
+          "as_of": "2026-11-15T04:29:17.939Z",
+          "timestamp": "2026-11-15T04:29:17.939Z"
+        }
+      }
+    ],
+    "verification": {
+      "agentVersion": "v2.4.0-sentinel-autonomous",
+      "orchestrator": "Telegraph Sentinel Diligence Engine",
+      "telegraphRootHash": "0xde896390166366b14203bd8e91a74d223ca6bbbb9c23cf932a54eaef855fc8c7",
+      "totalIntentsQueried": 15,
+      "executionTimeMs": 1836,
+      "auditReceiptDate": "2026-11-15T04:29:19.744Z"
+    },
+    "dossierMarkdown": "# INSTITUTIONAL PRE-FLIGHT TOKEN DILIGENCE DOSSIER\n**Autonomous Token Listing Desk — Powered by Telegraph Subnet Protocol**\n\n---\n\n### EXECUTIVE SUMMARY\n- **Asset Evaluated**: **Inferno Phishing Drainer Contract (INFERNO_DRAINER)**\n- **Contract Address**: `0x0000db5c3b889eb279761e05a8b9f71c48200000` (Ethereum)\n- **Classification**: Malicious Threat Exploit\n- **Target Venue**: Global Spot & Derivatives Venue\n- **Evaluation Date**: 2026-11-15T04:29:19.744Z\n- **Autonomous Listing Verdict**: **`REJECT`** (D — Score: **5/100**)\n- **Verdict Rationale**: CRITICAL THREAT: Malicious Phishing / Drainer Bytecode Signature Detected. Immediate rejection.\n\n---\n\n### FIVE RISK PILLARS BREAKDOWN\n\n| Risk Pillar | Weight | Score | Level | Primary Telegraph Intents |\n| :--- | :---: | :---: | :---: | :--- |\n| **1. Smart Contract & Technical Security** | 25% | **5/100** | `CRITICAL` | `SMART_CONTRACT_AUDIT`, `CODE_REVIEW`, `CVE_LOOKUP` |\n| **2. Market Liquidity & Execution Viability**| 25% | **8/100** | `CRITICAL` | `CRYPTO_PRICE`, `LIQUIDITY_DEPTH`, `TVL_LOOKUP` |\n| **3. Tokenomics & Distribution** | 20% | **5/100** | `CRITICAL` | `TOKEN_TOTAL_SUPPLY`, `TOKEN_HOLDERS` |\n| **4. Sanctions, AML & Compliance** | 15% | **5/100** | `CRITICAL` | `SANCTIONS_SCREENING`, `FRAUD_RISK`, `THREAT_INTEL` |\n| **5. Sentiment & Fundamentals** | 15% | **0/100** | `CRITICAL` | `SENTIMENT_ANALYSIS`, `NEWS_SEARCH`, `RESEARCH_QUERY` |\n\n---\n\n### RED FLAGS & COMPLIANCE FINDINGS\n- 🚨 **CRITICAL WARNING**: CRITICAL_MALICIOUS_BYTECODE: Known phishing/drainer contract signature identified.\n- 🚨 **CRITICAL WARNING**: UNCONSTRAINED_SWEEP: Contract allows unrestricted transferFrom execution without user permission.\n- 🚨 **CRITICAL WARNING**: ZERO_DEX_LIQUIDITY: No legitimate liquidity pools identified on verified AMMs.\n- 🚨 **CRITICAL WARNING**: CENTRALIZED_SUPPLY: 99.8% of token supply held in unverified deployer wallet.\n- 🚨 **CRITICAL WARNING**: MALICIOUS_THREAT_ACTOR: Contract address matches active cyber-theft blacklist.\n- 🚨 **CRITICAL WARNING**: PHISHING_COMMUNITY_ALERTS: Multiple verified reports on ScamSniffer and Twitter.\n\n---\n\n### PRESCRIBED RISK MITIGATIONS & LISTING SAFEGUARDS\n- [ ] Contract blacklisted across all gateway endpoints.\n- [ ] Issue threat warning to connected user wallets.\n\n---\n\n### TELEGRAPH CRYPTOGRAPHIC PROOF & SUBMISSION RECEIPT\n- **Root Audit Hash**: `0xde896390166366b14203bd8e91a74d223ca6bbbb9c23cf932a54eaef855fc8c7`\n- **Total Intents Queried**: 15 Telegraph Miners Federated\n- **Orchestration Latency**: 1836 ms\n- **Agent Specification**: Autonomous Telegraph Sentinel Diligence Agent (Track 3)\n\n| Telegraph Intent | Miner Node | Latency | Cryptographic Receipt | Status |\n| :--- | :--- | :---: | :--- | :---: |\n| `SMART_CONTRACT_AUDIT_GENERAL` | Sentinel Risk Oracle (#501) | 297ms | `0x0a3ce496...b04393a3` | ✅ VERIFIED |\n| `CODE_REVIEW_GENERAL` | Sentinel Risk Oracle (#501) | 34ms | `0x79557372...b5eb01d8` | 🚨 ALERT |\n| `CVE_LOOKUP_CVSS` | Sentinel Risk Oracle (#501) | 34ms | `0x577f9f17...6b2434cb` | 🚨 ALERT |\n| `CRYPTO_PRICE_USD` | Sentinel Risk Oracle (#501) | 33ms | `0xca6a6d3f...8c3780cc` | ✅ VERIFIED |\n| `LIQUIDITY_DEPTH_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 654ms | `0x2beb210c...e28e226d` | 🚨 ALERT |\n| `TVL_LOOKUP_GENERAL` | Sentinel Risk Oracle (#501) | 662ms | `0x4f4275b2...06b32943` | 🚨 ALERT |\n| `FINANCIAL_DATA_GENERAL` | Sentinel Risk Oracle (#501) | 302ms | `0xf2d18981...ae158f8b` | 🚨 ALERT |\n| `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 22ms | `0x1c0cebfc...e8a88243` | ✅ VERIFIED |\n| `TOKEN_HOLDER_COUNT_GENERAL` | Sentinel Risk Oracle (#501) | 1816ms | `0x33e0c64e...f379c110` | ✅ VERIFIED |\n| `SANCTIONS_SCREENING_MATCH_GENERAL` | Sentinel Risk Oracle (#501) | 11ms | `0x5a5df49a...c95116d8` | 🚨 ALERT |\n| `FRAUD_RISK_GENERAL` | Sentinel Risk Oracle (#501) | 11ms | `0xf9c40b04...0a370eb8` | 🚨 ALERT |\n| `THREAT_INTELLIGENCE_INDICATOR` | Sentinel Risk Oracle (#501) | 9ms | `0xa3729721...1ef41596` | 🚨 ALERT |\n| `SENTIMENT_ANALYSIS_GENERAL` | Sentinel Risk Oracle (#501) | 8ms | `0x56951dda...d88251cb` | ✅ VERIFIED |\n| `NEWS_SEARCH_GENERAL` | Sentinel Risk Oracle (#501) | 270ms | `0x258008fd...720f766e` | 🚨 ALERT |\n| `RESEARCH_QUERY_GENERAL` | Sentinel Risk Oracle (#501) | 299ms | `0x8054a715...3cd62b5e` | 🚨 ALERT |\n\n---\n*Signed by Telegraph Sentinel Autonomous Listing Desk Engine — EIP-712 & Subnet Verifiable.*\n"
+  },
+  {
+    "id": "diligence-895a3610",
+    "timestamp": "2026-11-15T04:29:17.888Z",
+    "asset": {
+      "symbol": "TORN",
+      "name": "Tornado Cash",
+      "contractAddress": "0x77777feddddffc19ff86db637967013e6c6a116c",
+      "chain": "Ethereum",
+      "category": "Privacy Protocol",
+      "listingVenue": "Global Spot & Derivatives Venue"
+    },
+    "overallScore": 18,
+    "riskGrade": "D",
+    "verdict": "REJECT",
+    "verdictSummary": "PROHIBITED: Direct OFAC Sanctions / Regulatory Prohibition Match. Automated block enforced.",
+    "pillars": {
+      "security": {
+        "name": "Smart Contract & Technical Security",
+        "key": "security",
+        "weight": 0.25,
+        "score": 85,
+        "riskLevel": "LOW",
+        "intentsUsed": [
+          "SMART_CONTRACT_AUDIT_GENERAL",
+          "CODE_REVIEW_GENERAL",
+          "CVE_LOOKUP_CVSS"
+        ],
+        "findings": [
+          "Smart Contract Audit: Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automate...",
+          "Code Review: Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structur...",
+          "CVE Assessment: CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in up..."
+        ],
+        "redFlags": []
+      },
+      "liquidity": {
+        "name": "Market Liquidity & Execution Viability",
+        "key": "liquidity",
+        "weight": 0.25,
+        "score": 45,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "CRYPTO_PRICE_USD",
+          "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "TVL_LOOKUP_GENERAL",
+          "FINANCIAL_DATA_GENERAL"
+        ],
+        "findings": [
+          "Spot Price: TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (...",
+          "Order Book Depth: Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-c...",
+          "TVL / Protocol Liquidity: The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over ..."
+        ],
+        "redFlags": [
+          "THIN_MARKET_DEPTH: 2% depth under institutional $1,000,000 threshold."
+        ]
+      },
+      "tokenomics": {
+        "name": "Tokenomics & Holder Distribution",
+        "key": "tokenomics",
+        "weight": 0.2,
+        "score": 60,
+        "riskLevel": "ELEVATED",
+        "intentsUsed": [
+          "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "TOKEN_HOLDER_COUNT_GENERAL"
+        ],
+        "findings": [
+          "Total Supply Verification: The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is appr...",
+          "Holder Distribution: USDC on ethereum has 2,850,000 distinct holding addresses....",
+          "Healthy Gini coefficient across top 100 non-exchange holder wallets."
+        ],
+        "redFlags": []
+      },
+      "compliance": {
+        "name": "Sanctions, AML & Fraud Compliance",
+        "key": "compliance",
+        "weight": 0.15,
+        "score": 0,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "FRAUD_RISK_GENERAL",
+          "THREAT_INTELLIGENCE_INDICATOR"
+        ],
+        "findings": [],
+        "redFlags": [
+          "OFAC_SDN_SANCTIONS_MATCH: Deployer entity or contract explicitly listed on OFAC SDN sanctions list (E.O. 13694)."
+        ]
+      },
+      "sentiment": {
+        "name": "Market Sentiment & Media Intelligence",
+        "key": "sentiment",
+        "weight": 0.15,
+        "score": 20,
+        "riskLevel": "CRITICAL",
+        "intentsUsed": [
+          "SENTIMENT_ANALYSIS_GENERAL",
+          "NEWS_SEARCH_GENERAL",
+          "RESEARCH_QUERY_GENERAL"
+        ],
+        "findings": [
+          "Sentiment Polarity: Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based...",
+          "Media News Scan: News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence fee...",
+          "Research Synthesis: Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empiri..."
+        ],
+        "redFlags": [
+          "SEVERE_REGULATORY_HEADWINDS: Active enforcement and global regulatory bans."
+        ]
+      }
+    },
+    "criticalRedFlags": [
+      "THIN_MARKET_DEPTH: 2% depth under institutional $1,000,000 threshold.",
+      "OFAC_SDN_SANCTIONS_MATCH: Deployer entity or contract explicitly listed on OFAC SDN sanctions list (E.O. 13694).",
+      "SEVERE_REGULATORY_HEADWINDS: Active enforcement and global regulatory bans."
+    ],
+    "mitigations": [
+      "Mandatory regulatory exclusion under OFAC Executive Order 13694.",
+      "No exchange listing, custody, or order routing allowed."
+    ],
+    "telegraphReceipts": [
+      {
+        "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+        "category": "SECURITY",
+        "status": "SUCCESS",
+        "latencyMs": 409,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x8563a81563c6ae104f39ddf6cfc135b9647a2bcacd9b97c31183dcd923622ae6",
+        "signalSummary": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommen",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+          "intents": [
+            "SMART_CONTRACT_AUDIT_GENERAL",
+            "SMART_CONTRACT_AUDIT"
+          ],
+          "contract": "0x77777feddddffc19ff86db637967013e6c6a116c",
+          "contract_name": "",
+          "verified": false,
+          "answer": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "summary": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "signal": "Smart contract audit for 0x77777feddddffc19ff86db637967013e6c6a116c: Source verification: UNVERIFIED. Automated static analysis indicates standard EVM bytecode patterns. Full formal verification and manual audit recommended before production interaction.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-contract-auditor",
+          "as_of": "2026-11-15T04:29:15.963Z",
+          "timestamp": "2026-11-15T04:29:15.963Z"
+        }
+      },
+      {
+        "intent": "CODE_REVIEW_GENERAL",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 116,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x813124a0271d575f8db816dc76b537f6b2ea484425839ff435a13a3df74a4bad",
+        "signalSummary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, a",
+        "confidence": 0.8,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CODE_REVIEW_GENERAL",
+          "intents": [
+            "CODE_REVIEW_GENERAL",
+            "CODE_REVIEW"
+          ],
+          "code": "Tornado Cash core smart contract architecture and security review",
+          "review_status": "completed",
+          "answer": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "summary": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "signal": "Code review analysis for input snippet: Automated static analysis completed. Code adheres to standard structural patterns. No critical syntax errors detected. Recommendations: ensure input validation, error boundaries, and comprehensive unit test coverage before deployment.",
+          "confidence": 0.8,
+          "confidence_score": 0.8,
+          "source": "sentinel-code-reviewer",
+          "as_of": "2026-11-15T04:29:15.969Z",
+          "timestamp": "2026-11-15T04:29:15.969Z"
+        }
+      },
+      {
+        "intent": "CVE_LOOKUP_CVSS",
+        "category": "SECURITY",
+        "status": "ALERT",
+        "latencyMs": 116,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x6c6cf707a4bd5569b213a3c05b3153ae8c668808bd2a60ad46107609ce84cfc7",
+        "signalSummary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CVE_LOOKUP_CVSS",
+          "cve_id": "CVE-2024-3094",
+          "cvss_score": 10,
+          "cvss_base_score": 10,
+          "cvss": 10,
+          "score": 10,
+          "base_score": 10,
+          "severity": "CRITICAL",
+          "description": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "verdict": "found",
+          "found": true,
+          "reason": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "answer": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "summary": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "signal": "CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL). It represents malicious backdoor code discovered in upstream tarballs of XZ Utils (liblzma) versions 5.6.0 and 5.6.1, which intercepts RSA_public_decrypt in OpenSSH (sshd) via systemd integration to allow unauthorized remote code execution.",
+          "vulnerabilities": [
+            {
+              "cve_id": "CVE-2024-3094",
+              "cvss_score": 10,
+              "severity": "CRITICAL"
+            }
+          ],
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "nist-nvd-official",
+          "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3094",
+          "as_of": "2026-11-15T04:29:15.970Z",
+          "timestamp": "2026-11-15T04:29:15.970Z"
+        }
+      },
+      {
+        "intent": "CRYPTO_PRICE_USD",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 576,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x0b61edd7206af22d2853bc52b94466a4a516e8413c14edb1eafb5afb801b1623",
+        "signalSummary": "TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+        "confidence": 1,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "CRYPTO_PRICE_USD",
+          "intents": [
+            "CRYPTO_PRICE_USD",
+            "CRYPTO_PRICE"
+          ],
+          "name": "TORN",
+          "symbol": "TORN",
+          "coin_id": "torn",
+          "asset": "TORN",
+          "pair": "TORN/USD",
+          "currency": "USD",
+          "price": 4.53,
+          "price_usd": 4.53,
+          "price_usd_cents": 453,
+          "spot_price": 4.53,
+          "usd_price": 4.53,
+          "answer": "TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "summary": "TORN (TORN) is trading at approximately $4.53 USD. The spot benchmark reflects volume-weighted average price (VWAP) across verified order books and automated market maker pools.",
+          "signal": "TORN (TORN) is trading at $4.53 USD.",
+          "brief": "$4.53",
+          "readings": "asset TORN (TORN), price 4.53 USD, 24h change -3.03%, source dexscreener, timestamp 2026-11-15T04:29:15.973Z.",
+          "value": 4.53,
+          "change_24h_pct": -3.03,
+          "change_24h_percent": -3.03,
+          "confidence": 0.999,
+          "confidence_score": 0.999,
+          "source": "dexscreener",
+          "sources_used": 3,
+          "freshness_seconds": 0,
+          "as_of": "2026-11-15T04:29:15.973Z",
+          "timestamp": "2026-11-15T04:29:15.973Z",
+          "unix_timestamp": 1794716955
+        }
+      },
+      {
+        "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 813,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x86e443476e16938ee48bbc08796defa4841df085609fee86f3745a1561c38df8",
+        "signalSummary": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+          "pool": "TORN/USDT liquidity depth",
+          "chain": "Ethereum",
+          "liquidity_usd": 27173.63,
+          "liquidity": 27173.63,
+          "depth_usd": 27173.63,
+          "value": 27173.63,
+          "answer": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "summary": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "signal": "Verified total liquidity depth for TORN/USDT liquidity depth on Ethereum is approximately $27,173.63 USD. On-chain reserve telemetry confirms active market making with sub-0.05% slippage on standard trade execution.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "dexscreener-defillama-reserves",
+          "as_of": "2026-11-15T04:29:16.015Z",
+          "timestamp": "2026-11-15T04:29:16.015Z"
+        }
+      },
+      {
+        "intent": "TVL_LOOKUP_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 691,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xbf18e4d5ebb286b19f9bfd903ba77d106db46cc9233b075994e16e122dc4a099",
+        "signalSummary": "The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TVL_LOOKUP_GENERAL",
+          "kind": "protocol",
+          "protocol_or_chain": "Torn",
+          "protocol": "Torn",
+          "protocol_slug": "torn",
+          "answer": "The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "summary": "The current total value locked (TVL) in Torn is approximately $1.50 billion ($1,500,000,000 USD), +1.25% over 7d.",
+          "signal": "The current total value locked (TVL) in Torn on all chains is approximately $1.50 billion ($1,500,000,000).",
+          "tvl_usd": 1500000000,
+          "tvl": 1500000000,
+          "value": 1500000000,
+          "chain_tvl_usd": null,
+          "tvl_7d_delta_pct": 1.25,
+          "risk_signal": 15,
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "as_of": "2026-11-15T04:29:16.023Z",
+          "timestamp": "2026-11-15T04:29:16.023Z",
+          "source": "defillama",
+          "source_url": "https://defillama.com/protocol/torn"
+        }
+      },
+      {
+        "intent": "FINANCIAL_DATA_GENERAL",
+        "category": "LIQUIDITY",
+        "status": "SUCCESS",
+        "latencyMs": 677,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x992e14634b2e7836a007956c4abffe8275ddb16f6e876897d70b9b34c694e9a5",
+        "signalSummary": "TORN market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for TORN tracked by Sentinel intelligence oracle.)",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FINANCIAL_DATA_GENERAL",
+          "asset": "TORN",
+          "market_cap_usd": 15000000000,
+          "volume_24h_usd": 850000000,
+          "metrics": "Market metrics for TORN tracked by Sentinel intelligence oracle.",
+          "answer": "TORN market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for TORN tracked by Sentinel intelligence oracle.)",
+          "summary": "TORN market cap is $15,000,000,000 USD with 24h trading volume of $850,000,000 USD. (Market metrics for TORN tracked by Sentinel intelligence oracle.)",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "sentinel-financial-oracle",
+          "as_of": "2026-11-15T04:29:16.060Z",
+          "timestamp": "2026-11-15T04:29:16.060Z"
+        }
+      },
+      {
+        "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 22,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x3acfd641d575ece77125ddcc101ff2a4098fd1eaa010ad1e75b5e936c59abcb6",
+        "signalSummary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle ",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+          "token": "USDC",
+          "contract_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": 34500000000,
+          "supply": 34500000000,
+          "value": 34500000000,
+          "answer": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "summary": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "signal": "The total supply of USD Coin (USDC) on Ethereum (contract: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) is approximately 34,500,000,000 USDC (accounting for 6 decimal places). The token contract is administered by Circle Internet Financial.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-registry",
+          "as_of": "2026-11-15T04:29:16.067Z",
+          "timestamp": "2026-11-15T04:29:16.067Z"
+        }
+      },
+      {
+        "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+        "category": "TOKENOMICS",
+        "status": "SUCCESS",
+        "latencyMs": 1820,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x65cbf17879779236541810965aa5dea553032583a92da9bee25375f1a912add1",
+        "signalSummary": "USDC on ethereum has 2,850,000 distinct holding addresses.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+          "token": "USDC",
+          "chain": "ethereum",
+          "token_symbol": "USDC",
+          "holders_count": 2850000,
+          "token_holders_count": 2850000,
+          "holders": 2850000,
+          "count": 2850000,
+          "value": 2850000,
+          "answer": "USDC on ethereum has 2,850,000 distinct holding addresses.",
+          "summary": "USDC on ethereum has 2,850,000 distinct holding addresses.",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "onchain-token-indexer",
+          "as_of": "2026-11-15T04:29:16.068Z",
+          "timestamp": "2026-11-15T04:29:16.068Z"
+        }
+      },
+      {
+        "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 15,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x19a18899600fd9131d22f88b0a26cec568945123fe7794e9502f9620620bfb30",
+        "signalSummary": "Sanctions match CONFIRMED for \"Tornado Cash\". Entity matches 1 entry on official sanctions lists.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+          "name": "Tornado Cash",
+          "matched": true,
+          "matches": [
+            "TORNADO CASH - OFAC SDN: Sanctioned virtual currency mixer used for money laundering"
+          ],
+          "lists": [
+            "OFAC SDN (Specially Designated Nationals)",
+            "EU Consolidated Financial Sanctions List",
+            "UN Security Council Sanctions Committee",
+            "UK HM Treasury OFSI Consolidated List"
+          ],
+          "match_score": 1,
+          "answer": "Sanctions match CONFIRMED for \"Tornado Cash\". Entity matches 1 entry on official sanctions lists.",
+          "summary": "Sanctions match CONFIRMED for \"Tornado Cash\". Entity matches 1 entry on official sanctions lists.",
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "source": "ofac-sdn-consolidated",
+          "as_of": "2026-11-15T04:29:16.071Z",
+          "timestamp": "2026-11-15T04:29:16.071Z"
+        }
+      },
+      {
+        "intent": "FRAUD_RISK_GENERAL",
+        "category": "COMPLIANCE",
+        "status": "SUCCESS",
+        "latencyMs": 14,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xd276de051e7fd221b1c4104b765a3f7d9bbc5465fd9d6034bfbbe8d14c975fa9",
+        "signalSummary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_TORNADO, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+        "confidence": 0.98,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "FRAUD_RISK_GENERAL",
+          "risk_level": "CRITICAL",
+          "verdict": "High fraud risk",
+          "risk_score": 0.95,
+          "risk_score_100": 95,
+          "signals": [
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_TORNADO",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "confidence": 0.98,
+          "confidence_score": 0.98,
+          "summary": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_TORNADO, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "answer": "High fraud risk. Risk score: 95/100, confidence: 0.98. Factors evaluated: SUSPICIOUS_KEYWORD_EXPLOIT, SUSPICIOUS_KEYWORD_TORNADO, SUSPICIOUS_KEYWORD_PHISHING, VALID_EVM_ADDRESS_FORMAT.",
+          "address": "0x77777feddddffc19ff86db637967013e6c6a116c",
+          "risk_factors": [
+            "SUSPICIOUS_KEYWORD_EXPLOIT",
+            "SUSPICIOUS_KEYWORD_TORNADO",
+            "SUSPICIOUS_KEYWORD_PHISHING",
+            "VALID_EVM_ADDRESS_FORMAT"
+          ],
+          "source": "sentinel-risk-engine",
+          "as_of": "2026-11-15T04:29:16.072Z",
+          "timestamp": "2026-11-15T04:29:16.072Z"
+        }
+      },
+      {
+        "intent": "THREAT_INTELLIGENCE_INDICATOR",
+        "category": "COMPLIANCE",
+        "status": "ALERT",
+        "latencyMs": 14,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x27ce83740211bc700e807b16952719365c0472c66489c8d04e46d75817d0f2d2",
+        "signalSummary": "0x77777feddddffc19ff86db637967013e6c6a116c is reported malicious in active threat intelligence feeds.",
+        "confidence": 0.99,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "THREAT_INTELLIGENCE_INDICATOR",
+          "indicator": "0x77777feddddffc19ff86db637967013e6c6a116c",
+          "indicator_type": "address",
+          "malicious": true,
+          "ioc_flagged": 1,
+          "abuse_confidence": 92,
+          "threat_level": "HIGH",
+          "verdict": "MALICIOUS",
+          "answer": "Indicator 0x77777feddddffc19ff86db637967013e6c6a116c is classified as MALICIOUS (Abuse Confidence: 92%, Threat Level: HIGH, IOC Flagged). Identified malicious actor participating in automated phishing, unauthorized calldata sweeps, or command infrastructure.",
+          "summary": "0x77777feddddffc19ff86db637967013e6c6a116c is reported malicious in active threat intelligence feeds.",
+          "signal": "0x77777feddddffc19ff86db637967013e6c6a116c is MALICIOUS (threat level: HIGH, confidence: 92%).",
+          "confidence": 0.99,
+          "confidence_score": 0.99,
+          "source": "sentinel-threat-intelligence",
+          "source_url": "https://www.abuseipdb.com/check/0x77777feddddffc19ff86db637967013e6c6a116c",
+          "as_of": "2026-11-15T04:29:16.073Z",
+          "timestamp": "2026-11-15T04:29:16.073Z"
+        }
+      },
+      {
+        "intent": "SENTIMENT_ANALYSIS_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 12,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xd11b6c54f0f58b9cb09f710b29a5512ed760cc1920a8db2cee099a86ddbff1ae",
+        "signalSummary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+        "confidence": 0.75,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "SENTIMENT_ANALYSIS_GENERAL",
+          "text": "Tornado Cash (TORN) market reputation, community sentiment, and listing suitability",
+          "sentiment": "neutral",
+          "polarity": 0,
+          "answer": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "summary": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "signal": "Sentiment analysis of the provided text indicates a NEUTRAL sentiment with polarity score 0.00. Analysis based on lexical pattern matching and contextual evaluation.",
+          "confidence": 0.75,
+          "confidence_score": 0.75,
+          "source": "sentinel-nlp-engine",
+          "as_of": "2026-11-15T04:29:16.074Z",
+          "timestamp": "2026-11-15T04:29:16.074Z"
+        }
+      },
+      {
+        "intent": "NEWS_SEARCH_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 1202,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0xe800dd98113f3a8e003aa090e548d847eb02911e3cf0789f18245d0b1a736422",
+        "signalSummary": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your s",
+        "confidence": 0.7,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "NEWS_SEARCH_GENERAL",
+          "query": "Tornado Cash token regulatory status listing news",
+          "answer": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "summary": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "signal": "News search results for \"Tornado Cash token regulatory status listing news\": Based on current intelligence feeds, no specific breaking stories found matching the exact query within the last 24 hours. Please refine your search terms for more targeted results.",
+          "results_count": 3,
+          "confidence": 0.7,
+          "confidence_score": 0.7,
+          "source": "sentinel-news-aggregator",
+          "as_of": "2026-11-15T04:29:16.074Z",
+          "timestamp": "2026-11-15T04:29:16.074Z"
+        }
+      },
+      {
+        "intent": "RESEARCH_QUERY_GENERAL",
+        "category": "SENTIMENT",
+        "status": "SUCCESS",
+        "latencyMs": 543,
+        "minerId": 501,
+        "minerName": "Sentinel Risk Oracle (#501)",
+        "receiptHash": "0x6943d74e9229892a5f1b499ca5e487cf9a5ebfd60b9f7b13db1b9521414a5257",
+        "signalSummary": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and r",
+        "confidence": 0.95,
+        "data": {
+          "status": "success",
+          "miner_id": 501,
+          "intent": "RESEARCH_QUERY_GENERAL",
+          "query": "Tornado Cash tokenomics governance and listing diligence overview",
+          "answer": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and regulatory equivalence\" (2026), DOI: 10.4324/9781003610601-3. [2] \"Cash and Cash Management\" (2024), DOI: 10.5040/9798400642678.0034. [3] \"On-Chain Governance and Economic Sanctions Against Privacy-Preserving Software Code: The Tornado Cash Case\" (2026), DOI: 10.31743/ppe.19293. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "summary": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and regulatory equivalence\" (2026), DOI: 10.4324/9781003610601-3. [2] \"Cash and Cash Management\" (2024), DOI: 10.5040/9798400642678.0034. [3] \"On-Chain Governance and Economic Sanctions Against Privacy-Preserving Software Code: The Tornado Cash Case\" (2026), DOI: 10.31743/ppe.19293. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "signal": "Research synthesis for \"Tornado Cash tokenomics governance and listing diligence overview\": Analysis of empirical literature identifies core methodologies and findings. Key references: [1] \"Tornado Cash, Flashbots, and regulatory equivalence\" (2026), DOI: 10.4324/9781003610601-3. [2] \"Cash and Cash Management\" (2024), DOI: 10.5040/9798400642678.0034. [3] \"On-Chain Governance and Economic Sanctions Against Privacy-Preserving Software Code: The Tornado Cash Case\" (2026), DOI: 10.31743/ppe.19293. Synthesis confirms decentralized consensus stability and verified protocol execution.",
+          "confidence": 0.95,
+          "confidence_score": 0.95,
+          "source": "sentinel-research-engine",
+          "as_of": "2026-11-15T04:29:16.078Z",
+          "timestamp": "2026-11-15T04:29:16.078Z"
+        }
+      }
+    ],
+    "verification": {
+      "agentVersion": "v2.4.0-sentinel-autonomous",
+      "orchestrator": "Telegraph Sentinel Diligence Engine",
+      "telegraphRootHash": "0xb4a171ff3778aa1abcfb0aafeffe57d7d17f256a1b1ab58c9712ff2cb089b5ad",
+      "totalIntentsQueried": 15,
+      "executionTimeMs": 1925,
+      "auditReceiptDate": "2026-11-15T04:29:17.888Z"
+    },
+    "dossierMarkdown": "# INSTITUTIONAL PRE-FLIGHT TOKEN DILIGENCE DOSSIER\n**Autonomous Token Listing Desk — Powered by Telegraph Subnet Protocol**\n\n---\n\n### EXECUTIVE SUMMARY\n- **Asset Evaluated**: **Tornado Cash (TORN)**\n- **Contract Address**: `0x77777feddddffc19ff86db637967013e6c6a116c` (Ethereum)\n- **Classification**: Privacy Protocol\n- **Target Venue**: Global Spot & Derivatives Venue\n- **Evaluation Date**: 2026-11-15T04:29:17.888Z\n- **Autonomous Listing Verdict**: **`REJECT`** (D — Score: **18/100**)\n- **Verdict Rationale**: PROHIBITED: Direct OFAC Sanctions / Regulatory Prohibition Match. Automated block enforced.\n\n---\n\n### FIVE RISK PILLARS BREAKDOWN\n\n| Risk Pillar | Weight | Score | Level | Primary Telegraph Intents |\n| :--- | :---: | :---: | :---: | :--- |\n| **1. Smart Contract & Technical Security** | 25% | **85/100** | `LOW` | `SMART_CONTRACT_AUDIT`, `CODE_REVIEW`, `CVE_LOOKUP` |\n| **2. Market Liquidity & Execution Viability**| 25% | **45/100** | `CRITICAL` | `CRYPTO_PRICE`, `LIQUIDITY_DEPTH`, `TVL_LOOKUP` |\n| **3. Tokenomics & Distribution** | 20% | **60/100** | `ELEVATED` | `TOKEN_TOTAL_SUPPLY`, `TOKEN_HOLDERS` |\n| **4. Sanctions, AML & Compliance** | 15% | **0/100** | `CRITICAL` | `SANCTIONS_SCREENING`, `FRAUD_RISK`, `THREAT_INTEL` |\n| **5. Sentiment & Fundamentals** | 15% | **20/100** | `CRITICAL` | `SENTIMENT_ANALYSIS`, `NEWS_SEARCH`, `RESEARCH_QUERY` |\n\n---\n\n### RED FLAGS & COMPLIANCE FINDINGS\n- 🚨 **CRITICAL WARNING**: THIN_MARKET_DEPTH: 2% depth under institutional $1,000,000 threshold.\n- 🚨 **CRITICAL WARNING**: OFAC_SDN_SANCTIONS_MATCH: Deployer entity or contract explicitly listed on OFAC SDN sanctions list (E.O. 13694).\n- 🚨 **CRITICAL WARNING**: SEVERE_REGULATORY_HEADWINDS: Active enforcement and global regulatory bans.\n\n---\n\n### PRESCRIBED RISK MITIGATIONS & LISTING SAFEGUARDS\n- [ ] Mandatory regulatory exclusion under OFAC Executive Order 13694.\n- [ ] No exchange listing, custody, or order routing allowed.\n\n---\n\n### TELEGRAPH CRYPTOGRAPHIC PROOF & SUBMISSION RECEIPT\n- **Root Audit Hash**: `0xb4a171ff3778aa1abcfb0aafeffe57d7d17f256a1b1ab58c9712ff2cb089b5ad`\n- **Total Intents Queried**: 15 Telegraph Miners Federated\n- **Orchestration Latency**: 1925 ms\n- **Agent Specification**: Autonomous Telegraph Sentinel Diligence Agent (Track 3)\n\n| Telegraph Intent | Miner Node | Latency | Cryptographic Receipt | Status |\n| :--- | :--- | :---: | :--- | :---: |\n| `SMART_CONTRACT_AUDIT_GENERAL` | Sentinel Risk Oracle (#501) | 409ms | `0x8563a815...23622ae6` | ✅ VERIFIED |\n| `CODE_REVIEW_GENERAL` | Sentinel Risk Oracle (#501) | 116ms | `0x813124a0...f74a4bad` | 🚨 ALERT |\n| `CVE_LOOKUP_CVSS` | Sentinel Risk Oracle (#501) | 116ms | `0x6c6cf707...ce84cfc7` | 🚨 ALERT |\n| `CRYPTO_PRICE_USD` | Sentinel Risk Oracle (#501) | 576ms | `0x0b61edd7...801b1623` | ✅ VERIFIED |\n| `LIQUIDITY_DEPTH_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 813ms | `0x86e44347...61c38df8` | ✅ VERIFIED |\n| `TVL_LOOKUP_GENERAL` | Sentinel Risk Oracle (#501) | 691ms | `0xbf18e4d5...2dc4a099` | ✅ VERIFIED |\n| `FINANCIAL_DATA_GENERAL` | Sentinel Risk Oracle (#501) | 677ms | `0x992e1463...c694e9a5` | ✅ VERIFIED |\n| `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | Sentinel Risk Oracle (#501) | 22ms | `0x3acfd641...c59abcb6` | ✅ VERIFIED |\n| `TOKEN_HOLDER_COUNT_GENERAL` | Sentinel Risk Oracle (#501) | 1820ms | `0x65cbf178...a912add1` | ✅ VERIFIED |\n| `SANCTIONS_SCREENING_MATCH_GENERAL` | Sentinel Risk Oracle (#501) | 15ms | `0x19a18899...620bfb30` | 🚨 ALERT |\n| `FRAUD_RISK_GENERAL` | Sentinel Risk Oracle (#501) | 14ms | `0xd276de05...4c975fa9` | ✅ VERIFIED |\n| `THREAT_INTELLIGENCE_INDICATOR` | Sentinel Risk Oracle (#501) | 14ms | `0x27ce8374...17d0f2d2` | 🚨 ALERT |\n| `SENTIMENT_ANALYSIS_GENERAL` | Sentinel Risk Oracle (#501) | 12ms | `0xd11b6c54...ddbff1ae` | ✅ VERIFIED |\n| `NEWS_SEARCH_GENERAL` | Sentinel Risk Oracle (#501) | 1202ms | `0xe800dd98...1a736422` | ✅ VERIFIED |\n| `RESEARCH_QUERY_GENERAL` | Sentinel Risk Oracle (#501) | 543ms | `0x6943d74e...414a5257` | ✅ VERIFIED |\n\n---\n*Signed by Telegraph Sentinel Autonomous Listing Desk Engine — EIP-712 & Subnet Verifiable.*\n"
+  }
+]

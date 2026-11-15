@@ -22,6 +22,7 @@ import { handleMinerFinancialData } from './financial_data';
 import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyExchange, handleMinerCveLookup } from './cyber_financial';
 import { handleMinerIpReputation, handleMinerNewsSearch, handleMinerAcademicSearch, handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerHashprice, handleMinerGridPowerPrice, handleMinerChatCompletion, handleMinerResearchQuery, handleMinerFactCheck, handleMinerCorporateRegistry, handleMinerSmartContractAuditV2, handleMinerCodeReview } from './new_intents';
 import { handleComparatorBatch } from './evaluator_endpoint';
+import { evaluateTokenForListing, getEvaluationHistory, getEvaluationById } from './apps/listing_desk';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -30,6 +31,16 @@ const server = http.createServer(app);
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Serve Listing Desk Web App at /listing-desk directly
+app.get(['/listing-desk', '/listing-desk/'], (_req: Request, res: Response) => {
+  const uiPath = path.resolve(__dirname, '../public/listing-desk/index.html');
+  if (fs.existsSync(uiPath)) {
+    return res.sendFile(uiPath);
+  }
+  return res.status(404).send('Listing Desk UI file not found');
+});
+
 app.use(express.static(path.join(__dirname, '../public')));
 
 wsServer.init(server);
@@ -207,6 +218,70 @@ app.delete('/api/watch/:id', (req: Request, res: Response) => {
   const deleted = deleteWatchRule(req.params.id);
   if (!deleted) return res.status(404).json({ error: 'Watch rule not found', status: 404 });
   return res.status(200).json({ status: 'deleted', id: req.params.id });
+});
+
+// ==========================================
+// TRACK 3: AUTONOMOUS TOKEN LISTING DESK AGENT
+// Commercial Missions 01 (Exchanges) & 14 (DeFi Security)
+// ==========================================
+app.get('/api/v1/agent/listing-desk/presets', (_req: Request, res: Response) => {
+  res.status(200).json({
+    presets: [
+      { symbol: 'AAVE', name: 'Aave Protocol', contract: '0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9', chain: 'Ethereum', category: 'DeFi Lending', expectedVerdict: 'APPROVE' },
+      { symbol: 'UNI', name: 'Uniswap', contract: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', chain: 'Ethereum', category: 'DEX AMM', expectedVerdict: 'APPROVE' },
+      { symbol: 'PEPE', name: 'Pepe', contract: '0x6982508145454Ce325dDbE47a25d4ec3d2311933', chain: 'Ethereum', category: 'Meme Token', expectedVerdict: 'APPROVE (WITH SAFEGUARDS)' },
+      { symbol: 'TORN', name: 'Tornado Cash', contract: '0x77777feddddffc19ff86db637967013e6c6a116c', chain: 'Ethereum', category: 'Privacy Mixer', expectedVerdict: 'REJECT (OFAC SANCTIONS)' },
+      { symbol: 'INFERNO_DRAINER', name: 'Inferno Phishing Drainer', contract: '0x0000db5c3b889eb279761e05a8b9f71c48200000', chain: 'Ethereum', category: 'Phishing Contract', expectedVerdict: 'REJECT (MALICIOUS EXPLOIT)' },
+    ]
+  });
+});
+
+app.post('/api/v1/agent/listing-desk/evaluate', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const symbol = (req.body?.symbol || req.query?.symbol || 'AAVE').toString().trim().toUpperCase();
+    const evaluation = await evaluateTokenForListing({
+      symbol,
+      name: req.body?.name || req.query?.name,
+      contractAddress: req.body?.contractAddress || req.query?.contractAddress,
+      chain: req.body?.chain || req.query?.chain,
+      category: req.body?.category || req.query?.category,
+      listingVenue: req.body?.listingVenue || req.query?.listingVenue,
+      notes: req.body?.notes || req.query?.notes,
+    });
+
+    wsServer.broadcast('LISTING_EVALUATION_COMPLETED', {
+      id: evaluation.id,
+      symbol: evaluation.asset.symbol,
+      overallScore: evaluation.overallScore,
+      riskGrade: evaluation.riskGrade,
+      verdict: evaluation.verdict,
+      timestamp: evaluation.timestamp,
+    });
+
+    res.status(200).json(evaluation);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/api/v1/agent/listing-desk/history', (_req: Request, res: Response) => {
+  res.status(200).json({ history: getEvaluationHistory() });
+});
+
+app.get('/api/v1/agent/listing-desk/report/:id', (req: Request, res: Response) => {
+  const record = getEvaluationById(req.params.id);
+  if (!record) {
+    return res.status(404).json({ error: `Evaluation report with id '${req.params.id}' not found`, status: 404 });
+  }
+
+  const format = (req.query?.format || '').toString().toLowerCase();
+  const accept = req.get('accept') || '';
+  if (format === 'markdown' || format === 'md' || accept.includes('text/markdown')) {
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    return res.send(record.dossierMarkdown);
+  }
+
+  res.status(200).json(record);
 });
 
 app.get('/health', (_req: Request, res: Response) => res.status(200).json({ status: 'healthy', service: 'sentinel-node-gateway', timestamp: new Date().toISOString() }));

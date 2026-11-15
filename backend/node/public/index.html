@@ -261,18 +261,24 @@
       return (
         <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '24px 16px' }}>
           {/* Header */}
-          <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #21262d', paddingBottom: '16px', marginBottom: '20px' }}>
+          <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #21262d', paddingBottom: '16px', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <h1 style={{ fontSize: '22px', fontWeight: '800', letterSpacing: '-0.5px' }}>TELEGRAPH SENTINEL</h1>
                 <span style={{ fontSize: '10px', background: '#23863622', border: '1px solid #238636', color: '#3fb950', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>TRACK 1 MINER</span>
+                <a href="/listing-desk" style={{ fontSize: '10px', background: '#8957e522', border: '1px solid #8957e5', color: '#bc8cff', padding: '2px 8px', borderRadius: '12px', fontWeight: 700, textDecoration: 'none' }}>🚀 TRACK 3 LISTING DESK</a>
                 <span style={{ fontSize: '10px', background: '#1f6feb22', border: '1px solid #1f6feb', color: '#58a6ff', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>BASE SEPOLIA</span>
               </div>
               <p style={{ color: '#8b949e', fontSize: '13px', marginTop: '4px' }}>Autonomous pre-flight risk intelligence & verifiable Telegraph miner</p>
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: wsStatus === 'CONNECTED' ? '#2ea043' : '#f85149', marginRight: '6px' }}></span>
-              <span style={{ fontSize: '12px', color: '#8b949e' }}>WS: {wsStatus}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <a href="/listing-desk" style={{ background: '#238636', color: '#ffffff', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                Open Listing Desk Copilot →
+              </a>
+              <div style={{ textAlign: 'right' }}>
+                <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: wsStatus === 'CONNECTED' ? '#2ea043' : '#f85149', marginRight: '6px' }}></span>
+                <span style={{ fontSize: '12px', color: '#8b949e' }}>WS: {wsStatus}</span>
+              </div>
             </div>
           </header>
 
@@ -310,6 +316,25 @@
                 {tab.label}
               </button>
             ))}
+            <a
+              href="/listing-desk"
+              style={{
+                padding: '8px 16px',
+                backgroundColor: 'rgba(137, 87, 229, 0.15)',
+                color: '#bc8cff',
+                border: '1px solid #8957e5',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontWeight: 700,
+                fontSize: '13px',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              🚀 TRACK 3: LISTING DESK COPILOT →
+            </a>
           </nav>
 
           {/* TRACK 1 PORTAL */}

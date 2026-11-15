@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telegraph Sentinel — Autonomous Token Listing Desk & Pre-Flight Diligence Copilot (Track 3)</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #06090e;
+      color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", monospace, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    input, select, button, textarea { font-family: inherit; }
+    a { color: #58a6ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #21262d;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .badge-live { background: rgba(35, 134, 54, 0.2); color: #3fb950; border: 1px solid #238636; }
+    .badge-amber { background: rgba(210, 153, 34, 0.2); color: #d29922; border: 1px solid #9e6a03; }
+    .badge-red { background: rgba(248, 81, 73, 0.2); color: #f85149; border: 1px solid #da3633; }
+    .badge-purple { background: rgba(163, 113, 247, 0.2); color: #bc8cff; border: 1px solid #8957e5; }
+    .badge-blue { background: rgba(56, 139, 253, 0.2); color: #58a6ff; border: 1px solid #1f6feb; }
+    
+    .card {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .btn {
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease-in-out;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: #238636;
+      color: #ffffff;
+      border-color: #2ea043;
+    }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-secondary {
+      background: #21262d;
+      color: #c9d1d9;
+      border-color: #30363d;
+    }
+    .btn-secondary:hover { background: #30363d; color: #ffffff; }
+    
+    .preset-chip {
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .preset-chip:hover {
+      border-color: #58a6ff;
+      background: #1f242c;
+      color: #ffffff;
+    }
+    .preset-chip.active {
+      background: rgba(56, 139, 253, 0.15);
+      border-color: #388bfd;
+      color: #58a6ff;
+    }
+    
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      border: 1px solid;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .verdict-APPROVE {
+      background: linear-gradient(135deg, rgba(35, 134, 54, 0.25) 0%, rgba(13, 17, 23, 0.9) 100%);
+      border-color: #238636;
+    }
+    .verdict-CONDITIONAL {
+      background: linear-gradient(135deg, rgba(210, 153, 34, 0.25) 0%, rgba(13, 17, 23, 0.9) 100%);
+      border-color: #d29922;
+    }
+    .verdict-DEFER {
+      background: linear-gradient(135deg, rgba(219, 109, 40, 0.25) 0%, rgba(13, 17, 23, 0.9) 100%);
+      border-color: #db6d28;
+    }
+    .verdict-REJECT {
+      background: linear-gradient(135deg, rgba(248, 81, 73, 0.25) 0%, rgba(13, 17, 23, 0.9) 100%);
+      border-color: #f85149;
+    }
+    
+    .score-circle {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+      border: 4px solid;
+    }
+    .score-circle span { font-size: 11px; font-weight: 600; text-transform: uppercase; margin-top: 2px; }
+    
+    .pillar-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 16px;
+      transition: transform 0.15s;
+    }
+    .pillar-card:hover { transform: translateY(-2px); border-color: #58a6ff; }
+    
+    .progress-bar-bg {
+      background: #21262d;
+      border-radius: 4px;
+      height: 8px;
+      width: 100%;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 10px 14px; background: #161b22; color: #8b949e; border-bottom: 1px solid #21262d; }
+    td { padding: 10px 14px; border-bottom: 1px solid #161b22; }
+    tr:hover td { background: rgba(110, 118, 129, 0.05); }
+    
+    .code-box {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #7ee787;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    
+    .pulsing-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3fb950;
+      margin-right: 6px;
+      box-shadow: 0 0 8px #3fb950;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function App() {
+      const [presets, setPresets] = useState([]);
+      const [selectedSymbol, setSelectedSymbol] = useState('AAVE');
+      const [customName, setCustomName] = useState('');
+      const [customAddress, setCustomAddress] = useState('');
+      const [customChain, setCustomChain] = useState('Ethereum');
+      const [customVenue, setCustomVenue] = useState('Global Spot & Derivatives Venue');
+      const [loading, setLoading] = useState(false);
+      const [evaluation, setEvaluation] = useState(null);
+      const [history, setHistory] = useState([]);
+      const [activeTab, setActiveTab] = useState('OVERVIEW');
+      const [notification, setNotification] = useState(null);
+
+      useEffect(() => {
+        loadPresets();
+        loadHistory();
+        runEvaluation('AAVE');
+
+        // WebSocket listener for real-time updates
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${wsProtocol}//${window.location.host}`);
+        ws.onmessage = (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            if (data.type === 'LISTING_EVALUATION_COMPLETED') {
+              loadHistory();
+            }
+          } catch {}
+        };
+        return () => ws.close();
+      }, []);
+
+      const showNotice = (msg) => {
+        setNotification(msg);
+        setTimeout(() => setNotification(null), 3500);
+      };
+
+      const loadPresets = async () => {
+        try {
+          const res = await fetch('/api/v1/agent/listing-desk/presets');
+          const data = await res.json();
+          if (data.presets) setPresets(data.presets);
+        } catch {}
+      };
+
+      const loadHistory = async () => {
+        try {
+          const res = await fetch('/api/v1/agent/listing-desk/history');
+          const data = await res.json();
+          if (data.history) setHistory(data.history);
+        } catch {}
+      };
+
+      const runEvaluation = async (sym) => {
+        const targetSymbol = (sym || selectedSymbol).trim().toUpperCase();
+        setLoading(true);
+        try {
+          const res = await fetch('/api/v1/agent/listing-desk/evaluate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              symbol: targetSymbol,
+              name: customName || undefined,
+              contractAddress: customAddress || undefined,
+              chain: customChain || undefined,
+              listingVenue: customVenue || undefined,
+            }),
+          });
+          const data = await res.json();
+          setEvaluation(data);
+          loadHistory();
+          showNotice(`Diligence completed for ${targetSymbol} — Verdict: ${data.verdict}`);
+        } catch (err) {
+          showNotice(`Evaluation failed: ${err.message}`);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const downloadMarkdown = () => {
+        if (!evaluation?.dossierMarkdown) return;
+        const blob = new Blob([evaluation.dossierMarkdown], { type: 'text/markdown;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `listing-diligence-${evaluation.asset.symbol}-${evaluation.id}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showNotice('Diligence Dossier downloaded as Markdown');
+      };
+
+      const downloadJson = () => {
+        if (!evaluation) return;
+        const blob = new Blob([JSON.stringify(evaluation, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `listing-diligence-${evaluation.asset.symbol}-${evaluation.id}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showNotice('Evaluation record downloaded as JSON');
+      };
+
+      const copyHash = (hash) => {
+        navigator.clipboard.writeText(hash);
+        showNotice('Cryptographic audit hash copied to clipboard');
+      };
+
+      const getGradeColor = (grade) => {
+        switch (grade) {
+          case 'AAA': case 'AA': return '#3fb950';
+          case 'A': return '#58a6ff';
+          case 'BBB': case 'BB': return '#d29922';
+          case 'B': case 'CCC': return '#db6d28';
+          case 'D': default: return '#f85149';
+        }
+      };
+
+      return (
+        <div className="container">
+          {/* Header */}
+          <div className="header">
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+                <span className="pulsing-dot"></span>
+                <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#f0f6fc' }}>
+                  Sentinel Listing Desk
+                </h1>
+                <span className="badge badge-purple">Track 3 Agent</span>
+                <span className="badge badge-blue">Mission 01 & 14</span>
+              </div>
+              <p style={{ fontSize: '13px', color: '#8b949e' }}>
+                Autonomous Pre-Flight Token Diligence Copilot • Powered by Telegraph Subnet Protocol (#501)
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="badge badge-live">Subnet Verified (EIP-155:84532)</span>
+              <a href="/" className="btn btn-secondary">← Track 1 Miner Gateway</a>
+              <a href="/sentinel-miner.yaml" target="_blank" className="btn btn-secondary">Miner YAML</a>
+            </div>
+          </div>
+
+          {/* Toast Notification */}
+          {notification && (
+            <div style={{
+              position: 'fixed',
+              bottom: '24px',
+              right: '24px',
+              background: '#238636',
+              color: '#ffffff',
+              padding: '12px 20px',
+              borderRadius: '8px',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+              zIndex: 9999,
+              fontWeight: 600,
+              fontSize: '13px'
+            }}>
+              {notification}
+            </div>
+          )}
+
+          {/* Presets Bar */}
+          <div className="card" style={{ padding: '16px 20px' }}>
+            <div className="card-title" style={{ marginBottom: '10px' }}>
+              <span>🚀 1-Click Evaluation Presets (Hackathon Demo)</span>
+              <span style={{ fontSize: '12px', color: '#8b949e' }}>Instant Subnet Intent Federation</span>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+              {presets.map(p => (
+                <div
+                  key={p.symbol}
+                  className={`preset-chip ${selectedSymbol === p.symbol ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedSymbol(p.symbol);
+                    setCustomName(p.name);
+                    setCustomAddress(p.contract);
+                    setCustomChain(p.chain);
+                    runEvaluation(p.symbol);
+                  }}
+                >
+                  <span style={{ fontWeight: 800 }}>{p.symbol}</span>
+                  <span style={{ fontSize: '11px', color: '#8b949e' }}>({p.category})</span>
+                  <span className={`badge ${
+                    p.expectedVerdict.includes('APPROVE') ? 'badge-live' :
+                    p.expectedVerdict.includes('SAFEGUARDS') ? 'badge-blue' :
+                    p.expectedVerdict.includes('OFAC') ? 'badge-amber' : 'badge-red'
+                  }`} style={{ fontSize: '10px', padding: '2px 6px' }}>
+                    {p.expectedVerdict}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Input & Evaluation Controls */}
+          <div className="card">
+            <div className="card-title">
+              <span>Token Pre-Flight Parameters</span>
+              <span style={{ fontSize: '12px', color: '#8b949e' }}>Orchestrates 15 Parallel Telegraph Intents</span>
+            </div>
+            <div className="grid-5" style={{ marginBottom: '14px' }}>
+              <div>
+                <label style={{ fontSize: '12px', color: '#8b949e', display: 'block', marginBottom: '6px' }}>Symbol / Ticker</label>
+                <input
+                  type="text"
+                  value={selectedSymbol}
+                  onChange={(e) => setSelectedSymbol(e.target.value.toUpperCase())}
+                  placeholder="e.g. AAVE, UNI, PEPE, LINK"
+                  style={{ width: '100%', padding: '8px 12px', background: '#161b22', border: '1px solid #30363d', borderRadius: '6px', color: '#ffffff' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', color: '#8b949e', display: 'block', marginBottom: '6px' }}>Token / Protocol Name</label>
+                <input
+                  type="text"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  placeholder="e.g. Aave Protocol"
+                  style={{ width: '100%', padding: '8px 12px', background: '#161b22', border: '1px solid #30363d', borderRadius: '6px', color: '#ffffff' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', color: '#8b949e', display: 'block', marginBottom: '6px' }}>Smart Contract Address</label>
+                <input
+                  type="text"
+                  value={customAddress}
+                  onChange={(e) => setCustomAddress(e.target.value)}
+                  placeholder="0x..."
+                  style={{ width: '100%', padding: '8px 12px', background: '#161b22', border: '1px solid #30363d', borderRadius: '6px', color: '#ffffff' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', color: '#8b949e', display: 'block', marginBottom: '6px' }}>Blockchain Deployment</label>
+                <select
+                  value={customChain}
+                  onChange={(e) => setCustomChain(e.target.value)}
+                  style={{ width: '100%', padding: '8px 12px', background: '#161b22', border: '1px solid #30363d', borderRadius: '6px', color: '#ffffff' }}
+                >
+                  <option value="Ethereum">Ethereum (Mainnet)</option>
+                  <option value="Arbitrum">Arbitrum One</option>
+                  <option value="Optimism">OP Mainnet</option>
+                  <option value="Base">Base</option>
+                  <option value="BNB Chain">BNB Chain</option>
+                  <option value="Polygon">Polygon PoS</option>
+                </select>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                <button
+                  className="btn btn-primary"
+                  style={{ width: '100%', height: '38px', justifyContent: 'center' }}
+                  onClick={() => runEvaluation(selectedSymbol)}
+                  disabled={loading}
+                >
+                  {loading ? 'Orchestrating Telegraph Miners...' : '⚡ Run Diligence Audit'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Loading Indicator */}
+          {loading && (
+            <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
+              <div style={{ fontSize: '24px', marginBottom: '12px' }}>📡</div>
+              <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '8px' }}>
+                Dispatching Telegraph Subnet Intent Federation
+              </h3>
+              <p style={{ color: '#8b949e', fontSize: '13px', maxWidth: '600px', margin: '0 auto' }}>
+                Federating 15 parallel Telegraph Miner intents across Smart Contract Audit, Market Depth,
+                OFAC Sanctions, Token Holder Distribution, and Media Sentiment...
+              </p>
+            </div>
+          )}
+
+          {/* Diligence Result Display */}
+          {!loading && evaluation && (
+            <div>
+              {/* Verdict Banner */}
+              <div className={`verdict-banner verdict-${evaluation.verdict}`}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
+                  <div className="score-circle" style={{
+                    borderColor: getGradeColor(evaluation.riskGrade),
+                    color: getGradeColor(evaluation.riskGrade)
+                  }}>
+                    {evaluation.overallScore}
+                    <span>{evaluation.riskGrade} Grade</span>
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                      <span className={`badge ${
+                        evaluation.verdict === 'APPROVE' ? 'badge-live' :
+                        evaluation.verdict === 'CONDITIONAL' ? 'badge-amber' : 'badge-red'
+                      }`} style={{ fontSize: '13px', padding: '4px 12px' }}>
+                        VERDICT: {evaluation.verdict}
+                      </span>
+                      <span style={{ fontSize: '18px', fontWeight: 800 }}>
+                        {evaluation.asset.name} ({evaluation.asset.symbol})
+                      </span>
+                      <span className="badge badge-blue">{evaluation.asset.chain}</span>
+                    </div>
+                    <p style={{ fontSize: '14px', color: '#c9d1d9', maxWidth: '750px' }}>
+                      {evaluation.verdictSummary}
+                    </p>
+                    <div style={{ fontSize: '12px', color: '#8b949e', marginTop: '6px' }}>
+                      Audited on {evaluation.timestamp} • Federated in {evaluation.verification.executionTimeMs} ms • Root Hash: <code style={{ color: '#7ee787' }}>{evaluation.verification.telegraphRootHash.slice(0, 16)}...</code>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button className="btn btn-secondary" onClick={downloadMarkdown}>
+                    📄 Export Markdown Dossier
+                  </button>
+                  <button className="btn btn-secondary" onClick={downloadJson}>
+                    📦 Export JSON
+                  </button>
+                  <button className="btn btn-secondary" onClick={() => copyHash(evaluation.verification.telegraphRootHash)}>
+                    🔗 Copy Receipt Hash
+                  </button>
+                </div>
+              </div>
+
+              {/* Navigation Tabs */}
+              <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #21262d', paddingBottom: '8px', marginBottom: '20px' }}>
+                {['OVERVIEW', 'PILLARS', 'RED_FLAGS', 'TELEGRAPH_RECEIPTS', 'DOSSIER_PREVIEW'].map(t => (
+                  <button
+                    key={t}
+                    className={`btn ${activeTab === t ? 'btn-primary' : 'btn-secondary'}`}
+                    style={{ fontSize: '12px', padding: '6px 14px' }}
+                    onClick={() => setActiveTab(t)}
+                  >
+                    {t.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tab 1: OVERVIEW & 5 PILLARS */}
+              {activeTab === 'OVERVIEW' && (
+                <div>
+                  <div className="grid-5" style={{ marginBottom: '20px' }}>
+                    {Object.values(evaluation.pillars).map(p => (
+                      <div key={p.key} className="pillar-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontSize: '11px', color: '#8b949e', fontWeight: 700, textTransform: 'uppercase' }}>
+                            {p.name.split('&')[0]}
+                          </span>
+                          <span className={`badge ${
+                            p.riskLevel === 'LOW' ? 'badge-live' :
+                            p.riskLevel === 'MEDIUM' ? 'badge-blue' :
+                            p.riskLevel === 'ELEVATED' ? 'badge-amber' : 'badge-red'
+                          }`} style={{ fontSize: '10px', padding: '1px 6px' }}>
+                            {p.riskLevel}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '8px', color: getGradeColor(p.score >= 85 ? 'AAA' : p.score >= 70 ? 'A' : p.score >= 50 ? 'BBB' : 'D') }}>
+                          {p.score} <span style={{ fontSize: '12px', color: '#8b949e', fontWeight: 400 }}>/ 100</span>
+                        </div>
+                        <div className="progress-bar-bg">
+                          <div
+                            className="progress-bar-fill"
+                            style={{
+                              width: `${p.score}%`,
+                              backgroundColor: getGradeColor(p.score >= 85 ? 'AAA' : p.score >= 70 ? 'A' : p.score >= 50 ? 'BBB' : 'D')
+                            }}
+                          ></div>
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#8b949e' }}>
+                          Weight: {(p.weight * 100)}% • {p.intentsUsed.length} Intents
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid-2">
+                    {/* Findings & Red Flags */}
+                    <div className="card">
+                      <div className="card-title">
+                        <span>🚨 Critical Red Flags & Compliance Violations</span>
+                        <span className="badge badge-red">{evaluation.criticalRedFlags.length} Flagged</span>
+                      </div>
+                      {evaluation.criticalRedFlags.length === 0 ? (
+                        <div style={{ padding: '20px', background: 'rgba(35, 134, 54, 0.1)', border: '1px solid #238636', borderRadius: '6px', color: '#3fb950', fontSize: '13px' }}>
+                          ✅ <strong>CLEAN SCAN:</strong> No OFAC sanctions matches, phishing signatures, or honeypot indicators detected.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {evaluation.criticalRedFlags.map((flag, idx) => (
+                            <div key={idx} style={{ padding: '10px 14px', background: 'rgba(248, 81, 73, 0.1)', border: '1px solid #f85149', borderRadius: '6px', color: '#f85149', fontSize: '12px' }}>
+                              <strong>VIOLATION:</strong> {flag}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Prescribed Mitigations */}
+                    <div className="card">
+                      <div className="card-title">
+                        <span>🛡️ Prescribed Listing Safeguards & Risk Controls</span>
+                        <span className="badge badge-blue">{evaluation.mitigations.length} Controls</span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {evaluation.mitigations.map((m, idx) => (
+                          <div key={idx} style={{ padding: '10px 14px', background: '#161b22', border: '1px solid #30363d', borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <span style={{ color: '#3fb950' }}>✔</span>
+                            <span>{m}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 2: DETAILED PILLARS */}
+              {activeTab === 'PILLARS' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {Object.values(evaluation.pillars).map(p => (
+                    <div key={p.key} className="card">
+                      <div className="card-title">
+                        <span>{p.name} (Weight: {p.weight * 100}%)</span>
+                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                          <span style={{ fontSize: '18px', fontWeight: 800, color: getGradeColor(p.score >= 85 ? 'AAA' : 'BBB') }}>
+                            {p.score} / 100
+                          </span>
+                          <span className={`badge ${p.riskLevel === 'LOW' ? 'badge-live' : 'badge-amber'}`}>
+                            {p.riskLevel} RISK
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ marginBottom: '14px' }}>
+                        <div style={{ fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>Federated Telegraph Intents:</div>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          {p.intentsUsed.map(i => (
+                            <span key={i} className="badge badge-purple" style={{ fontSize: '11px' }}>{i}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '12px', color: '#8b949e', marginBottom: '6px' }}>Key Findings:</div>
+                        <ul style={{ paddingLeft: '20px', fontSize: '13px', color: '#c9d1d9' }}>
+                          {p.findings.map((f, idx) => (
+                            <li key={idx} style={{ marginBottom: '4px' }}>{f}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Tab 3: TELEGRAPH RECEIPTS */}
+              {activeTab === 'TELEGRAPH_RECEIPTS' && (
+                <div className="card">
+                  <div className="card-title">
+                    <span>Telegraph Cryptographic Receipts ({evaluation.telegraphReceipts.length} Intents)</span>
+                    <span style={{ fontSize: '12px', color: '#7ee787' }}>
+                      Root: {evaluation.verification.telegraphRootHash.slice(0, 20)}...
+                    </span>
+                  </div>
+                  <div className="table-container">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Telegraph Intent</th>
+                          <th>Category</th>
+                          <th>Miner Node</th>
+                          <th>Latency</th>
+                          <th>Confidence</th>
+                          <th>Receipt Hash (SHA-256)</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {evaluation.telegraphReceipts.map((r, idx) => (
+                          <tr key={idx}>
+                            <td><code style={{ color: '#58a6ff' }}>{r.intent}</code></td>
+                            <td><span className="badge badge-blue" style={{ fontSize: '10px' }}>{r.category}</span></td>
+                            <td>{r.minerName}</td>
+                            <td>{r.latencyMs} ms</td>
+                            <td>{(r.confidence * 100).toFixed(0)}%</td>
+                            <td>
+                              <code style={{ fontSize: '11px', color: '#7ee787', cursor: 'pointer' }} onClick={() => copyHash(r.receiptHash)}>
+                                {r.receiptHash.slice(0, 10)}...{r.receiptHash.slice(-8)}
+                              </code>
+                            </td>
+                            <td>
+                              <span className={`badge ${r.status === 'SUCCESS' ? 'badge-live' : r.status === 'WARNING' ? 'badge-amber' : 'badge-red'}`} style={{ fontSize: '10px' }}>
+                                {r.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 4: DOSSIER PREVIEW */}
+              {activeTab === 'DOSSIER_PREVIEW' && (
+                <div className="card">
+                  <div className="card-title">
+                    <span>Generated Institutional Markdown Dossier</span>
+                    <button className="btn btn-secondary" onClick={downloadMarkdown}>Download .md</button>
+                  </div>
+                  <div className="code-box">
+                    {evaluation.dossierMarkdown}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Audit History */}
+          <div className="card" style={{ marginTop: '24px' }}>
+            <div className="card-title">
+              <span>Recent Diligence Audits ({history.length})</span>
+              <span style={{ fontSize: '12px', color: '#8b949e' }}>Telegraph Subnet Memory Cache</span>
+            </div>
+            {history.length === 0 ? (
+              <div style={{ color: '#8b949e', fontSize: '13px' }}>No prior evaluations recorded yet.</div>
+            ) : (
+              <div className="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Token</th>
+                      <th>Chain</th>
+                      <th>Score</th>
+                      <th>Grade</th>
+                      <th>Verdict</th>
+                      <th>Root Hash</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map(item => (
+                      <tr key={item.id}>
+                        <td>{new Date(item.timestamp).toLocaleTimeString()}</td>
+                        <td><strong>{item.asset.symbol}</strong> ({item.asset.name})</td>
+                        <td>{item.asset.chain}</td>
+                        <td style={{ fontWeight: 700 }}>{item.overallScore}/100</td>
+                        <td>
+                          <span className="badge" style={{ color: getGradeColor(item.riskGrade), borderColor: getGradeColor(item.riskGrade) }}>
+                            {item.riskGrade}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge ${item.verdict === 'APPROVE' ? 'badge-live' : item.verdict === 'CONDITIONAL' ? 'badge-amber' : 'badge-red'}`}>
+                            {item.verdict}
+                          </span>
+                        </td>
+                        <td><code style={{ fontSize: '11px', color: '#7ee787' }}>{item.verification.telegraphRootHash.slice(0, 10)}...</code></td>
+                        <td>
+                          <button
+                            className="btn btn-secondary"
+                            style={{ fontSize: '11px', padding: '3px 8px' }}
+                            onClick={() => {
+                              setEvaluation(item);
+                              setSelectedSymbol(item.asset.symbol);
+                              setActiveTab('OVERVIEW');
+                            }}
+                          >
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div style={{ marginTop: '30px', textAlign: 'center', fontSize: '12px', color: '#8b949e', borderTop: '1px solid #21262d', paddingTop: '20px' }}>
+            Telegraph Sentinel Listing Desk • Track 3: Autonomous Commercial Agents & Applications • Anjoman Hackathon • Subnet Miner Node #501
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
