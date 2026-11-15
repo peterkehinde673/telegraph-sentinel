@@ -104,6 +104,16 @@ app.all('/api/v1/miner/code-review', handleMinerCodeReview); // CODE_REVIEW_GENE
 
 // Telegraph Evaluator Runnable Endpoint & WASM Binary Host
 app.all(['/api/v1/evaluator/comparator', '/runnable'], handleComparatorBatch);
+app.get(['/cve_evaluator.wasm', '/telegraph_cve_evaluator.wasm', '/api/v1/evaluator/cve_evaluator.wasm'], (_req: Request, res: Response) => {
+  const publicWasm = path.resolve(__dirname, '../public/cve_evaluator.wasm');
+  const distWasm = path.resolve(__dirname, '../../../wasm/dist/telegraph_cve_evaluator.wasm');
+  const target = fs.existsSync(publicWasm) ? publicWasm : distWasm;
+  if (fs.existsSync(target)) {
+    res.setHeader('Content-Type', 'application/wasm');
+    return res.sendFile(target);
+  }
+  return res.status(404).send('CVE WASM file not found');
+});
 app.get(['/telegraph_comparator.wasm', '/api/v1/evaluator/telegraph_comparator.wasm'], (_req: Request, res: Response) => {
   const publicWasm = path.resolve(__dirname, '../public/telegraph_comparator.wasm');
   const distWasm = path.resolve(__dirname, '../../../wasm/dist/telegraph_comparator.wasm');
