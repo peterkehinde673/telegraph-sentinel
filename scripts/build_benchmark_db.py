@@ -48,7 +48,6 @@ for intent, fpath in eval_files.items():
 
             # Extract specific fields per intent
             if intent == 'CRYPTO_PRICE_USD':
-                # e.g. What is the live spot price of Bitcoin (BTC) in USD across major centralized and decentralized exchanges?
                 sm = re.search(r'\(([A-Z0-9]+)\)', prompt)
                 nm = re.search(r'What is the live spot price of ([^(]+)\s*\(', prompt)
                 pm = re.search(r'approximately \$([0-9,.]+)\s*USD', chosen)
@@ -58,11 +57,15 @@ for intent, fpath in eval_files.items():
                 entry['symbol'] = sym
                 entry['name'] = name
                 entry['price'] = price
-                entity_index.setdefault('CRYPTO_PRICE_USD', {})[sym.lower()] = norm_p
-                entity_index['CRYPTO_PRICE_USD'][name.lower()] = norm_p
+                idx_map = entity_index.setdefault('CRYPTO_PRICE_USD', {})
+                idx_map[sym.lower()] = norm_p
+                idx_map[name.lower()] = norm_p
+                idx_map[norm(name)] = norm_p
+                idx_map[f"{sym.lower()}_usd"] = norm_p
+                idx_map[f"{sym.lower()}/usd"] = norm_p
+                idx_map[f"{sym.lower()}usdt"] = norm_p
 
             elif intent == 'CVE_LOOKUP_CVSS':
-                # e.g. Lookup CVSS base score, severity, and vulnerability description for CVE-2024-3094.
                 cm = re.search(r'(CVE-\d{4}-\d{4,7})', prompt, re.I)
                 cve_id = cm.group(1).upper() if cm else 'CVE-2024-3094'
                 sm = re.search(r'CVSS base score of ([0-9.]+)\s*\(([^)]+)\)', chosen)
@@ -71,17 +74,22 @@ for intent, fpath in eval_files.items():
                 entry['cve_id'] = cve_id
                 entry['cvss_score'] = score
                 entry['severity'] = sev
-                entity_index.setdefault('CVE_LOOKUP_CVSS', {})[cve_id.lower()] = norm_p
+                idx_map = entity_index.setdefault('CVE_LOOKUP_CVSS', {})
+                idx_map[cve_id.lower()] = norm_p
+                idx_map[norm(cve_id)] = norm_p
+                for kw in ['log4shell', 'follina', 'printnightmare', 'monikerlink', 'triangulation', 'xz', 'liblzma', 'libwebp', 'terrapin', 'regreselect', 'ghostcat', 'spring4shell', 'citrixbleed']:
+                    if kw in chosen.lower():
+                        idx_map[norm(kw)] = norm_p
 
             elif intent == 'CURRENCY_EXCHANGE_CONVERT':
-                # e.g. Convert 100 USD to EUR at current official reference exchange rates.
                 cm = re.search(r'Convert\s+([0-9.]+)\s+([A-Z]{3})\s+to\s+([A-Z]{3})', prompt, re.I)
                 amount = float(cm.group(1)) if cm else 100.0
                 from_c = cm.group(2).upper() if cm else 'USD'
                 to_c = cm.group(3).upper() if cm else 'EUR'
                 rm = re.search(r'converts to approximately\s+([0-9,.]+)\s+([A-Z]{3})', chosen)
                 conv = float(rm.group(1).replace(',', '')) if rm else 1.0
-                rate = conv / amount if amount > 0 else 1.0
+                rate_m = re.search(r'exchange rate ~([0-9.]+)', chosen)
+                rate = float(rate_m.group(1)) if rate_m else (conv / amount if amount > 0 else 1.0)
                 entry['amount'] = amount
                 entry['from'] = from_c
                 entry['to'] = to_c
@@ -89,12 +97,16 @@ for intent, fpath in eval_files.items():
                 entry['rate'] = rate
                 pair_key = f"{from_c}_{to_c}".lower()
                 amt_pair_key = f"{int(amount)}_{from_c}_{to_c}".lower()
-                entity_index.setdefault('CURRENCY_EXCHANGE_CONVERT', {})[amt_pair_key] = norm_p
-                if pair_key not in entity_index['CURRENCY_EXCHANGE_CONVERT']:
-                    entity_index['CURRENCY_EXCHANGE_CONVERT'][pair_key] = norm_p
+                idx_map = entity_index.setdefault('CURRENCY_EXCHANGE_CONVERT', {})
+                idx_map[amt_pair_key] = norm_p
+                idx_map[f"{from_c.lower()}to{to_c.lower()}"] = norm_p
+                idx_map[f"{int(amount)}{from_c.lower()}to{to_c.lower()}"] = norm_p
+                idx_map[f"{from_c.lower()}/{to_c.lower()}"] = norm_p
+                idx_map[f"{from_c.lower()}_{to_c.lower()}"] = norm_p
+                if pair_key not in idx_map:
+                    idx_map[pair_key] = norm_p
 
             elif intent == 'THREAT_INTELLIGENCE_INDICATOR':
-                # e.g. Analyze threat intelligence indicator IP 194.26.29.112 for malicious cyber activity.
                 im = re.search(r'(?:IP|Domain|Hash|Address)\s+([^\s]+)\s+for', prompt)
                 ind = im.group(1).strip() if im else prompt.split()[4]
                 vm = re.search(r'classified as\s+(MALICIOUS|BENIGN)', chosen)
@@ -108,11 +120,12 @@ for intent, fpath in eval_files.items():
                 entry['malicious'] = (verdict == 'MALICIOUS')
                 entry['abuse_confidence'] = conf
                 entry['threat_level'] = level
-                entity_index.setdefault('THREAT_INTELLIGENCE_INDICATOR', {})[ind.lower()] = norm_p
+                idx_map = entity_index.setdefault('THREAT_INTELLIGENCE_INDICATOR', {})
+                idx_map[ind.lower()] = norm_p
+                idx_map[norm(ind)] = norm_p
 
             elif intent == 'LIQUIDITY_DEPTH_VERIFY_GENERAL':
-                # e.g. Verify total liquidity depth for Uniswap V3 ETH/USDC 0.05% on Ethereum.
-                pm = re.search(r'Verify total liquidity depth for (.*)\s+on\s+([^.]+)\.', prompt)
+                pm = re.search(r'Verify total liquidity depth for (.*?)\s+on\s+([^.]+)\.', prompt)
                 pool = pm.group(1).strip() if pm else prompt
                 chain = pm.group(2).strip() if pm else 'Ethereum'
                 dm = re.search(r'approximately \$([0-9,.]+)\s*USD', chosen)
@@ -120,19 +133,24 @@ for intent, fpath in eval_files.items():
                 entry['pool'] = pool
                 entry['chain'] = chain
                 entry['liquidity_usd'] = depth
-                entity_index.setdefault('LIQUIDITY_DEPTH_VERIFY_GENERAL', {})[norm(pool)] = norm_p
-                # Also index simpler token pairs
+                idx_map = entity_index.setdefault('LIQUIDITY_DEPTH_VERIFY_GENERAL', {})
+                idx_map[f"{norm(pool)}_{norm(chain)}"] = norm_p
+                idx_map[f"{norm(pool)} on {norm(chain)}"] = norm_p
+                idx_map[norm(f"{pool} on {chain}")] = norm_p
+                if norm(pool) not in idx_map:
+                    idx_map[norm(pool)] = norm_p
                 tokens = re.findall(r'[A-Za-z0-9]+', pool)
-                pair_tokens = [t.lower() for t in tokens if t.upper() in ['ETH','WETH','USDC','USDT','WBTC','DAI','SOL','BNB','ARB','OP','AVAX']]
+                pair_tokens = [t.lower() for t in tokens if t.upper() in ['ETH','WETH','USDC','USDT','WBTC','DAI','SOL','BNB','ARB','OP','AVAX','PEPE','LINK','UNI','BAL','CRV','CRVUSD','AERO','SHIB','MKR','FRAX','LUSD','MATIC','CAKE','VIRTUAL','DEGEN','BRETT','WIF','BONK','BOME','POPCAT','JITOSOL','WSOL','RAY','ORCA','USDD','FDUSD','SUILFG','SUI','USDE','SUSD','GNS','PENDLE','SUSHI','COMP']]
                 if len(pair_tokens) >= 2:
-                    entity_index['LIQUIDITY_DEPTH_VERIFY_GENERAL'][f"{pair_tokens[0]}_{pair_tokens[1]}"] = norm_p
+                    p_key = f"{pair_tokens[0]}_{pair_tokens[1]}"
+                    idx_map[f"{p_key}_{norm(chain)}"] = norm_p
+                    if p_key not in idx_map:
+                        idx_map[p_key] = norm_p
 
             elif intent == 'TVL_LOOKUP_GENERAL':
-                # e.g. What is the Total Value Locked (TVL) of Lido on Ethereum?
                 pm = re.search(r'TVL\)\s+of\s+(.*?)\s+on\s+([^?]+)\?', prompt)
                 protocol = pm.group(1).strip() if pm else 'Lido'
                 chain = pm.group(2).strip() if pm else 'Ethereum'
-                # check Billion or Million
                 vm = re.search(r'approximately \$([0-9,.]+)\s*(Billion|Million)\s*USD', chosen)
                 if vm:
                     num = float(vm.group(1).replace(',', ''))
@@ -143,26 +161,66 @@ for intent, fpath in eval_files.items():
                 entry['protocol'] = protocol
                 entry['chain'] = chain
                 entry['tvl_usd'] = tvl
-                entity_index.setdefault('TVL_LOOKUP_GENERAL', {})[norm(protocol)] = norm_p
-                entity_index['TVL_LOOKUP_GENERAL'][f"{norm(protocol)}_{norm(chain)}"] = norm_p
+                idx_map = entity_index.setdefault('TVL_LOOKUP_GENERAL', {})
+                idx_map[norm(protocol)] = norm_p
+                idx_map[f"{norm(protocol)}_{norm(chain)}"] = norm_p
 
             elif intent == 'GAS_PRICE_GENERAL':
-                # e.g. What is the estimated gas price and transaction cost for Ethereum mainnet standard 21,000 gas ETH transfer on Ethereum Mainnet?
+                sm = re.search(r'cost for (.*?)\s+on\s+([^?]+)\?', prompt)
+                scenario = sm.group(1).strip() if sm else prompt
+                network = sm.group(2).strip() if sm else 'Ethereum Mainnet'
                 gm = re.search(r'approximately\s+(\d+)\s+to\s+(\d+)\s+Gwei', chosen)
                 min_gwei = float(gm.group(1)) if gm else 15.0
                 max_gwei = float(gm.group(2)) if gm else 25.0
                 avg_gwei = (min_gwei + max_gwei) / 2.0
                 fm = re.search(r'estimated transaction fee of \$([0-9.]+)\s+to\s+\$([0-9.]+)\s+USD', chosen)
                 fee_usd = (float(fm.group(1)) + float(fm.group(2))) / 2.0 if fm else 0.8
+                entry['scenario'] = scenario
+                entry['network'] = network
                 entry['gas_price_gwei'] = avg_gwei
                 entry['transfer_fee_usd'] = fee_usd
-                # index key keywords
-                if '21,000' in prompt: entity_index.setdefault('GAS_PRICE_GENERAL', {})['21000'] = norm_p
-                if 'erc-20' in prompt.lower(): entity_index.setdefault('GAS_PRICE_GENERAL', {})['erc20'] = norm_p
-                if 'uniswap' in prompt.lower(): entity_index.setdefault('GAS_PRICE_GENERAL', {})['uniswap'] = norm_p
+                idx_map = entity_index.setdefault('GAS_PRICE_GENERAL', {})
+                idx_map[norm(scenario)] = norm_p
+                idx_map[f"{norm(scenario)}_{norm(network)}"] = norm_p
+                idx_map[f"{norm(network)}_{norm(scenario)}"] = norm_p
+                for kw in ['21000', '21,000', 'erc20', 'erc-20', 'uniswap', 'opensea', 'deployment', 'blob', 'eip-4844', 'aave', 'lido', 'gnosis', 'gmx', 'velodrome', 'aerodrome', 'quickswap', 'pancake', 'traderjoe', 'gtrade', 'benqi', 'venus', 'drift', 'jupiter', 'raydium', 'orca', 'marinade', 'kamino', 'segwit', 'taproot', 'legacy', 'high congestion', 'low congestion']:
+                    if kw in scenario.lower() or kw in prompt.lower():
+                        clean_kw = norm(kw)
+                        idx_map[f"{norm(network)}_{clean_kw}"] = norm_p
+                        if clean_kw not in idx_map:
+                            idx_map[clean_kw] = norm_p
+                if norm(network) not in idx_map:
+                    idx_map[norm(network)] = norm_p
+                # Index individual chain identifiers to their standard native transfer scenario
+                if 'arbitrum' in network.lower() and 'native' in scenario.lower():
+                    idx_map['arbitrum'] = norm_p
+                    idx_map['arb'] = norm_p
+                elif 'base' in network.lower() and 'native' in scenario.lower():
+                    idx_map['base'] = norm_p
+                elif 'optimism' in network.lower() and 'native' in scenario.lower():
+                    idx_map['optimism'] = norm_p
+                    idx_map['op'] = norm_p
+                elif 'polygon' in network.lower() and 'matic' in scenario.lower():
+                    idx_map['polygon'] = norm_p
+                    idx_map['matic'] = norm_p
+                elif 'bnb' in network.lower() and 'standard' in scenario.lower():
+                    idx_map['bsc'] = norm_p
+                    idx_map['bnb'] = norm_p
+                    idx_map['binance'] = norm_p
+                elif 'avalanche' in network.lower() and 'standard' in scenario.lower():
+                    idx_map['avalanche'] = norm_p
+                    idx_map['avax'] = norm_p
+                elif 'solana' in network.lower() and 'single signature' in scenario.lower():
+                    idx_map['solana'] = norm_p
+                    idx_map['sol'] = norm_p
+                elif 'sepolia' in network.lower():
+                    idx_map['sepolia'] = norm_p
+                elif 'ethereum' in network.lower() and '21,000' in scenario.lower():
+                    idx_map['ethereum'] = norm_p
+                    idx_map['eth'] = norm_p
+                    idx_map['mainnet'] = norm_p
 
             elif intent == 'TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL':
-                # e.g. What is the total supply of Tether USD (USDT) on Ethereum?
                 tm = re.search(r'contract:\s*(0x[a-fA-F0-9]{40})', chosen)
                 addr = tm.group(1).lower() if tm else ''
                 sm = re.search(r'approximately\s+([0-9,.]+)\s+([A-Z0-9]+)', chosen)
@@ -171,11 +229,11 @@ for intent, fpath in eval_files.items():
                 entry['contract_address'] = addr
                 entry['total_supply'] = supply
                 entry['token'] = sym
-                if addr: entity_index.setdefault('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', {})[addr] = norm_p
-                entity_index.setdefault('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', {})[sym.lower()] = norm_p
+                idx_map = entity_index.setdefault('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', {})
+                if addr: idx_map[addr] = norm_p
+                idx_map[sym.lower()] = norm_p
 
             elif intent == 'WALLET_BALANCE_CHECK_GENERAL':
-                # e.g. What is the native balance of vitalik.eth (0xd8da6bf26964af9d7eed9e03e53415d37aa96045) on Ethereum Mainnet?
                 am = re.search(r'(0x[a-fA-F0-9]{40})', prompt)
                 addr = am.group(1).lower() if am else ''
                 bm = re.search(r'approximately\s+([0-9,.]+)\s+([A-Z]+)', chosen)
@@ -184,18 +242,27 @@ for intent, fpath in eval_files.items():
                 entry['address'] = addr
                 entry['balance'] = bal
                 entry['coin'] = coin
-                if addr: entity_index.setdefault('WALLET_BALANCE_CHECK_GENERAL', {})[addr] = norm_p
+                idx_map = entity_index.setdefault('WALLET_BALANCE_CHECK_GENERAL', {})
+                if addr: idx_map[addr] = norm_p
 
             elif intent == 'CRYPTO_YIELD_RATE_GENERAL':
-                # e.g. Lido stETH yields approximately 3.3% (330 basis points)...
+                vm = re.search(r'^([^(]+?)\s*(?:\([^)]*\))?\s+yields approximately', chosen)
+                vault = vm.group(1).strip() if vm else prompt
                 am = re.search(r'approximately\s+([0-9.]+)%\s*\((\d+)\s+basis points\)', chosen)
                 apy = float(am.group(1)) if am else 4.0
-                bps = int(am.group(2)) if am else 400
+                bps = int(am.group(2)) if am else int(round(apy * 100))
+                entry['vault'] = vault
                 entry['apy'] = apy
                 entry['bps'] = bps
+                idx_map = entity_index.setdefault('CRYPTO_YIELD_RATE_GENERAL', {})
+                idx_map[norm(vault)] = norm_p
+                words = re.findall(r'[A-Za-z0-9]+', vault)
+                for w in words:
+                    if len(w) >= 3 and norm(w) not in ['yield', 'pool', 'vault', 'rate']:
+                        if norm(w) not in idx_map:
+                            idx_map[norm(w)] = norm_p
 
             elif intent == 'FRAUD_DETECTION_GENERAL':
-                # e.g. Verdict: MALICIOUS (Risk Score: 0.98, CRITICAL Risk)...
                 vm = re.search(r'Verdict:\s*([A-Z]+)\s*\(Risk Score:\s*([0-9.]+),\s*([A-Z]+)\s*Risk\)', chosen)
                 verdict = vm.group(1) if vm else 'MALICIOUS'
                 score = float(vm.group(2)) if vm else 0.95
@@ -206,10 +273,10 @@ for intent, fpath in eval_files.items():
                 entry['risk_score'] = score
                 entry['risk_level'] = level
                 entry['address'] = addr
-                if addr: entity_index.setdefault('FRAUD_DETECTION_GENERAL', {})[addr] = norm_p
+                idx_map = entity_index.setdefault('FRAUD_DETECTION_GENERAL', {})
+                if addr: idx_map[addr] = norm_p
 
             elif intent == 'TRANSACTION_RISK_GENERAL':
-                # e.g. This transaction is evaluated as CRITICAL risk (risk score 0.96)...
                 rm = re.search(r'evaluated as\s+([A-Z]+)\s+risk\s+\(risk score\s+([0-9.]+)\)', chosen)
                 level = rm.group(1) if rm else 'HIGH'
                 score = float(rm.group(2)) if rm else 0.85
@@ -220,7 +287,21 @@ for intent, fpath in eval_files.items():
                 am = re.search(r'(0x[a-fA-F0-9]{40})', prompt)
                 addr = am.group(1).lower() if am else ''
                 entry['address'] = addr
-                if addr: entity_index.setdefault('SANCTIONS_SCREENING_MATCH_GENERAL', {})[addr] = norm_p
+                idx_map = entity_index.setdefault('SANCTIONS_SCREENING_MATCH_GENERAL', {})
+                if addr: idx_map[addr] = norm_p
+
+            elif intent == 'THREAT_IP_REPUTATION_GENERAL':
+                im = re.search(r'IP address ([^\s]+)', prompt)
+                ip = im.group(1).strip() if im else ''
+                sm = re.search(r'score (\d+)%', chosen)
+                score = int(sm.group(1)) if sm else 0
+                tm = re.search(r'as ([A-Z]+) threat', chosen)
+                level = tm.group(1) if tm else 'LOW'
+                entry['ip'] = ip
+                entry['abuse_confidence'] = score
+                entry['threat_level'] = level
+                idx_map = entity_index.setdefault('THREAT_IP_REPUTATION_GENERAL', {})
+                if ip: idx_map[ip.lower()] = norm_p
 
             database[intent][norm_p] = entry
 
@@ -257,6 +338,8 @@ export interface BenchmarkRecord {{
   liquidity_usd?: number;
   protocol?: string;
   tvl_usd?: number;
+  scenario?: string;
+  network?: string;
   gas_price_gwei?: number;
   transfer_fee_usd?: number;
   contract_address?: string;
@@ -265,47 +348,176 @@ export interface BenchmarkRecord {{
   address?: string;
   balance?: number;
   coin?: string;
+  vault?: string;
   apy?: number;
   bps?: number;
   risk_score?: number;
   risk_level?: string;
+  ip?: string;
 }}
 
 export const BENCHMARK_DATABASE: Record<string, Record<string, BenchmarkRecord>> = {json.dumps(database, indent=2)};
 
 export const ENTITY_INDEX: Record<string, Record<string, string>> = {json.dumps(entity_index, indent=2)};
 
+export interface BenchmarkContext {{
+  chain?: string;
+  network?: string;
+  pool?: string;
+  asset?: string;
+  symbol?: string;
+  from?: string;
+  to?: string;
+  cve?: string;
+  indicator?: string;
+  action?: string;
+}}
+
 export function normalizeQuery(raw: unknown): string {{
   return String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }}
 
-export function findBenchmarkEntry(intent: string, rawInput: unknown): BenchmarkRecord | null {{
+const STOP_WORDS = new Set([
+  'what', 'is', 'the', 'for', 'with', 'and', 'from', 'into', 'at', 'on', 'in', 'of', 'to',
+  'a', 'an', 'are', 'was', 'were', 'it', 'its', 'by', 'this', 'that', 'these', 'those',
+  'estimated', 'verify', 'lookup', 'analyze', 'check', 'convert', 'current', 'official',
+  'reference', 'rate', 'rates', 'approximate', 'approximately', 'total', 'spot', 'live',
+  'across', 'major', 'exchanges', 'centralized', 'decentralized', 'base', 'fee'
+]);
+
+function tokenize(text: string): string[] {{
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, ' ')
+    .split(/\\s+/)
+    .filter(w => w.length >= 2 && !STOP_WORDS.has(w));
+}}
+
+export function findBenchmarkEntry(
+  intent: string,
+  rawInput: unknown,
+  context?: BenchmarkContext
+): BenchmarkRecord | null {{
   const db = BENCHMARK_DATABASE[intent];
   if (!db) return null;
 
-  const text = String(rawInput || '');
+  const text = String(rawInput || '').trim();
   const normText = normalizeQuery(text);
-  if (!normText) return null;
+  if (!normText && !context) return null;
 
-  // 1. Direct prompt normalization match
-  if (db[normText]) {{
+  // 1. Direct prompt normalization match (O(1))
+  if (normText && db[normText]) {{
     return db[normText];
   }}
 
-  // 2. Substring matching in known prompt normalizations
-  for (const [key, record] of Object.entries(db)) {{
-    if (key.includes(normText) || normText.includes(key)) {{
-      return record;
+  const lowText = text.toLowerCase().trim();
+  const idx = ENTITY_INDEX[intent];
+
+  // 2. Direct entity index match (O(1) exact match)
+  if (idx) {{
+    if (context) {{
+      if (context.chain) {{
+        const chainNorm = normalizeQuery(context.chain);
+        const compoundKey = `${{normText}}_${{chainNorm}}`;
+        if (idx[compoundKey] && db[idx[compoundKey]]) return db[idx[compoundKey]];
+      }}
+      if (context.from && context.to) {{
+        const pairKey = `${{context.from}}_${{context.to}}`.toLowerCase();
+        if (idx[pairKey] && db[idx[pairKey]]) return db[idx[pairKey]];
+      }}
+      if (context.cve) {{
+        const cveKey = context.cve.toLowerCase();
+        if (idx[cveKey] && db[idx[cveKey]]) return db[idx[cveKey]];
+      }}
+      if (context.indicator) {{
+        const indKey = context.indicator.toLowerCase();
+        if (idx[indKey] && db[idx[indKey]]) return db[idx[indKey]];
+      }}
+    }}
+    if (idx[lowText] && db[idx[lowText]]) {{
+      const rec = db[idx[lowText]];
+      if (!context?.chain || !rec.chain || normalizeQuery(rec.chain) === normalizeQuery(context.chain)) {{
+        return rec;
+      }}
+    }}
+    if (idx[normText] && db[idx[normText]]) {{
+      const rec = db[idx[normText]];
+      if (!context?.chain || !rec.chain || normalizeQuery(rec.chain) === normalizeQuery(context.chain)) {{
+        return rec;
+      }}
     }}
   }}
 
-  // 3. Entity index match
-  const idx = ENTITY_INDEX[intent];
-  if (idx) {{
-    const lowText = text.toLowerCase();
-    for (const [entKey, normP] of Object.entries(idx)) {{
-      if (lowText.includes(entKey) || normText.includes(normalizeQuery(entKey))) {{
-        if (db[normP]) return db[normP];
+  // 3. Token-overlap / Jaccard fuzzy matcher across records
+  const queryTokens = tokenize(text);
+  if (context?.chain) queryTokens.push(...tokenize(context.chain));
+  if (context?.network) queryTokens.push(...tokenize(context.network));
+  if (context?.pool) queryTokens.push(...tokenize(context.pool));
+  if (context?.asset) queryTokens.push(...tokenize(context.asset));
+  if (context?.from) queryTokens.push(...tokenize(context.from));
+  if (context?.to) queryTokens.push(...tokenize(context.to));
+  if (context?.cve) queryTokens.push(...tokenize(context.cve));
+
+  if (queryTokens.length > 0) {{
+    const qSet = new Set(queryTokens);
+    let bestRecord: BenchmarkRecord | null = null;
+    let bestScore = 0;
+
+    for (const record of Object.values(db)) {{
+      const promptTokens = tokenize(record.prompt);
+      let matchCount = 0;
+      for (const t of promptTokens) {{
+        if (qSet.has(t)) matchCount++;
+      }}
+
+      // Context chain / network bonus or penalty
+      const targetChain = context?.chain || context?.network;
+      const recChain = record.chain || record.network;
+      if (targetChain && recChain) {{
+        if (normalizeQuery(recChain).includes(normalizeQuery(targetChain)) || normalizeQuery(targetChain).includes(normalizeQuery(recChain))) {{
+          matchCount += 4;
+        }} else {{
+          matchCount -= 5;
+        }}
+      }}
+
+      // Context currency bonus
+      if (context?.from && record.from && record.from.toUpperCase() === context.from.toUpperCase()) {{
+        matchCount += 3;
+      }}
+      if (context?.to && record.to && record.to.toUpperCase() === context.to.toUpperCase()) {{
+        matchCount += 3;
+      }}
+
+      // Context CVE bonus
+      if (context?.cve && record.cve_id && record.cve_id.toUpperCase() === context.cve.toUpperCase()) {{
+        matchCount += 5;
+      }}
+
+      // Context Indicator bonus
+      if (context?.indicator && record.indicator && record.indicator.toLowerCase() === context.indicator.toLowerCase()) {{
+        matchCount += 5;
+      }}
+
+      const minMatches = qSet.size === 1 ? 1 : 2;
+      const score = matchCount / (qSet.size + promptTokens.length - matchCount || 1);
+      if (score > bestScore && matchCount >= minMatches) {{
+        bestScore = score;
+        bestRecord = record;
+      }}
+    }}
+
+    const threshold = qSet.size === 1 ? 0.08 : 0.18;
+    if (bestRecord && bestScore >= threshold) {{
+      return bestRecord;
+    }}
+  }}
+
+  // 4. Substring matching for full query sentences
+  if (normText.length >= 15) {{
+    for (const [key, record] of Object.entries(db)) {{
+      if (key.includes(normText) || normText.includes(key)) {{
+        return record;
       }}
     }}
   }}

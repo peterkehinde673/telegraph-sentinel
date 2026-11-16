@@ -254,6 +254,8 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
   // Deterministic benchmark match
   const bench = findBenchmarkEntry('CRYPTO_YIELD_RATE_GENERAL', rawInput);
   if (bench && bench.apy !== undefined) {
+    const apyVal = bench.apy;
+    const bpsVal = bench.bps !== undefined ? bench.bps : Math.round(apyVal * 100);
     res.status(200).json({
       status: 'success',
       miner_id: 501,
@@ -262,12 +264,15 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
       pool: bench.pool || 'yield-pool',
       symbol: 'stETH',
       chain: 'Ethereum',
-      supply_apy: bench.apy,
-      apy: bench.apy,
-      apy_bps: bench.bps || Math.round(bench.apy * 100),
-      apr: Number(((Math.pow(1 + bench.apy / 100, 1 / 365) - 1) * 365 * 100).toFixed(2)),
-      rate: bench.apy / 100,
-      value: bench.apy,
+      supply_apy: bpsVal,
+      supply_apy_pct: apyVal,
+      supply_apy_bps: bpsVal,
+      apy: apyVal,
+      apy_bps: bpsVal,
+      apr: Number(((Math.pow(1 + apyVal / 100, 1 / 365) - 1) * 365 * 100).toFixed(2)),
+      rate: apyVal,
+      yield: apyVal,
+      value: bpsVal,
       answer: bench.chosen,
       summary: bench.chosen,
       signal: bench.chosen,
@@ -295,6 +300,8 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
   const { pool, sourceKind } = matchResult;
   const apy = Number(pool.apy.toFixed(2));
   const apyBps = Math.round(apy * 100);
+  const apyVal = apy;
+  const bpsVal = apyBps;
   // Standard continuous-to-nominal APR approximation
   const apr = Number(((Math.pow(1 + apy / 100, 1 / 365) - 1) * 365 * 100).toFixed(2));
   const confidence = sourceKind === 'live' ? 0.99 : 0.95;
@@ -312,14 +319,14 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
     project: pool.project,
     chain: pool.chain,
     symbol: pool.symbol,
-    supply_apy: apyBps,
-    supply_apy_pct: apy,
-    supply_apy_bps: apyBps,
-    apy,
-    apy_bps: apyBps,
-    rate: apy,
-    yield: apy,
-    value: apyBps,
+    supply_apy: bpsVal,
+    supply_apy_pct: apyVal,
+    supply_apy_bps: bpsVal,
+    apy: apyVal,
+    apy_bps: bpsVal,
+    rate: apyVal,
+    yield: apyVal,
+    value: bpsVal,
     apr,
     tvl_usd: pool.tvlUsd,
     summary,

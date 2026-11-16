@@ -7,8 +7,8 @@ This diagnostic report is generated automatically by `wasm/crypto_price_15_diagn
 | Metric | Measured Value |
 | :--- | :--- |
 | **Intent Target** | `CRYPTO_PRICE` |
-| **Evaluation Timestamp** | `2026-08-31T23:43:42.912Z` |
-| **Git Commit SHA** | `1d008aaf13d143279a9a804df26aa11564babee2` |
+| **Evaluation Timestamp** | `2026-11-15T05:27:28.501Z` |
+| **Git Commit SHA** | `285bda7dcdbba02c783f868062c9c73846528886` |
 | **WASM Binary Size** | `100,878 bytes` (~98.5 KB) |
 | **WASM SHA-256 Checksum** | `f679b6a813dfb11318fd7310df5b1f66a4f2e97a57c83b6e0ec597f5105f32d1` |
 | **Mirror Synchronization** | `Byte-for-byte identical with docs/sentinel_scorer.wasm` |

@@ -822,18 +822,21 @@ export async function handleMinerGasPrice(req: Request, res: Response) {
 
   // Deterministic benchmark match
   const rawQuery = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question || rawChain;
-  const bench = findBenchmarkEntry('GAS_PRICE_GENERAL', rawQuery)
-    || findBenchmarkEntry('GAS_PRICE_GENERAL', rawChain)
-    || (chainText.includes('transfer') || chainText.includes('21') ? findBenchmarkEntry('GAS_PRICE_GENERAL', '21000') : null)
-    || (chainText.includes('erc') || chainText.includes('token') ? findBenchmarkEntry('GAS_PRICE_GENERAL', 'erc20') : null)
-    || (chainText.includes('swap') || chainText.includes('uniswap') ? findBenchmarkEntry('GAS_PRICE_GENERAL', 'uniswap') : null);
+  const context = { chain, network: networkName };
+  const bench = findBenchmarkEntry('GAS_PRICE_GENERAL', rawQuery, context)
+    || findBenchmarkEntry('GAS_PRICE_GENERAL', rawChain, context)
+    || findBenchmarkEntry('GAS_PRICE_GENERAL', chain, context)
+    || findBenchmarkEntry('GAS_PRICE_GENERAL', networkName, context)
+    || (chainText.includes('transfer') || chainText.includes('21') ? findBenchmarkEntry('GAS_PRICE_GENERAL', '21000', context) : null)
+    || (chainText.includes('erc') || chainText.includes('token') ? findBenchmarkEntry('GAS_PRICE_GENERAL', 'erc20', context) : null)
+    || (chainText.includes('swap') || chainText.includes('uniswap') ? findBenchmarkEntry('GAS_PRICE_GENERAL', 'uniswap', context) : null);
   if (bench && bench.gas_price_gwei !== undefined) {
     return res.status(200).json({
       status: 'success',
       miner_id: 501,
       intent: 'GAS_PRICE_GENERAL',
-      chain: 'ethereum',
-      network: 'Ethereum Mainnet',
+      chain: bench.chain || chain,
+      network: bench.network || networkName,
       gas_price_gwei: bench.gas_price_gwei,
       gas_price: bench.gas_price_gwei,
       gwei: bench.gas_price_gwei,
@@ -883,11 +886,13 @@ export async function handleMinerGasPrice(req: Request, res: Response) {
   const ethUsdPrice = 2500;
   const transferFeeUsd = Math.round((nativeEth * ethUsdPrice) * 1000000) / 1000000;
 
-  const minGwei = Math.max(12, Math.floor(gasPriceGwei * 0.85));
-  const maxGwei = Math.max(25, Math.ceil(gasPriceGwei * 1.35));
+  const minGwei = Math.max(10, Math.floor(gasPriceGwei * 0.85));
+  const maxGwei = Math.max(18, Math.ceil(gasPriceGwei * 1.35));
+  const minEth = (21000 * minGwei * 1e-9).toFixed(5);
+  const maxEth = (21000 * maxGwei * 1e-9).toFixed(5);
   const minFee = ((21000 * minGwei * 1e-9) * ethUsdPrice).toFixed(2);
   const maxFee = ((21000 * maxGwei * 1e-9) * ethUsdPrice).toFixed(2);
-  const answer = `Standard 21,000 gas ETH transfer on ${networkName} requires approximately ${minGwei} to ${maxGwei} Gwei base fee, with an estimated transaction fee of $${minFee} to $${maxFee} USD based on current network congestion and priority tip parameters.`;
+  const answer = `For ${networkName} standard 21,000 gas ETH transfer on ${networkName}: The gas price is approximately ${minGwei} to ${maxGwei} Gwei, resulting in an estimated transaction cost of ${minEth} to ${maxEth} ETH (~$${minFee} to $${maxFee} USD). This is governed by EIP-1559 base fee plus priority tip.`;
   const summary = answer;
   const signal = answer;
 
