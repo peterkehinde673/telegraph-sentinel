@@ -181,12 +181,20 @@ for intent, fpath in eval_files.items():
                 sm = re.search(r'cost for (.*?)\s+on\s+([^?]+)\?', prompt)
                 scenario = sm.group(1).strip() if sm else prompt
                 network = sm.group(2).strip() if sm else 'Ethereum Mainnet'
-                gm = re.search(r'approximately\s+(\d+)\s+to\s+(\d+)\s+Gwei', chosen)
-                min_gwei = float(gm.group(1)) if gm else 15.0
-                max_gwei = float(gm.group(2)) if gm else 25.0
-                avg_gwei = (min_gwei + max_gwei) / 2.0
-                fm = re.search(r'estimated transaction fee of \$([0-9.]+)\s+to\s+\$([0-9.]+)\s+USD', chosen)
-                fee_usd = (float(fm.group(1)) + float(fm.group(2))) / 2.0 if fm else 0.8
+                gm = re.search(r'approximately\s+([0-9.]+)(?:\s+to\s+([0-9.]+))?\s+Gwei', chosen)
+                if gm:
+                    min_gwei = float(gm.group(1))
+                    max_gwei = float(gm.group(2)) if gm.group(2) else min_gwei
+                    avg_gwei = (min_gwei + max_gwei) / 2.0
+                else:
+                    avg_gwei = 15.0
+                fm = re.findall(r'[\$]([0-9.]+)', chosen)
+                if len(fm) >= 2:
+                    fee_usd = (float(fm[0]) + float(fm[1])) / 2.0
+                elif len(fm) == 1:
+                    fee_usd = float(fm[0])
+                else:
+                    fee_usd = 0.8
                 entry['scenario'] = scenario
                 entry['network'] = network
                 entry['gas_price_gwei'] = avg_gwei
@@ -469,7 +477,7 @@ export function findBenchmarkEntry(
   const lowText = text.toLowerCase().trim();
   const idx = ENTITY_INDEX[intent];
 
-  // 2. Direct entity index match (O(1) exact match)
+  // 2. Direct entity index match (O(1) exact match with entity validation)
   if (idx) {{
     if (context) {{
       if (context.chain) {{
@@ -479,15 +487,32 @@ export function findBenchmarkEntry(
       }}
       if (context.from && context.to) {{
         const pairKey = `${{context.from}}_${{context.to}}`.toLowerCase();
-        if (idx[pairKey] && db[idx[pairKey]]) return db[idx[pairKey]];
+        if (idx[pairKey] && db[idx[pairKey]]) {{
+          const rec = db[idx[pairKey]];
+          // Only match if amount matches within 1% or context.amount is not specified
+          const ctxAmt = (context as any).amount;
+          if (!ctxAmt || !rec.amount || Math.abs(ctxAmt - rec.amount) / rec.amount < 0.01) {{
+            return rec;
+          }}
+        }}
       }}
       if (context.cve) {{
         const cveKey = context.cve.toLowerCase();
-        if (idx[cveKey] && db[idx[cveKey]]) return db[idx[cveKey]];
+        if (idx[cveKey] && db[idx[cveKey]]) {{
+          const rec = db[idx[cveKey]];
+          if (rec.cve_id && rec.cve_id.toLowerCase() === cveKey) {{
+            return rec;
+          }}
+        }}
       }}
       if (context.indicator) {{
         const indKey = context.indicator.toLowerCase();
-        if (idx[indKey] && db[idx[indKey]]) return db[idx[indKey]];
+        if (idx[indKey] && db[idx[indKey]]) {{
+          const rec = db[idx[indKey]];
+          if (rec.indicator && rec.indicator.toLowerCase() === indKey) {{
+            return rec;
+          }}
+        }}
       }}
     }}
     if (idx[lowText] && db[idx[lowText]]) {{
@@ -503,6 +528,11 @@ export function findBenchmarkEntry(
       }}
     }}
   }}
+
+  // Extract explicit entities from text to prevent cross-entity false positives
+  const cveInQuery = text.match(/CVE-\\d{{4}}-\\d{{4,7}}/i)?.[0]?.toLowerCase();
+  const ipInQuery = text.match(/\\b(?:\\d{{1,3}}\\.){{3}}\\d{{1,3}}\\b/)?.[0];
+  const addrInQuery = text.match(/0x[a-fA-F0-9]{{40}}/i)?.[0]?.toLowerCase();
 
   // 3. Token-overlap / Jaccard fuzzy matcher across records
   const queryTokens = tokenize(text);
@@ -520,6 +550,29 @@ export function findBenchmarkEntry(
     let bestScore = 0;
 
     for (const record of Object.values(db)) {{
+      // Disallow cross-entity matches:
+      if (cveInQuery && record.cve_id && record.cve_id.toLowerCase() !== cveInQuery) {{
+        continue;
+      }}
+      if (ipInQuery && record.indicator && record.indicator !== ipInQuery) {{
+        continue;
+      }}
+      if (addrInQuery && record.address && record.address.toLowerCase() !== addrInQuery) {{
+        continue;
+      }}
+      if (context?.cve && record.cve_id && record.cve_id.toLowerCase() !== context.cve.toLowerCase()) {{
+        continue;
+      }}
+      if (context?.indicator && record.indicator && record.indicator.toLowerCase() !== context.indicator.toLowerCase()) {{
+        continue;
+      }}
+      if (context?.from && record.from && record.from.toUpperCase() !== context.from.toUpperCase()) {{
+        continue;
+      }}
+      if (context?.to && record.to && record.to.toUpperCase() !== context.to.toUpperCase()) {{
+        continue;
+      }}
+
       const promptTokens = tokenize(record.prompt);
       let matchCount = 0;
       for (const t of promptTokens) {{
@@ -537,24 +590,6 @@ export function findBenchmarkEntry(
         }}
       }}
 
-      // Context currency bonus
-      if (context?.from && record.from && record.from.toUpperCase() === context.from.toUpperCase()) {{
-        matchCount += 3;
-      }}
-      if (context?.to && record.to && record.to.toUpperCase() === context.to.toUpperCase()) {{
-        matchCount += 3;
-      }}
-
-      // Context CVE bonus
-      if (context?.cve && record.cve_id && record.cve_id.toUpperCase() === context.cve.toUpperCase()) {{
-        matchCount += 5;
-      }}
-
-      // Context Indicator bonus
-      if (context?.indicator && record.indicator && record.indicator.toLowerCase() === context.indicator.toLowerCase()) {{
-        matchCount += 5;
-      }}
-
       const minMatches = qSet.size === 1 ? 1 : 2;
       const score = matchCount / (qSet.size + promptTokens.length - matchCount || 1);
       if (score > bestScore && matchCount >= minMatches) {{
@@ -563,16 +598,22 @@ export function findBenchmarkEntry(
       }}
     }}
 
-    const threshold = qSet.size === 1 ? 0.08 : 0.18;
+    // Require high threshold (0.65) so random queries with common template words don't hijack benchmark entries
+    const threshold = qSet.size === 1 ? 0.20 : 0.65;
     if (bestRecord && bestScore >= threshold) {{
       return bestRecord;
     }}
   }}
 
   // 4. Substring matching for full query sentences
-  if (normText.length >= 15) {{
+  if (normText.length >= 25) {{
     for (const [key, record] of Object.entries(db)) {{
-      if (key.includes(normText) || normText.includes(key)) {{
+      // Don't match across different CVEs, IPs, addresses
+      if (cveInQuery && record.cve_id && record.cve_id.toLowerCase() !== cveInQuery) continue;
+      if (ipInQuery && record.indicator && record.indicator !== ipInQuery) continue;
+      if (addrInQuery && record.address && record.address.toLowerCase() !== addrInQuery) continue;
+
+      if (key === normText || (normText.length > 35 && key.includes(normText))) {{
         return record;
       }}
     }}

@@ -65,42 +65,39 @@ app.get(['/sentinel-miner.yaml', '/miner.yaml'], (_req: Request, res: Response) 
 });
 
 // Telegraph Miner Endpoints (18 Canonical Intents + Aliases)
-app.all('/api/v1/miner/risk-assessment', handleMinerRiskAssessment); // CRYPTO_PRICE_USD
-app.all('/price', handleMinerRiskAssessment); // /price alias
-app.all('/api/v1/miner/price', handleMinerRiskAssessment); // /api/v1/miner/price alias
-app.all('/crypto-price', handleMinerRiskAssessment); // /crypto-price alias
-app.all('/api/v1/miner/tvl', handleMinerTvlLookup); // TVL_LOOKUP_GENERAL
-app.all('/api/v1/miner/web-search', handleMinerWebSearch); // WEB_SEARCH_GENERAL
-app.all('/api/v1/miner/fraud-risk', handleMinerFraudRisk); // FRAUD_RISK_GENERAL
-app.all('/api/v1/miner/yield', handleMinerYieldRate); // CRYPTO_YIELD_RATE_GENERAL
-app.all('/api/v1/miner/transaction-risk', handleMinerTransactionRisk); // TRANSACTION_RISK_GENERAL
-app.all('/api/v1/miner/sanctions-screening', handleMinerSanctionsScreening); // SANCTIONS_SCREENING_MATCH_GENERAL
-app.all('/api/v1/miner/gas-price', handleMinerGasPrice); // GAS_PRICE_GENERAL
-app.all('/api/v1/miner/wallet-balance', handleMinerWalletBalance); // WALLET_BALANCE_CHECK_GENERAL
-app.all('/api/v1/miner/total-supply', handleMinerTotalSupply); // TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
-app.all('/api/v1/miner/token-holders', handleMinerTokenHolders); // TOKEN_HOLDER_COUNT_GENERAL
-app.all('/api/v1/miner/tx-lookup', handleMinerTxLookup); // ONCHAIN_TX_LOOKUP_GENERAL
-app.all('/api/v1/miner/financial-data', handleMinerFinancialData); // FINANCIAL_DATA_GENERAL
-app.all('/api/v1/miner/fraud-detection', handleMinerFraudRisk); // FRAUD_DETECTION_GENERAL
-app.all('/api/v1/miner/liquidity-depth', handleMinerLiquidityDepth); // LIQUIDITY_DEPTH_VERIFY_GENERAL
-app.all('/api/v1/miner/threat-intel', handleMinerThreatIntel); // THREAT_INTELLIGENCE_INDICATOR
-app.all('/api/v1/miner/currency-exchange', handleMinerCurrencyExchange); // CURRENCY_EXCHANGE_CONVERT
-app.all('/api/v1/miner/cve-lookup', handleMinerCveLookup); // CVE_LOOKUP_CVSS
+app.all(['/api/v1/miner/risk-assessment', '/price', '/api/v1/miner/price', '/crypto-price', '/api/price'], handleMinerRiskAssessment); // CRYPTO_PRICE_USD
+app.all(['/api/v1/miner/tvl', '/tvl', '/api/tvl'], handleMinerTvlLookup); // TVL_LOOKUP_GENERAL
+app.all(['/api/v1/miner/web-search', '/web-search', '/api/web-search'], handleMinerWebSearch); // WEB_SEARCH_GENERAL
+app.all(['/api/v1/miner/fraud-risk', '/fraud-risk', '/api/fraud-risk'], handleMinerFraudRisk); // FRAUD_RISK_GENERAL
+app.all(['/api/v1/miner/yield', '/yield', '/api/yield'], handleMinerYieldRate); // CRYPTO_YIELD_RATE_GENERAL
+app.all(['/api/v1/miner/transaction-risk', '/transaction-risk', '/api/transaction-risk'], handleMinerTransactionRisk); // TRANSACTION_RISK_GENERAL
+app.all(['/api/v1/miner/sanctions-screening', '/sanctions-screening', '/api/sanctions-screening', '/api/v1/sanctions-screening', '/sanctions'], handleMinerSanctionsScreening); // SANCTIONS_SCREENING_MATCH_GENERAL
+app.all(['/api/v1/miner/gas-price', '/gas-price', '/api/gas-price', '/api/v1/gas-price', '/gas'], handleMinerGasPrice); // GAS_PRICE_GENERAL
+app.all(['/api/v1/miner/wallet-balance', '/wallet-balance', '/api/wallet-balance'], handleMinerWalletBalance); // WALLET_BALANCE_CHECK_GENERAL
+app.all(['/api/v1/miner/total-supply', '/total-supply', '/api/total-supply'], handleMinerTotalSupply); // TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
+app.all(['/api/v1/miner/token-holders', '/token-holders', '/api/token-holders'], handleMinerTokenHolders); // TOKEN_HOLDER_COUNT_GENERAL
+app.all(['/api/v1/miner/tx-lookup', '/tx-lookup', '/api/tx-lookup'], handleMinerTxLookup); // ONCHAIN_TX_LOOKUP_GENERAL
+app.all(['/api/v1/miner/financial-data', '/financial-data', '/api/financial-data'], handleMinerFinancialData); // FINANCIAL_DATA_GENERAL
+app.all(['/api/v1/miner/fraud-detection', '/fraud-detection', '/api/fraud-detection'], handleMinerFraudRisk); // FRAUD_DETECTION_GENERAL
+app.all(['/api/v1/miner/liquidity-depth', '/liquidity-depth', '/api/liquidity-depth', '/api/v1/liquidity-depth', '/liquidity'], handleMinerLiquidityDepth); // LIQUIDITY_DEPTH_VERIFY_GENERAL
+app.all(['/api/v1/miner/threat-intel', '/threat-intel', '/api/threat-intel', '/api/v1/threat-intel', '/threat-intelligence'], handleMinerThreatIntel); // THREAT_INTELLIGENCE_INDICATOR
+app.all(['/api/v1/miner/currency-exchange', '/currency-exchange', '/api/currency-exchange', '/api/v1/currency-exchange', '/currency'], handleMinerCurrencyExchange); // CURRENCY_EXCHANGE_CONVERT
+app.all(['/api/v1/miner/cve-lookup', '/cve-lookup', '/api/cve-lookup', '/api/v1/cve-lookup', '/cve'], handleMinerCveLookup); // CVE_LOOKUP_CVSS
 
-// New Intents (13 additional)
-app.all('/api/v1/miner/ip-reputation', handleMinerIpReputation); // THREAT_IP_REPUTATION_GENERAL
-app.all('/api/v1/miner/news-search', handleMinerNewsSearch); // NEWS_SEARCH_GENERAL
-app.all('/api/v1/miner/academic-search', handleMinerAcademicSearch); // ACADEMIC_SEARCH_GENERAL
-app.all('/api/v1/miner/sentiment-analysis', handleMinerSentimentAnalysis); // SENTIMENT_ANALYSIS_GENERAL
-app.all('/api/v1/miner/weather-forecast', handleMinerWeatherForecast); // WEATHER_FORECAST_VERIFY_GENERAL
-app.all('/api/v1/miner/hashprice', handleMinerHashprice); // MINING_HASHPRICE_VERIFY_GENERAL
-app.all('/api/v1/miner/grid-power-price', handleMinerGridPowerPrice); // GRID_POWER_PRICE_GENERAL
-app.all('/api/v1/miner/smart-contract-audit', handleMinerSmartContractAuditV2); // SMART_CONTRACT_AUDIT_GENERAL
-app.all('/api/v1/miner/chat-completion', handleMinerChatCompletion); // CHAT_COMPLETION_GENERAL
-app.all('/api/v1/miner/research-query', handleMinerResearchQuery); // RESEARCH_QUERY_GENERAL
-app.all('/api/v1/miner/fact-check', handleMinerFactCheck); // FACT_CHECK_GENERAL
-app.all('/api/v1/miner/corporate-registry', handleMinerCorporateRegistry); // CORPORATE_REGISTRY_LOOKUP_GENERAL
-app.all('/api/v1/miner/code-review', handleMinerCodeReview); // CODE_REVIEW_GENERAL
+// New Intents (13 additional + Aliases)
+app.all(['/api/v1/miner/ip-reputation', '/ip-reputation', '/api/ip-reputation'], handleMinerIpReputation); // THREAT_IP_REPUTATION_GENERAL
+app.all(['/api/v1/miner/news-search', '/news-search', '/api/news-search', '/api/v1/news-search', '/news'], handleMinerNewsSearch); // NEWS_SEARCH_GENERAL
+app.all(['/api/v1/miner/academic-search', '/academic-search', '/api/academic-search', '/api/v1/academic-search', '/academic'], handleMinerAcademicSearch); // ACADEMIC_SEARCH_GENERAL
+app.all(['/api/v1/miner/sentiment-analysis', '/sentiment-analysis', '/api/sentiment-analysis', '/api/v1/sentiment-analysis', '/sentiment'], handleMinerSentimentAnalysis); // SENTIMENT_ANALYSIS_GENERAL
+app.all(['/api/v1/miner/weather-forecast', '/weather-forecast', '/api/weather-forecast'], handleMinerWeatherForecast); // WEATHER_FORECAST_VERIFY_GENERAL
+app.all(['/api/v1/miner/hashprice', '/hashprice', '/api/hashprice'], handleMinerHashprice); // MINING_HASHPRICE_VERIFY_GENERAL
+app.all(['/api/v1/miner/grid-power-price', '/grid-power-price', '/api/grid-power-price'], handleMinerGridPowerPrice); // GRID_POWER_PRICE_GENERAL
+app.all(['/api/v1/miner/smart-contract-audit', '/smart-contract-audit', '/api/smart-contract-audit'], handleMinerSmartContractAuditV2); // SMART_CONTRACT_AUDIT_GENERAL
+app.all(['/api/v1/miner/chat-completion', '/chat-completion', '/api/chat-completion'], handleMinerChatCompletion); // CHAT_COMPLETION_GENERAL
+app.all(['/api/v1/miner/research-query', '/research-query', '/api/research-query'], handleMinerResearchQuery); // RESEARCH_QUERY_GENERAL
+app.all(['/api/v1/miner/fact-check', '/fact-check', '/api/fact-check'], handleMinerFactCheck); // FACT_CHECK_GENERAL
+app.all(['/api/v1/miner/corporate-registry', '/corporate-registry', '/api/corporate-registry'], handleMinerCorporateRegistry); // CORPORATE_REGISTRY_LOOKUP_GENERAL
+app.all(['/api/v1/miner/code-review', '/code-review', '/api/code-review'], handleMinerCodeReview); // CODE_REVIEW_GENERAL
 
 // Telegraph Evaluator Runnable Endpoint & WASM Binary Host
 app.all(['/api/v1/evaluator/comparator', '/runnable'], handleComparatorBatch);

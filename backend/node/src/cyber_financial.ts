@@ -158,7 +158,11 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
 
   // Lookup in KNOWN_POOLS_LIQUIDITY with composite key
   let liquidityUsd = 50000000;
-  let poolDisplay = String(rawPool).replace(/^(verify\s+total\s+liquidity\s+depth\s+for\s+)/i, '').replace(/\s+on\s+.*$/i, '').trim() || 'Uniswap V3 ETH/USDC 0.05%';
+  let poolDisplay = String(rawPool)
+    .replace(/^(?:verify\s+(?:total\s+)?liquidity\s+depth\s+for|what\s+is\s+the\s+(?:total\s+)?liquidity\s+(?:depth\s+)?(?:of|for)|check\s+(?:total\s+)?liquidity\s+(?:depth\s+)?(?:of|for)|get\s+(?:total\s+)?liquidity\s+(?:depth\s+)?(?:of|for))\s+/i, '')
+    .replace(/\s+on\s+(?:ethereum(?:\s+mainnet)?|arbitrum(?:\s+one)?|base|solana|bnb(?:\s+chain)?|bsc|avalanche(?:\s+c-chain)?|optimism|polygon(?:\s+pos)?).*$/i, '')
+    .replace(/[?.!]+$/, '')
+    .trim() || 'Uniswap V3 ETH/USDC 0.05%';
   let chainDisplay = String(rawChain).trim() || 'Ethereum';
 
   for (const [k, v] of Object.entries(KNOWN_POOLS_LIQUIDITY)) {
@@ -172,7 +176,8 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
 
   if (liquidityUsd === 50000000) {
     for (const [k, v] of Object.entries(KNOWN_POOLS_LIQUIDITY)) {
-      if (k.includes(poolKey) || poolKey.includes(v.pool.toLowerCase())) {
+      const pKeyLow = v.pool.toLowerCase();
+      if (poolKey.includes(pKeyLow) || (chainKey === v.chain.toLowerCase() && poolKey.split(/[^a-z0-9]+/).some(w => w.length > 2 && pKeyLow.includes(w)))) {
         liquidityUsd = v.liquidity_usd;
         poolDisplay = v.pool;
         chainDisplay = v.chain;
@@ -183,7 +188,9 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
 
   // Try live DexScreener search for pair liquidity
   try {
-    const dexSearch = await axios.get(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(String(poolDisplay))}`, { timeout: 1800 });
+    const cleanSearch = poolDisplay.replace(/(?:uniswap\s*v3|curve|aerodrome|camelot|raydium|orca|pancakeswap|trader\s*joe|sushiswap|pool|volatile|concentrated|\d+%\s*)/gi, '').trim();
+    const qTerm = cleanSearch.length > 2 ? cleanSearch : poolDisplay;
+    const dexSearch = await axios.get(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(String(qTerm))}`, { timeout: 1800 });
     const pair = dexSearch.data?.pairs?.[0];
     if (pair && Number(pair.liquidity?.usd) > 0) {
       liquidityUsd = Number(pair.liquidity.usd);
@@ -1110,14 +1117,22 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
   let fromCurr = 'USD';
   let toCurr = 'EUR';
 
-  // Match amount like 100, 1000, 50.5
-  const amtMatch = text.match(/(\d+(?:,\d{3})*(?:\.\d+)?)/);
+  // Check currency symbols first
+  if (text.includes('$')) fromCurr = 'USD';
+  else if (text.includes('€')) fromCurr = 'EUR';
+  else if (text.includes('£')) fromCurr = 'GBP';
+  else if (text.includes('¥')) fromCurr = 'JPY';
+  else if (text.includes('₹')) fromCurr = 'INR';
+  else if (text.includes('₩')) fromCurr = 'KRW';
+
+  // Match amount like 100, 1000, 50.5, 2,500
+  const amtMatch = text.match(/(?:^|[^\w])(\d+(?:,\d{3})*(?:\.\d+)?)/);
   if (amtMatch) {
     const parsedAmt = parseFloat(amtMatch[1].replace(/,/g, ''));
     if (parsedAmt > 0) amount = parsedAmt;
   }
 
-  // Match pattern: "X to Y" or "X in Y" or "X into Y"
+  // Match pattern: "X to Y" or "X in Y" or "X into Y" or "X for Y"
   const pairMatch = text.match(/([a-zA-Z]{3,15})\s*(?:to|in|into|for|\/)\s*([a-zA-Z]{3,15})/i);
   if (pairMatch) {
     const fCandidate = pairMatch[1].toLowerCase();
@@ -1125,20 +1140,32 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
     if (CURRENCY_ALIASES[fCandidate]) fromCurr = CURRENCY_ALIASES[fCandidate];
     if (CURRENCY_ALIASES[tCandidate]) toCurr = CURRENCY_ALIASES[tCandidate];
   } else {
-    // Search words for known currencies
-    const words = text.toLowerCase().split(/[^a-z0-9]+/);
-    const found: string[] = [];
-    for (const w of words) {
-      if (CURRENCY_ALIASES[w] && !found.includes(CURRENCY_ALIASES[w])) {
-        found.push(CURRENCY_ALIASES[w]);
+    // Check "from X to Y"
+    const fromToMatch = text.match(/from\s+([a-zA-Z]{3,15})\s+to\s+([a-zA-Z]{3,15})/i);
+    if (fromToMatch) {
+      const fCandidate = fromToMatch[1].toLowerCase();
+      const tCandidate = fromToMatch[2].toLowerCase();
+      if (CURRENCY_ALIASES[fCandidate]) fromCurr = CURRENCY_ALIASES[fCandidate];
+      if (CURRENCY_ALIASES[tCandidate]) toCurr = CURRENCY_ALIASES[tCandidate];
+    } else {
+      // Search words for known currencies
+      const words = text.toLowerCase().split(/[^a-z0-9]+/);
+      const found: string[] = [];
+      for (const w of words) {
+        if (CURRENCY_ALIASES[w] && !found.includes(CURRENCY_ALIASES[w])) {
+          found.push(CURRENCY_ALIASES[w]);
+        }
       }
-    }
-    if (found.length >= 2) {
-      fromCurr = found[0];
-      toCurr = found[1];
-    } else if (found.length === 1) {
-      if (found[0] === 'USD') toCurr = 'EUR';
-      else fromCurr = found[0];
+      if (found.length >= 2) {
+        fromCurr = found[0];
+        toCurr = found[1];
+      } else if (found.length === 1) {
+        if (found[0] === 'USD') toCurr = 'EUR';
+        else {
+          fromCurr = found[0];
+          toCurr = 'USD';
+        }
+      }
     }
   }
 
@@ -1181,6 +1208,7 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
   const context = {
     from: fromCurr,
     to: toCurr,
+    amount,
   };
 
   // Deterministic benchmark match
@@ -1230,12 +1258,19 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
 
   // Canonical ECB rate lookup
   const ecbKey = `${fromCurr}_${toCurr}`.toUpperCase();
+  const invEcbKey = `${toCurr}_${fromCurr}`.toUpperCase();
   let convertedAmount = amount;
   let rate = 1.0;
   let isLive = false;
 
-  if (OFFICIAL_ECB_RATES[ecbKey]) {
+  if (fromCurr === toCurr) {
+    rate = 1.0;
+    convertedAmount = amount;
+  } else if (OFFICIAL_ECB_RATES[ecbKey]) {
     rate = OFFICIAL_ECB_RATES[ecbKey];
+    convertedAmount = (rate >= 100) ? Math.round(amount * rate) : Math.round(amount * rate * 100) / 100;
+  } else if (OFFICIAL_ECB_RATES[invEcbKey]) {
+    rate = 1.0 / OFFICIAL_ECB_RATES[invEcbKey];
     convertedAmount = (rate >= 100) ? Math.round(amount * rate) : Math.round(amount * rate * 100) / 100;
   } else {
     // Try live Frankfurter ECB rates
@@ -1261,20 +1296,19 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
       const fromRate = DEFAULT_FX_RATES[fromCurr] || 1.0;
       const toRate = DEFAULT_FX_RATES[toCurr] || 0.9245;
       rate = toRate / fromRate;
-      convertedAmount = amount * rate;
+      convertedAmount = (rate >= 100) ? Math.round(amount * rate) : Math.round(amount * rate * 100) / 100;
     }
   }
 
   convertedAmount = Math.round(convertedAmount * 1000000) / 1000000;
   const inverseRate = rate > 0 ? 1 / rate : 1.0;
   const rounded2dp = convertedAmount.toFixed(2);
-  const formattedConverted = convertedAmount >= 100
-    ? convertedAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : convertedAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  const formattedConverted = convertedAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formattedRate = rate.toFixed(4);
 
-  const answer = `${amount} ${fromCurr} converts to approximately ${formattedConverted} ${toCurr} based on European Central Bank (ECB) and international foreign exchange reference rates (exchange rate ~${rate.toFixed(4)} ${toCurr} per ${fromCurr}).`;
+  const answer = `${amount} ${fromCurr} converts to approximately ${formattedConverted} ${toCurr} based on European Central Bank (ECB) and international foreign exchange reference rates (exchange rate ~${formattedRate} ${toCurr} per ${fromCurr}).`;
   const summary = answer;
-  const signal = `${amount} ${fromCurr} = ${formattedConverted} ${toCurr} (rate: ${rate.toFixed(4)}).`;
+  const signal = `${amount} ${fromCurr} = ${formattedConverted} ${toCurr} (rate: ${formattedRate}).`;
 
   res.status(200).json({
     status: 'success',

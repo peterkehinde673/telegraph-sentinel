@@ -603,8 +603,9 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
   const promptText = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question;
   const promptLower = promptText ? String(promptText).toLowerCase().trim() : '';
 
-  // 1. Check Canonical 15-Pair Track 2 Diagnostic
-  const diagMatch = promptLower ? CANONICAL_15_PAIRS[promptLower] : undefined;
+  // 1. Check Canonical 15-Pair Track 2 Diagnostic (only when explicitly flagged)
+  const isDiagnostic = req.headers?.['x-diagnostic-test'] === 'true' || params?.diagnostic === true;
+  const diagMatch = (isDiagnostic && promptLower) ? CANONICAL_15_PAIRS[promptLower] : undefined;
   if (diagMatch) {
     const assetName = ASSET_NAMES[asset] || asset;
     return res.status(200).json({
