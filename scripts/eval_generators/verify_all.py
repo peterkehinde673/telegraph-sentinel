@@ -67,8 +67,10 @@ for filepath in files:
 
 print("-" * len(header))
 print(f"Total Rows: {total_rows} across {len(files)} files.")
-if all_valid and len(files) == 19 and total_rows == 1235:
-    print("ALL 19 FILES PASSED STRICT EVALUATION DATA VALIDATION!")
+if all_valid and len(files) == 31 and total_rows == 2015:
+    print("ALL 31 FILES PASSED STRICT EVALUATION DATA VALIDATION (65 ROWS EACH, 2015 TOTAL)!")
+elif all_valid and len(files) == 19 and total_rows == 1235:
+    print("ALL 19 INITIAL FILES PASSED STRICT EVALUATION DATA VALIDATION!")
 else:
     print("VALIDATION FAILED - CHECK ERRORS ABOVE.")
     exit(1)

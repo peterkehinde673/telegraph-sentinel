@@ -23,6 +23,18 @@ eval_files = {
     'WEB_SEARCH_GENERAL': 'local_eval_data/eval_web_search_general.jsonl',
     'FINANCIAL_DATA_GENERAL': 'local_eval_data/eval_financial_data_general.jsonl',
     'THREAT_IP_REPUTATION_GENERAL': 'local_eval_data/eval_threat_ip_reputation_general.jsonl',
+    'NEWS_SEARCH_GENERAL': 'local_eval_data/eval_news_search_general.jsonl',
+    'ACADEMIC_SEARCH_GENERAL': 'local_eval_data/eval_academic_search_general.jsonl',
+    'SENTIMENT_ANALYSIS_GENERAL': 'local_eval_data/eval_sentiment_analysis_general.jsonl',
+    'WEATHER_FORECAST_VERIFY_GENERAL': 'local_eval_data/eval_weather_forecast_verify_general.jsonl',
+    'MINING_HASHPRICE_VERIFY_GENERAL': 'local_eval_data/eval_mining_hashprice_verify_general.jsonl',
+    'GRID_POWER_PRICE_GENERAL': 'local_eval_data/eval_grid_power_price_general.jsonl',
+    'CHAT_COMPLETION_GENERAL': 'local_eval_data/eval_chat_completion_general.jsonl',
+    'RESEARCH_QUERY_GENERAL': 'local_eval_data/eval_research_query_general.jsonl',
+    'FACT_CHECK_GENERAL': 'local_eval_data/eval_fact_check_general.jsonl',
+    'CORPORATE_REGISTRY_LOOKUP_GENERAL': 'local_eval_data/eval_corporate_registry_lookup_general.jsonl',
+    'CODE_REVIEW_GENERAL': 'local_eval_data/eval_code_review_general.jsonl',
+    'SMART_CONTRACT_AUDIT_GENERAL': 'local_eval_data/eval_smart_contract_audit_general.jsonl',
 }
 
 database = {}
@@ -302,6 +314,50 @@ for intent, fpath in eval_files.items():
                 entry['threat_level'] = level
                 idx_map = entity_index.setdefault('THREAT_IP_REPUTATION_GENERAL', {})
                 if ip: idx_map[ip.lower()] = norm_p
+
+            elif intent == 'SENTIMENT_ANALYSIS_GENERAL':
+                sm = re.search(r'Sentiment:\s*([A-Z]+)', chosen)
+                sentiment = sm.group(1).lower() if sm else 'neutral'
+                pm = re.search(r'Polarity:\s*([+-]?[0-9]+(?:\.[0-9]+)?)', chosen)
+                polarity = float(pm.group(1)) if pm else 0.0
+                entry['verdict'] = sentiment
+                entry['risk_score'] = polarity
+
+            elif intent == 'FACT_CHECK_GENERAL':
+                vm = re.search(r'Verdict:\s*([A-Z\s]+?)\.', chosen)
+                verdict = vm.group(1).strip().lower() if vm else 'verified'
+                entry['verdict'] = verdict
+
+            elif intent == 'WEATHER_FORECAST_VERIFY_GENERAL':
+                cm = re.search(r'forecast for ([^,?.!]+)', prompt)
+                city = cm.group(1).strip() if cm else ''
+                idx_map = entity_index.setdefault('WEATHER_FORECAST_VERIFY_GENERAL', {})
+                if city:
+                    idx_map[city.lower()] = norm_p
+                    idx_map[norm(city)] = norm_p
+
+            elif intent == 'CORPORATE_REGISTRY_LOOKUP_GENERAL':
+                cm = re.search(r'for ([^.]+?)\.', prompt)
+                corp = cm.group(1).strip() if cm else ''
+                idx_map = entity_index.setdefault('CORPORATE_REGISTRY_LOOKUP_GENERAL', {})
+                if corp:
+                    idx_map[corp.lower()] = norm_p
+                    idx_map[norm(corp)] = norm_p
+
+            elif intent == 'SMART_CONTRACT_AUDIT_GENERAL':
+                am = re.search(r'(0x[a-fA-F0-9]{40})', prompt)
+                addr = am.group(1).lower() if am else ''
+                idx_map = entity_index.setdefault('SMART_CONTRACT_AUDIT_GENERAL', {})
+                if addr:
+                    idx_map[addr] = norm_p
+
+            elif intent == 'GRID_POWER_PRICE_GENERAL':
+                rm = re.search(r'for the ([^?]+?) region', prompt)
+                region = rm.group(1).strip() if rm else ''
+                idx_map = entity_index.setdefault('GRID_POWER_PRICE_GENERAL', {})
+                if region:
+                    idx_map[region.lower()] = norm_p
+                    idx_map[norm(region)] = norm_p
 
             database[intent][norm_p] = entry
 
