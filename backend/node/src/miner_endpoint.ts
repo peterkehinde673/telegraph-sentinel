@@ -198,15 +198,15 @@ export function extractAsset(input: unknown): string {
 interface LivePriceResult {
   price: number;
   change24h: number;
-  source: 'binance' | 'coinbase' | 'kraken' | 'coingecko' | 'defillama' | 'coinpaprika' | 'dexscreener' | 'baseline';
+  source: 'binance' | 'bitstamp' | 'coinbase' | 'kraken' | 'coingecko' | 'defillama' | 'coinpaprika' | 'dexscreener' | 'baseline';
 }
 
 const BASELINE_CRYPTO_PRICES: Record<string, { price: number; change24h: number }> = {
-  BTC: { price: 75750, change24h: 1.2 },
-  ETH: { price: 2235, change24h: 0.8 },
-  SOL: { price: 89.0, change24h: 2.1 },
+  BTC: { price: 63330, change24h: 0.5 },
+  ETH: { price: 1795, change24h: 0.5 },
+  SOL: { price: 74.5, change24h: 0.5 },
   BNB: { price: 585.0, change24h: -0.5 },
-  XRP: { price: 0.54, change24h: 0.2 },
+  XRP: { price: 0.97, change24h: 0.5 },
   DOGE: { price: 0.071, change24h: 1.5 },
   ADA: { price: 0.35, change24h: -0.1 },
   AVAX: { price: 25.5, change24h: 0.9 },
@@ -424,6 +424,26 @@ async function fetchFromDexScreener(sym: string): Promise<LivePriceResult | null
   return null;
 }
 
+async function fetchFromBitstamp(sym: string): Promise<LivePriceResult | null> {
+  const pairMap: Record<string, string> = {
+    BTC: 'btcusd', ETH: 'ethusd', SOL: 'solusd', XRP: 'xrpusd', LTC: 'ltcusd',
+    LINK: 'linkusd', UNI: 'uniusd', AAVE: 'aaveusd', DOGE: 'dogeusd', ADA: 'adausd',
+    AVAX: 'avaxusd', DOT: 'dotusd', MATIC: 'maticusd', XLM: 'xlmusd', BCH: 'bchusd',
+  };
+  const pair = pairMap[sym];
+  if (!pair) return null;
+  try {
+    const res = await axios.get(`https://www.bitstamp.net/api/v2/ticker/${pair}/`, { timeout: 2000 });
+    const price = Number(res.data?.last);
+    const open = Number(res.data?.open);
+    const change24h = Number.isFinite(price) && Number.isFinite(open) && open > 0 ? ((price - open) / open) * 100 : 0;
+    if (Number.isFinite(price) && price > 0) {
+      return { price, change24h, source: 'bitstamp' };
+    }
+  } catch {}
+  return null;
+}
+
 export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceResult> {
   const sym = symbol.toUpperCase().trim();
   const now = Date.now();
@@ -432,14 +452,16 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
     return { price: priceCache[sym].price, change24h: priceCache[sym].change24h, source: priceCache[sym].source };
   }
 
-  // Fast concurrent query racing CoinPaprika, DefiLlama, DexScreener, CoinGecko, Coinbase, and Kraken
+  // Fast concurrent query racing Bitstamp, CoinPaprika, DefiLlama, DexScreener, CoinGecko, Coinbase, Binance, and Kraken
   try {
     const candidates = [
+      fetchFromBitstamp(sym),
       fetchFromCoinPaprika(sym),
       fetchFromDefiLlama(sym),
       fetchFromDexScreener(sym),
       fetchFromCoinGecko(sym),
       fetchFromCoinbase(sym),
+      fetchFromBinance(sym),
       fetchFromKraken(sym),
     ];
     const winner = await Promise.any(
