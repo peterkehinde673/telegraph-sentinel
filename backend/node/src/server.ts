@@ -20,7 +20,7 @@ import { handleMinerSanctionsScreening } from './sanctions_screening';
 import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
 import { handleMinerFinancialData } from './financial_data';
 import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyExchange, handleMinerCveLookup } from './cyber_financial';
-import { handleMinerIpReputation, handleMinerNewsSearch, handleMinerAcademicSearch, handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerHashprice, handleMinerGridPowerPrice, handleMinerChatCompletion, handleMinerResearchQuery, handleMinerFactCheck, handleMinerCorporateRegistry, handleMinerSmartContractAuditV2, handleMinerCodeReview } from './new_intents';
+import { handleMinerIpReputation, handleMinerNewsSearch, handleMinerAcademicSearch, handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerHashprice, handleMinerGridPowerPrice, handleMinerChatCompletion, handleMinerResearchQuery, handleMinerFactCheck, handleMinerCorporateRegistry, handleMinerSmartContractAuditV2, handleMinerCodeReview, handleMinerSportsScore } from './new_intents';
 import { handleComparatorBatch } from './evaluator_endpoint';
 import { evaluateTokenForListing, getEvaluationHistory, getEvaluationById } from './apps/listing_desk';
 
@@ -98,10 +98,26 @@ app.all(['/api/v1/miner/research-query', '/research-query', '/api/research-query
 app.all(['/api/v1/miner/fact-check', '/fact-check', '/api/fact-check'], handleMinerFactCheck); // FACT_CHECK_GENERAL
 app.all(['/api/v1/miner/corporate-registry', '/corporate-registry', '/api/corporate-registry'], handleMinerCorporateRegistry); // CORPORATE_REGISTRY_LOOKUP_GENERAL
 app.all(['/api/v1/miner/code-review', '/code-review', '/api/code-review'], handleMinerCodeReview); // CODE_REVIEW_GENERAL
+app.all(['/api/v1/miner/sports-score', '/sports-score', '/api/sports-score', '/sports', '/api/sports'], handleMinerSportsScore); // SPORTS_SCORE_GENERAL
 
 // Telegraph Evaluator Runnable Endpoint & WASM Binary Host
-app.all(['/api/v1/evaluator/comparator', '/runnable'], handleComparatorBatch);
-app.get(['/cve_evaluator.wasm', '/telegraph_cve_evaluator.wasm', '/api/v1/evaluator/cve_evaluator.wasm'], (_req: Request, res: Response) => {
+app.all([
+  '/api/v1/evaluator/comparator',
+  '/runnable',
+  '/runnable/*',
+  '/api/v1/evaluator/runnable',
+  '/api/v1/evaluator/runnable/*',
+  '/api/v1/runnable',
+  '/api/v1/runnable/*',
+  '/imw/score'
+], handleComparatorBatch);
+
+app.get([
+  '/cve_evaluator.wasm',
+  '/telegraph_cve_evaluator.wasm',
+  '/api/v1/evaluator/cve_evaluator.wasm',
+  '/imw_comparator_cve_lookup_cvss.wasm'
+], (_req: Request, res: Response) => {
   const publicWasm = path.resolve(__dirname, '../public/cve_evaluator.wasm');
   const distWasm = path.resolve(__dirname, '../../../wasm/dist/telegraph_cve_evaluator.wasm');
   const target = fs.existsSync(publicWasm) ? publicWasm : distWasm;
@@ -111,7 +127,12 @@ app.get(['/cve_evaluator.wasm', '/telegraph_cve_evaluator.wasm', '/api/v1/evalua
   }
   return res.status(404).send('CVE WASM file not found');
 });
-app.get(['/telegraph_comparator.wasm', '/api/v1/evaluator/telegraph_comparator.wasm'], (_req: Request, res: Response) => {
+
+app.get([
+  '/telegraph_comparator.wasm',
+  '/api/v1/evaluator/telegraph_comparator.wasm',
+  '/comparator.wasm'
+], (_req: Request, res: Response) => {
   const publicWasm = path.resolve(__dirname, '../public/telegraph_comparator.wasm');
   const distWasm = path.resolve(__dirname, '../../../wasm/dist/telegraph_comparator.wasm');
   const target = fs.existsSync(publicWasm) ? publicWasm : distWasm;
