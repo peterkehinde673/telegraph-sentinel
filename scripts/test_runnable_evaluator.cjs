@@ -56,7 +56,7 @@ async function testRunnableEndpoint() {
       pairs.push({ tokens: [50281, 1000 + i, 9000 + i, 50282] });
     }
 
-    const adapterHash = '0e7a9789925285683e60c44cc2214ce223591a520a2fa314af92d59600b6fe58';
+    const adapterHash = 'f046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0';
     const foundationHash = '0a49b325304bb4cf292e683929689d0457966be264f60bfc94d0072b614bf8e6';
     const tokenizerHash = '67bc76f8b9386efba1a761c1c8e5ad439fd0eaf1c2826e9dd1a205c7af4dc456';
 
@@ -211,8 +211,8 @@ async function testRunnableEndpoint() {
     console.log('  Downloaded /telegraph_comparator.wasm keccak256:', cmpHash);
 
     if (
-      cveHash === '0x0e7a9789925285683e60c44cc2214ce223591a520a2fa314af92d59600b6fe58' &&
-      cmpHash === '0x774a443676cbeef02c4752d7fc4f3563edc43966ae8de11b1a81a2683509fa4b'
+      cveHash === '0xf046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0' &&
+      cmpHash === '0xefcf6417b4b263e74ec1e7beef3384d5ae35dc8e93833db9e4a8a1b8ab8bbd0c'
     ) {
       console.log('✓ PASS: Both WASM files served statically with exact on-chain matching hashes!\n');
     } else {

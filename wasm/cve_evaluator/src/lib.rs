@@ -6,6 +6,11 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
     loop {}
 }
 
+#[no_mangle]
+pub extern "C" fn module_version() -> i32 {
+    2
+}
+
 // 64 KB linear memory arena for zero-dependency allocation
 const ARENA_SIZE: usize = 65536;
 

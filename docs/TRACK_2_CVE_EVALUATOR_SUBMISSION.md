@@ -21,9 +21,9 @@
 | **Local File Path** | `wasm/dist/telegraph_cve_evaluator.wasm` |
 | **Documentation Mirror** | `docs/cve_evaluator.wasm` |
 | **Live Download URL** | `https://telegraph-sentinel-ql8d.onrender.com/cve_evaluator.wasm` |
-| **Binary Size** | `7,762 bytes` (~`7.5 KB`) |
-| **Keccak-256 Hash (`0x...`)** | `0x0e7a9789925285683e60c44cc2214ce223591a520a2fa314af92d59600b6fe58` |
-| **SHA-256 Checksum** | `211b3efa51ab6e09c7e02dffa0bbe9f9820e26ad074bc06505829e566c2f6abb` |
+| **Binary Size** | `7,789 bytes` (~`7.6 KB`) |
+| **Keccak-256 Hash (`0x...`)** | `0xf046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0` |
+| **SHA-256 Checksum** | `d812fc982eee785221a3495a594e6e1d11461dc5e0b1690a0b24afd48a2e6d35` |
 
 ---
 

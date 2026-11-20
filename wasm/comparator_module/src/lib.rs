@@ -6,6 +6,11 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
     loop {}
 }
 
+#[no_mangle]
+pub extern "C" fn module_version() -> i32 {
+    2
+}
+
 // Internal static memory arena for node input buffer allocations (zero OS imports)
 const ARENA_SIZE: usize = 65536; // 64 KB
 

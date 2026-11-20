@@ -199,12 +199,12 @@ export function handleComparatorBatch(req: Request, res: Response): void {
       },
       hashes: {
         cve_evaluator: {
-          sha256: '211b3efa51ab6e09c7e02dffa0bbe9f9820e26ad074bc06505829e566c2f6abb',
-          keccak256: '0x0e7a9789925285683e60c44cc2214ce223591a520a2fa314af92d59600b6fe58'
+          sha256: 'd812fc982eee785221a3495a594e6e1d11461dc5e0b1690a0b24afd48a2e6d35',
+          keccak256: '0xf046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0'
         },
         telegraph_comparator: {
-          sha256: 'ff2c005de538ce9272e229a6841675cdb7923554cfe2b8ffa8b2d4f97c6dfdb3',
-          keccak256: '0x774a443676cbeef02c4752d7fc4f3563edc43966ae8de11b1a81a2683509fa4b'
+          sha256: 'c307c1076f7ef704ff34f1f2db5e7ad442aa3b9ff06ee35f0ea685bfbdce2316',
+          keccak256: '0xefcf6417b4b263e74ec1e7beef3384d5ae35dc8e93833db9e4a8a1b8ab8bbd0c'
         }
       },
       exports: ['rank_answer', 'rank_answer_cached', 'breakdown_answer', 'imw_score_deterministic'],
@@ -269,7 +269,7 @@ export function handleComparatorBatch(req: Request, res: Response): void {
 
     // Score Identity Echo (evaluator adapter verification)
     const foundationHash = String(req.body.foundation_hash || '0a49b325304bb4cf292e683929689d0457966be264f60bfc94d0072b614bf8e6').toLowerCase();
-    const adapterHash = String(req.body.adapter_hash || '0e7a9789925285683e60c44cc2214ce223591a520a2fa314af92d59600b6fe58').toLowerCase().replace(/^0x/, '');
+    const adapterHash = String(req.body.adapter_hash || 'f046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0').toLowerCase().replace(/^0x/, '');
     const tokenizerHash = String(req.body.tokenizer_hash || '67bc76f8b9386efba1a761c1c8e5ad439fd0eaf1c2826e9dd1a205c7af4dc456').toLowerCase();
     const inputRoot = req.body.input_root ? String(req.body.input_root).toLowerCase() : computeBatchInputRoot(allTokens);
 
