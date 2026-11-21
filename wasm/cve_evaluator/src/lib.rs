@@ -1,4 +1,5 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
+#![allow(dead_code)]
 
 #[cfg(target_arch = "wasm32")]
 #[panic_handler]
@@ -11,7 +12,7 @@ pub extern "C" fn module_version() -> i32 {
     2
 }
 
-// 64 KB linear memory arena for zero-dependency allocation
+// Internal static memory arena for node input buffer allocations (zero OS imports)
 const ARENA_SIZE: usize = 65536;
 
 #[repr(align(8))]
@@ -19,11 +20,8 @@ struct AlignedArena([u8; ARENA_SIZE]);
 static mut ARENA: AlignedArena = AlignedArena([0; ARENA_SIZE]);
 static mut ARENA_OFFSET: usize = 0;
 
-static mut BREAKDOWN_BUF: [f32; 5] = [0.0; 5];
-
-/// Allocates `size` bytes in linear memory.
 #[no_mangle]
-pub extern "C" fn alloc(size: i32) -> i32 {
+pub extern "C" fn imw_alloc(size: i32) -> i32 {
     if size <= 0 {
         return 0;
     }
@@ -39,15 +37,6 @@ pub extern "C" fn alloc(size: i32) -> i32 {
         ARENA_OFFSET = aligned_offset + s;
         ptr as i32
     }
-}
-
-/// Frees memory (no-op in arena bump allocator).
-#[no_mangle]
-pub extern "C" fn dealloc(_ptr: i32, _size: i32) {}
-
-#[no_mangle]
-pub extern "C" fn imw_alloc(size: i32) -> i32 {
-    alloc(size)
 }
 
 #[no_mangle]
@@ -366,60 +355,6 @@ pub fn evaluate_cve_response(query: &str, ground_truth: &str, candidate: &str) -
     ];
 
     (clamped_score, breakdown)
-}
-
-/// Primary Telegraph Semantic Scoring Export.
-#[no_mangle]
-pub extern "C" fn rank_answer(
-    q_ptr: i32,
-    q_len: i32,
-    gt_ptr: i32,
-    gt_len: i32,
-    ma_ptr: i32,
-    ma_len: i32,
-) -> f32 {
-    unsafe {
-        let q = read_str(q_ptr, q_len);
-        let gt = read_str(gt_ptr, gt_len);
-        let ma = read_str(ma_ptr, ma_len);
-
-        let (score, _) = evaluate_cve_response(q, gt, ma);
-        score
-    }
-}
-
-/// Cached vector evaluation fast-path.
-#[no_mangle]
-pub extern "C" fn rank_answer_cached(
-    _q_vec_ptr: i32,
-    _gt_vec_ptr: i32,
-    gt_ptr: i32,
-    gt_len: i32,
-    ma_ptr: i32,
-    ma_len: i32,
-) -> f32 {
-    rank_answer(0, 0, gt_ptr, gt_len, ma_ptr, ma_len)
-}
-
-/// Returns pointer to 5-element float breakdown array: [overlap, cvss, severity, length, composite].
-#[no_mangle]
-pub extern "C" fn breakdown_answer(
-    q_ptr: i32,
-    q_len: i32,
-    gt_ptr: i32,
-    gt_len: i32,
-    ma_ptr: i32,
-    ma_len: i32,
-) -> i32 {
-    unsafe {
-        let q = read_str(q_ptr, q_len);
-        let gt = read_str(gt_ptr, gt_len);
-        let ma = read_str(ma_ptr, ma_len);
-
-        let (_, breakdown) = evaluate_cve_response(q, gt, ma);
-        BREAKDOWN_BUF = breakdown;
-        (&raw const BREAKDOWN_BUF) as i32
-    }
 }
 
 /// Deterministic comparator scoring function (CVSS scaled by 10, e.g. 10.0 -> 100, 7.8 -> 78).

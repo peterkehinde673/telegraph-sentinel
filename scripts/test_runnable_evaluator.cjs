@@ -211,7 +211,7 @@ async function testRunnableEndpoint() {
     console.log('  Downloaded /telegraph_comparator.wasm keccak256:', cmpHash);
 
     if (
-      cveHash === '0xf046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0' &&
+      cveHash === '0xd9de35ebcede390c42f51e8f7b6f896487825066c757cdea3b176ebc6e5bf3a5' &&
       cmpHash === '0xefcf6417b4b263e74ec1e7beef3384d5ae35dc8e93833db9e4a8a1b8ab8bbd0c'
     ) {
       console.log('✓ PASS: Both WASM files served statically with exact on-chain matching hashes!\n');

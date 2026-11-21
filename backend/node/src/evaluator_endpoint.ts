@@ -199,15 +199,15 @@ export function handleComparatorBatch(req: Request, res: Response): void {
       },
       hashes: {
         cve_evaluator: {
-          sha256: 'd812fc982eee785221a3495a594e6e1d11461dc5e0b1690a0b24afd48a2e6d35',
-          keccak256: '0xf046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0'
+          sha256: 'cf63474ad7b572a7123f4ad6ed6efd7c8763fde8500d8d58772f8be7b0b49304',
+          keccak256: '0xd9de35ebcede390c42f51e8f7b6f896487825066c757cdea3b176ebc6e5bf3a5'
         },
         telegraph_comparator: {
           sha256: 'c307c1076f7ef704ff34f1f2db5e7ad442aa3b9ff06ee35f0ea685bfbdce2316',
           keccak256: '0xefcf6417b4b263e74ec1e7beef3384d5ae35dc8e93833db9e4a8a1b8ab8bbd0c'
         }
       },
-      exports: ['rank_answer', 'rank_answer_cached', 'breakdown_answer', 'imw_score_deterministic'],
+      exports: ['imw_score_deterministic', 'imw_alloc', 'imw_free', 'module_version'],
       endpoints: {
         runnable: '/runnable',
         cve_wasm: '/cve_evaluator.wasm',
