@@ -1,0 +1,23 @@
+[package]
+name = "telegraph_liquidity_evaluator"
+version = "0.2.0"
+edition = "2021"
+authors = ["peterkehinde673"]
+description = "Deterministic DEX Liquidity Depth Evaluator Float Adapter for Telegraph Protocol / Anjoman"
+
+[[bin]]
+name = "telegraph_liquidity_evaluator"
+path = "src/main.rs"
+
+[lib]
+name = "liquidity_evaluator_lib"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+overflow-checks = false

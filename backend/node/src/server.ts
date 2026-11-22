@@ -129,18 +129,23 @@ app.get([
 });
 
 app.get([
+  '/liquidity_evaluator.wasm',
+  '/telegraph_liquidity_evaluator.wasm',
+  '/api/v1/evaluator/liquidity_evaluator.wasm',
   '/telegraph_comparator.wasm',
   '/api/v1/evaluator/telegraph_comparator.wasm',
   '/comparator.wasm'
 ], (_req: Request, res: Response) => {
-  const publicWasm = path.resolve(__dirname, '../public/telegraph_comparator.wasm');
-  const distWasm = path.resolve(__dirname, '../../../wasm/dist/telegraph_comparator.wasm');
-  const target = fs.existsSync(publicWasm) ? publicWasm : distWasm;
+  const publicLiq = path.resolve(__dirname, '../public/liquidity_evaluator.wasm');
+  const distLiq = path.resolve(__dirname, '../../../wasm/dist/telegraph_liquidity_evaluator.wasm');
+  const publicCmp = path.resolve(__dirname, '../public/telegraph_comparator.wasm');
+  const distCmp = path.resolve(__dirname, '../../../wasm/dist/telegraph_comparator.wasm');
+  const target = fs.existsSync(publicLiq) ? publicLiq : (fs.existsSync(distLiq) ? distLiq : (fs.existsSync(publicCmp) ? publicCmp : distCmp));
   if (fs.existsSync(target)) {
     res.setHeader('Content-Type', 'application/wasm');
     return res.sendFile(target);
   }
-  return res.status(404).send('WASM file not found');
+  return res.status(404).send('Liquidity WASM file not found');
 });
 
 app.get('/api/v1/miner/spec.yaml', (req: Request, res: Response) => {

@@ -1,15 +1,19 @@
-# Telegraph Sentinel: Deterministic CVE & CVSS Security WASM Evaluator
+# Telegraph Sentinel: ABI v2 Float Adapter CVE & CVSS Security Evaluator
 **Track 2 Submission: Evaluator / WASM Scoring Module**
-**Anjoman Hackathon • Subnet Miner Node #501**
+**Anjoman Hackathon • Subnet Miner Node #501 • Registration #178**
 
 ---
 
 ## 1. Executive Summary & Intent Selection
 
-- **Target Intent**: **`CVE_LOOKUP_CVSS`** (or `CVE_LOOKUP`)
-- **Category**: Security & Vulnerability Intelligence (National Vulnerability Database / NIST CVSS v3.1)
-- **Competitive Advantage**: Unlike saturated intents (e.g. `CRYPTO_PRICE`), **`CVE_LOOKUP_CVSS` has NO established champion holding a permanent 1/1 score**. It evaluates real-world cyber-security vulnerability triage with objective, mathematically rigorous NIST ground truth.
-- **Evaluation Status**: Immediate, active evaluation across security subnet validators (does not hang on "checking").
+- **Target Registration**: **`#178`**
+- **Target Intent**: **`CVE_LOOKUP_CVSS`** / **`CVE_LOOKUP`**
+- **Classification**: **`hybrid`**
+- **Module Architecture**: **Float Adapter (ABI version 2, WASI Command `wasm32-wasip1`)**
+- **Entry Point**: `_start` (WASI CLI command reading `stdin`, outputting float score to `stdout`)
+- **Host Exports**: `score(q_ptr, q_len, gt_ptr, gt_len, ma_ptr, ma_len) -> f32`, `alloc`, `dealloc`, `module_version() -> i32 { 2 }`
+- **Custom Section**: `telegraph.adapter` containing `{"abi_version":2,"class":"float_adapter"}`
+- **Retired Exports**: Zero `rank_answer` exports (100% compliant with Telegraph protocol retirement of legacy MiniLM scoring).
 
 ---
 
@@ -17,13 +21,15 @@
 
 | Property | Value |
 | :--- | :--- |
-| **Artifact File** | `telegraph_cve_evaluator.wasm` |
+| **Artifact File** | `cve_evaluator.wasm` / `telegraph_cve_evaluator.wasm` |
 | **Local File Path** | `wasm/dist/telegraph_cve_evaluator.wasm` |
 | **Documentation Mirror** | `docs/cve_evaluator.wasm` |
+| **Public Gateway Path** | `backend/node/public/cve_evaluator.wasm` |
 | **Live Download URL** | `https://telegraph-sentinel-ql8d.onrender.com/cve_evaluator.wasm` |
-| **Binary Size** | `7,789 bytes` (~`7.6 KB`) |
-| **Keccak-256 Hash (`0x...`)** | `0x13645aac7769b3b7a1b8dbaa93f6c27115551bb5038c632527f4fe8b85c2f856` |
-| **SHA-256 Checksum** | `57f15f3106d9361f4b2fe247e2366f38b1b0eb882f2f5045c5b647992e8576b2` |
+| **Binary Size** | `83,627 bytes` (~`81.7 KB`) |
+| **Keccak-256 Hash (`0x...`)** | `0x68d3bebc1abab16927be2f793feb899980776d34871829b9646b410be5528893` |
+| **Raw Keccak-256 (32-byte hex)** | `68d3bebc1abab16927be2f793feb899980776d34871829b9646b410be5528893` |
+| **SHA-256 Checksum** | `f73ec63c085783e0711af3e50405a9807fb62973b98a4cc2fdafb57c086b0d7b` |
 
 ---
 
@@ -35,29 +41,23 @@ Evaluated across the complete holdout test suite (`local_eval_data/eval_cve_look
 ================================================================
 TOTAL TEST CASES:        65
 ORDERING ACCURACY:       65 / 65 (100.0%)
-AVERAGE GOOD SCORE:      0.9997
-AVERAGE BAD SCORE:       0.0000
-AVERAGE SEPARATION MARGIN: +0.9997
+AVERAGE CHOSEN SCORE:    0.9997
+AVERAGE REJECTED SCORE:  0.0000
+AVERAGE SEPARATION:      +0.9997
 ================================================================
 ```
 
 - **Separation Margin**: **`+0.9997`** (near theoretical maximum of `1.0000`). Good responses score `0.9997`, while hallucinated or wrong responses score `0.0000`.
-- **Zero Hallucination Tolerance**: If a miner returns a hallucinated CVE, wrong severity, or divergent CVSS score ($> 1.5$ points off), the score drops immediately to `0.0000`.
+- **Zero Hallucination Tolerance**: If a miner returns a hallucinated CVE ID, wrong severity tier, or divergent CVSS score ($> 1.5$ points off), the score drops immediately to `0.0000`.
 
 ---
 
-## 4. Architecture & Dual-ABI Compatibility
+## 4. Architecture & Protocol Compliance
 
-The WASM binary is compiled from `#![no_std]` Rust with zero external runtime dependencies, ensuring deterministic execution inside any WebAssembly sandbox:
-
-1. **CVE Identification Gate**: Validates the CVE identifier (e.g. `CVE-2024-3094`, `CVE-2021-44228`).
+1. **CVE Identification Gate**: Validates the CVE identifier (e.g. `CVE-2024-3094`, `CVE-2021-44228`). Mismatched CVE ID immediately produces 0.0000.
 2. **Numeric CVSS v3.1 Extraction**: Parses base score in tenths (e.g., `10.0` -> `100`, `7.8` -> `78`). Proximity within $\pm 0.1$ receives $1.0000$.
 3. **Severity Tier Verification**: Validates CVSS severity classification (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`).
 4. **Technical Keyword Overlap**: Measures key vulnerability terminology (`remote code execution`, `buffer overflow`, `privilege escalation`, `backdoor`, affected library).
-5. **Dual-ABI Exports**:
-   - `rank_answer(q_ptr, q_len, gt_ptr, gt_len, ma_ptr, ma_len) -> f32`
-   - `rank_answer_cached(q_vec, gt_vec, gt_ptr, gt_len, ma_ptr, ma_len) -> f32`
-   - `breakdown_answer(...) -> i32`
-   - `alloc(size) -> i32`, `dealloc(ptr, size)`
-   - `imw_score_deterministic(truth, miner, spec_ptr) -> i64`
-   - `imw_alloc(size) -> i32`, `imw_free(ptr, size)`
+5. **WASI Preview 1 Command (`_start`)**:
+   - Accepts JSON payload on `stdin` (`{"prompt": "...", "chosen": "...", "rejected": "..."}` or `{"ground_truth": "...", "miner_answer": "..."}`).
+   - Emits float score to `stdout` (`1.000000`).

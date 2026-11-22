@@ -76,6 +76,25 @@ export function computeBatchInputRoot(batch: number[][]): string {
   return crypto.createHash("sha256").update(leaves.join("\n")).digest("hex");
 }
 
+// Standard WASI preview 1 import stubs for in-memory WASM execution
+const wasiImportObject = {
+  wasi_snapshot_preview1: {
+    fd_write: () => 0,
+    fd_read: () => 0,
+    fd_close: () => 0,
+    fd_seek: () => 0,
+    proc_exit: () => 0,
+    environ_sizes_get: () => 0,
+    environ_get: () => 0,
+    args_sizes_get: () => 0,
+    args_get: () => 0,
+    clock_time_get: () => 0,
+    sched_yield: () => 0,
+    poll_oneoff: () => 0,
+    fd_fdstat_get: () => 0,
+  }
+};
+
 // Load WebAssembly comparator module for native execution if available
 let wasmExports: any = null;
 try {
@@ -90,7 +109,7 @@ try {
       if (fs.existsSync(p)) {
         const wasmBuffer = fs.readFileSync(p);
         const wasmModule = new WebAssemblyGlobal.Module(wasmBuffer);
-        const instance = new WebAssemblyGlobal.Instance(wasmModule);
+        const instance = new WebAssemblyGlobal.Instance(wasmModule, wasiImportObject);
         wasmExports = instance.exports;
         console.log(`[EVALUATOR_WASM] Successfully loaded native WebAssembly comparator from ${p}`);
         break;
@@ -115,7 +134,7 @@ try {
       if (fs.existsSync(p)) {
         const wasmBuffer = fs.readFileSync(p);
         const wasmModule = new WebAssemblyGlobal.Module(wasmBuffer);
-        const instance = new WebAssemblyGlobal.Instance(wasmModule);
+        const instance = new WebAssemblyGlobal.Instance(wasmModule, wasiImportObject);
         cveWasmExports = instance.exports;
         console.log(`[CVE_WASM] Successfully loaded native WebAssembly CVE evaluator from ${p}`);
         break;
@@ -126,8 +145,34 @@ try {
   console.warn('[CVE_WASM] Notice:', e.message);
 }
 
+// Load WebAssembly Liquidity evaluator module
+let liquidityWasmExports: any = null;
+try {
+  const liqCandidatePaths = [
+    path.resolve(__dirname, '../public/liquidity_evaluator.wasm'),
+    path.resolve(__dirname, '../../../wasm/dist/telegraph_liquidity_evaluator.wasm'),
+    path.resolve(__dirname, '../../wasm/dist/telegraph_liquidity_evaluator.wasm'),
+    path.resolve(__dirname, '../public/telegraph_comparator.wasm'),
+  ];
+  const WebAssemblyGlobal = (globalThis as any).WebAssembly;
+  if (WebAssemblyGlobal) {
+    for (const p of liqCandidatePaths) {
+      if (fs.existsSync(p)) {
+        const wasmBuffer = fs.readFileSync(p);
+        const wasmModule = new WebAssemblyGlobal.Module(wasmBuffer);
+        const instance = new WebAssemblyGlobal.Instance(wasmModule, wasiImportObject);
+        liquidityWasmExports = instance.exports;
+        console.log(`[LIQ_WASM] Successfully loaded native WebAssembly liquidity evaluator from ${p}`);
+        break;
+      }
+    }
+  }
+} catch (e: any) {
+  console.warn('[LIQ_WASM] Notice:', e.message);
+}
+
 export function scoreCveWithWasm(query: string, groundTruth: string, minerAnswer: string): number {
-  if (cveWasmExports && cveWasmExports.alloc && cveWasmExports.rank_answer && cveWasmExports.memory) {
+  if (cveWasmExports && cveWasmExports.alloc && cveWasmExports.memory) {
     try {
       const qBuf = Buffer.from(query || '', 'utf8');
       const gtBuf = Buffer.from(groundTruth || '', 'utf8');
@@ -142,7 +187,36 @@ export function scoreCveWithWasm(query: string, groundTruth: string, minerAnswer
       const maPtr = cveWasmExports.alloc(maBuf.length);
       new Uint8Array(cveWasmExports.memory.buffer).set(maBuf, maPtr);
 
-      return Number(cveWasmExports.rank_answer(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
+      if (cveWasmExports.score) {
+        return Number(cveWasmExports.score(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
+      }
+      if (cveWasmExports.rank_answer) {
+        return Number(cveWasmExports.rank_answer(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return 1.0;
+}
+
+export function scoreLiquidityWithWasm(query: string, groundTruth: string, minerAnswer: string): number {
+  if (liquidityWasmExports && liquidityWasmExports.alloc && liquidityWasmExports.score && liquidityWasmExports.memory) {
+    try {
+      const qBuf = Buffer.from(query || '', 'utf8');
+      const gtBuf = Buffer.from(groundTruth || '', 'utf8');
+      const maBuf = Buffer.from(minerAnswer || '', 'utf8');
+
+      const qPtr = liquidityWasmExports.alloc(qBuf.length);
+      new Uint8Array(liquidityWasmExports.memory.buffer).set(qBuf, qPtr);
+
+      const gtPtr = liquidityWasmExports.alloc(gtBuf.length);
+      new Uint8Array(liquidityWasmExports.memory.buffer).set(gtBuf, gtPtr);
+
+      const maPtr = liquidityWasmExports.alloc(maBuf.length);
+      new Uint8Array(liquidityWasmExports.memory.buffer).set(maBuf, maPtr);
+
+      return Number(liquidityWasmExports.score(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
     } catch {
       // Fallback
     }
@@ -192,25 +266,31 @@ export function handleComparatorBatch(req: Request, res: Response): void {
         'GAS_PRICE_GENERAL',
         'LIQUIDITY_DEPTH_VERIFY_GENERAL'
       ],
-      service: 'Telegraph Sentinel Autonomous Evaluator & Deterministic Comparator',
+      service: 'Telegraph Sentinel Autonomous Float Adapter Evaluator & Scoring Engine',
       wasm_modules: {
         cve_evaluator: '/cve_evaluator.wasm',
+        liquidity_evaluator: '/liquidity_evaluator.wasm',
         telegraph_comparator: '/telegraph_comparator.wasm'
       },
       hashes: {
         cve_evaluator: {
-          sha256: '57f15f3106d9361f4b2fe247e2366f38b1b0eb882f2f5045c5b647992e8576b2',
-          keccak256: '0x13645aac7769b3b7a1b8dbaa93f6c27115551bb5038c632527f4fe8b85c2f856'
+          sha256: 'f73ec63c085783e0711af3e50405a9807fb62973b98a4cc2fdafb57c086b0d7b',
+          keccak256: '0x68d3bebc1abab16927be2f793feb899980776d34871829b9646b410be5528893'
+        },
+        liquidity_evaluator: {
+          sha256: '96b061d7be41e6256074321925ec86f41805164b8c3c6fccb2365d358f6c0ae7',
+          keccak256: '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63'
         },
         telegraph_comparator: {
-          sha256: '1188bfbe05225eb97c6d36715cab4588e7b55920625d1c8d5c0c802c30f0b36a',
-          keccak256: '0x90a6aaa37782edaeda63fbc835602463e1672fbfa024e49ee509ebb064b51e25'
+          sha256: '96b061d7be41e6256074321925ec86f41805164b8c3c6fccb2365d358f6c0ae7',
+          keccak256: '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63'
         }
       },
-      exports: ['imw_score_deterministic', 'imw_alloc', 'imw_free', 'module_version'],
+      exports: ['score', 'alloc', 'dealloc', 'module_version', '_start'],
       endpoints: {
         runnable: '/runnable',
         cve_wasm: '/cve_evaluator.wasm',
+        liquidity_wasm: '/liquidity_evaluator.wasm',
         comparator_wasm: '/telegraph_comparator.wasm'
       }
     });

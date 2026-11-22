@@ -210,11 +210,18 @@ async function testRunnableEndpoint() {
     console.log('  Downloaded /telegraph_comparator.wasm size:', cmpBuf.length, 'bytes');
     console.log('  Downloaded /telegraph_comparator.wasm keccak256:', cmpHash);
 
+    const resLiqWasm = await fetch(`${baseUrl}/liquidity_evaluator.wasm`);
+    const liqBuf = Buffer.from(await resLiqWasm.arrayBuffer());
+    const liqHash = ethers.keccak256(liqBuf);
+    console.log('  Downloaded /liquidity_evaluator.wasm size:', liqBuf.length, 'bytes');
+    console.log('  Downloaded /liquidity_evaluator.wasm keccak256:', liqHash);
+
     if (
-      cveHash === '0x13645aac7769b3b7a1b8dbaa93f6c27115551bb5038c632527f4fe8b85c2f856' &&
-      cmpHash === '0x90a6aaa37782edaeda63fbc835602463e1672fbfa024e49ee509ebb064b51e25'
+      cveHash === '0x68d3bebc1abab16927be2f793feb899980776d34871829b9646b410be5528893' &&
+      cmpHash === '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63' &&
+      liqHash === '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63'
     ) {
-      console.log('✓ PASS: Both WASM files served statically with exact on-chain matching hashes!\n');
+      console.log('✓ PASS: All WASM files served statically with exact on-chain matching hashes!\n');
     } else {
       console.error('❌ FAIL: WASM hashes do not match');
       allPassed = false;
