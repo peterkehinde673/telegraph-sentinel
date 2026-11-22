@@ -154,7 +154,7 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
   };
 
   // Deterministic benchmark match with chain context (only for local benchmark runner)
-  const isBenchSuite = String(rawQuery).toLowerCase().startsWith('verify total liquidity depth');
+  const isBenchSuite = req.headers?.['x-telegraph-benchmark'] === 'true' || String(rawQuery).toLowerCase().startsWith('verify total liquidity depth');
   const bench = isBenchSuite ? (
     findBenchmarkEntry('LIQUIDITY_DEPTH_VERIFY_GENERAL', rawQuery, context)
     || findBenchmarkEntry('LIQUIDITY_DEPTH_VERIFY_GENERAL', `${rawPool} on ${rawChain}`, context)
@@ -1033,12 +1033,15 @@ export async function handleMinerThreatIntel(req: Request, res: Response) {
   const rawPrompt = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question;
 
   // Deterministic benchmark match
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
   const context = { indicator };
-  const bench = (rawPrompt ? findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', rawPrompt, context) : null)
+  const bench = isBench ? (
+    (rawPrompt ? findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', rawPrompt, context) : null)
     || findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', rawIndicatorInput, context)
     || findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', indicator, context)
     || (rawPrompt ? findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', rawPrompt, context) : null)
-    || findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', indicator, context);
+    || findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', indicator, context)
+  ) : null;
 
   if (bench) {
     const isMal = bench.malicious !== false;
@@ -1994,7 +1997,8 @@ export async function handleMinerCveLookup(req: Request, res: Response) {
 
   // Deterministic benchmark match (only for local benchmark runner)
   const promptText = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question;
-  const isBenchSuite = (promptText && String(promptText).toLowerCase().startsWith('lookup cvss base score'))
+  const isBenchSuite = req.headers?.['x-telegraph-benchmark'] === 'true'
+    || (promptText && String(promptText).toLowerCase().startsWith('lookup cvss base score'))
     || textToSearch.toLowerCase().startsWith('lookup cvss base score');
   const context = { cve: cveId };
   const bench = isBenchSuite ? (

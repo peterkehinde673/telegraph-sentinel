@@ -454,6 +454,9 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
     || params?.chain
     || req.query?.chain
     || req.body?.chain
+    || params?.tvl_chain
+    || req.query?.tvl_chain
+    || req.body?.tvl_chain
     || params?.query
     || req.query?.query
     || req.body?.query
@@ -511,11 +514,14 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
 
   // If explicit chain query without any recognized protocol, or asking specifically for chain TVL
   const isExplicitChainQuery = (params?.chain && !params?.protocol)
+    || (params?.tvl_chain && !params?.protocol)
+    || (req.query?.tvl_chain && !req.query?.protocol)
+    || (req.body?.tvl_chain && !req.body?.protocol)
     || normalizedRaw.startsWith('chain ')
     || (normalizedRaw.includes('tvl of ') && Object.keys(CHAIN_ALIASES).some(c => normalizedRaw === `tvl of ${c}` || normalizedRaw === `what is the tvl of ${c}`));
 
   if (isExplicitChainQuery) {
-    const chainInput = params?.chain || req.query?.chain || req.body?.chain;
+    const chainInput = params?.chain || req.query?.chain || req.body?.chain || params?.tvl_chain || req.query?.tvl_chain || req.body?.tvl_chain;
     const matchedChain = chainInput
       ? String(chainInput).toLowerCase().trim()
       : Object.keys(CHAIN_ALIASES).find((alias) => normalizedRaw.includes(alias));

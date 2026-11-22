@@ -591,10 +591,11 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
   const inputAsset = typeof input === 'string'
     ? input
     : input && typeof input === 'object'
-      ? (input.symbol || input.asset || input.pair || input.ticker || input.token || input.coin || input.id || input.target || input.base || input.currency || input.slug || input.crypto || input.query || input.question || input.prompt || input.q)
+      ? (input.coin_id || input.symbol || input.asset || input.pair || input.ticker || input.token || input.coin || input.id || input.target || input.base || input.currency || input.slug || input.crypto || input.query || input.question || input.prompt || input.q)
       : undefined;
 
-  const rawInput = params?.symbol || params?.asset || params?.pair || params?.ticker || params?.token || params?.coin || params?.id || params?.target || params?.base || params?.currency || params?.slug || params?.query || params?.question || params?.prompt || params?.q
+  const rawInput = params?.coin_id || params?.symbol || params?.asset || params?.pair || params?.ticker || params?.token || params?.coin || params?.id || params?.target || params?.base || params?.currency || params?.slug || params?.query || params?.question || params?.prompt || params?.q
+    || req.query?.coin_id || req.body?.coin_id
     || req.query?.symbol || req.body?.symbol
     || req.query?.asset || req.body?.asset
     || req.query?.pair || req.body?.pair

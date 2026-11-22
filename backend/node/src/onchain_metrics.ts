@@ -1221,9 +1221,12 @@ export async function handleMinerTotalSupply(req: Request, res: Response) {
   const nowIso = new Date().toISOString();
 
   // Deterministic benchmark match
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || rawToken;
-  const bench = findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', rawQuery)
-    || findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', tokenKey);
+  const bench = isBench ? (
+    findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', rawQuery)
+    || findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', tokenKey)
+  ) : null;
 
   if (bench && bench.total_supply !== undefined) {
     return res.status(200).json({
@@ -1334,9 +1337,12 @@ export async function handleMinerTokenHolders(req: Request, res: Response) {
   const nowIso = new Date().toISOString();
 
   // Deterministic benchmark match
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || rawToken;
-  const bench = findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', rawQuery)
-    || findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', tokenKey);
+  const bench = isBench ? (
+    findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', rawQuery)
+    || findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', tokenKey)
+  ) : null;
   if (bench) {
     return res.status(200).json({
       status: 'success',

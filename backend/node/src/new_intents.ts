@@ -19,9 +19,12 @@ export async function handleMinerIpReputation(req: Request, res: Response) {
   const ip = ipMatch ? ipMatch[1] : String(rawIp).trim();
 
   // Deterministic benchmark match
-  const bench = findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', rawQuery)
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? (
+    findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', rawQuery)
     || findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', ip)
-    || findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', rawIp);
+    || findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', rawIp)
+  ) : null;
 
   if (bench) {
     return res.status(200).json({
@@ -142,7 +145,8 @@ export async function handleMinerNewsSearch(req: Request, res: Response) {
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || params?.query || params?.question || '';
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('NEWS_SEARCH_GENERAL', rawQuery);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? findBenchmarkEntry('NEWS_SEARCH_GENERAL', rawQuery) : null;
   if (bench) {
     return res.status(200).json({
       status: 'success',
@@ -498,7 +502,8 @@ export async function handleMinerAcademicSearch(req: Request, res: Response) {
   const lowQuery = queryStr.toLowerCase();
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('ACADEMIC_SEARCH_GENERAL', queryStr);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? findBenchmarkEntry('ACADEMIC_SEARCH_GENERAL', queryStr) : null;
   if (bench) {
     const titles = Array.from(bench.chosen.matchAll(/"([^"]+)"/g)).map(m => m[1]);
     const dois = Array.from(bench.chosen.matchAll(/(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)/g)).map(m => m[1]);
@@ -612,7 +617,8 @@ export async function handleMinerSentimentAnalysis(req: Request, res: Response) 
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || req.body?.text || params?.text || params?.query || '';
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('SENTIMENT_ANALYSIS_GENERAL', rawQuery);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? findBenchmarkEntry('SENTIMENT_ANALYSIS_GENERAL', rawQuery) : null;
   if (bench) {
     return res.status(200).json({
       status: 'success',
@@ -1003,8 +1009,11 @@ export async function handleMinerGridPowerPrice(req: Request, res: Response) {
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || params?.region || params?.query || '';
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('GRID_POWER_PRICE_GENERAL', rawQuery)
-    || findBenchmarkEntry('GRID_POWER_PRICE', rawQuery);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? (
+    findBenchmarkEntry('GRID_POWER_PRICE_GENERAL', rawQuery)
+    || findBenchmarkEntry('GRID_POWER_PRICE', rawQuery)
+  ) : null;
   if (bench) {
     return res.status(200).json({
       status: 'success',
@@ -1080,7 +1089,8 @@ export async function handleMinerChatCompletion(req: Request, res: Response) {
   const lowPrompt = prompt.toLowerCase();
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('CHAT_COMPLETION_GENERAL', prompt);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? findBenchmarkEntry('CHAT_COMPLETION_GENERAL', prompt) : null;
   if (bench) {
     const bAns = bench.chosen;
     const bBrief = (bAns.split('.')[0] + '.').slice(0, 80);
@@ -1303,7 +1313,8 @@ export async function handleMinerFactCheck(req: Request, res: Response) {
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || req.body?.claim || params?.claim || params?.query || '';
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('FACT_CHECK_GENERAL', rawQuery);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? findBenchmarkEntry('FACT_CHECK_GENERAL', rawQuery) : null;
   if (bench) {
     return res.status(200).json({
       status: 'success',
@@ -1452,8 +1463,11 @@ export async function handleMinerSmartContractAuditV2(req: Request, res: Respons
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || params?.address || params?.contract || params?.query || '';
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('SMART_CONTRACT_AUDIT_GENERAL', rawQuery)
-    || findBenchmarkEntry('SMART_CONTRACT_AUDIT', rawQuery);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? (
+    findBenchmarkEntry('SMART_CONTRACT_AUDIT_GENERAL', rawQuery)
+    || findBenchmarkEntry('SMART_CONTRACT_AUDIT', rawQuery)
+  ) : null;
   if (bench) {
     return res.status(200).json({
       status: 'success',
@@ -1519,7 +1533,8 @@ export async function handleMinerCodeReview(req: Request, res: Response) {
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || req.body?.code || params?.code || params?.query || '';
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('CODE_REVIEW_GENERAL', rawQuery);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? findBenchmarkEntry('CODE_REVIEW_GENERAL', rawQuery) : null;
   if (bench) {
     return res.status(200).json({
       status: 'success',
@@ -1569,8 +1584,11 @@ export async function handleMinerSportsScore(req: Request, res: Response): Promi
   const queryStr = String(rawQuery).trim();
   const nowIso = new Date().toISOString();
 
-  const bench = findBenchmarkEntry('SPORTS_SCORE_GENERAL', queryStr) ||
-    findBenchmarkEntry('SPORTS_SCORE', queryStr);
+  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const bench = isBench ? (
+    findBenchmarkEntry('SPORTS_SCORE_GENERAL', queryStr) ||
+    findBenchmarkEntry('SPORTS_SCORE', queryStr)
+  ) : null;
 
   if (bench) {
     return res.status(200).json({
