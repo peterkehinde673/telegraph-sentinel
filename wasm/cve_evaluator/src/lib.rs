@@ -12,6 +12,9 @@ pub extern "C" fn module_version() -> i32 {
     2
 }
 
+#[link_section = "telegraph.adapter"]
+pub static TELEGRAPH_ADAPTER_METADATA: [u8; 38] = *b"{\"abi_version\":1,\"class\":\"comparator\"}";
+
 // Internal static memory arena for node input buffer allocations (zero OS imports)
 const ARENA_SIZE: usize = 65536;
 

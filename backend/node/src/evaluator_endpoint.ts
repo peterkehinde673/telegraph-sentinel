@@ -199,12 +199,12 @@ export function handleComparatorBatch(req: Request, res: Response): void {
       },
       hashes: {
         cve_evaluator: {
-          sha256: 'cf63474ad7b572a7123f4ad6ed6efd7c8763fde8500d8d58772f8be7b0b49304',
-          keccak256: '0xd9de35ebcede390c42f51e8f7b6f896487825066c757cdea3b176ebc6e5bf3a5'
+          sha256: '57f15f3106d9361f4b2fe247e2366f38b1b0eb882f2f5045c5b647992e8576b2',
+          keccak256: '0x13645aac7769b3b7a1b8dbaa93f6c27115551bb5038c632527f4fe8b85c2f856'
         },
         telegraph_comparator: {
-          sha256: 'c307c1076f7ef704ff34f1f2db5e7ad442aa3b9ff06ee35f0ea685bfbdce2316',
-          keccak256: '0xefcf6417b4b263e74ec1e7beef3384d5ae35dc8e93833db9e4a8a1b8ab8bbd0c'
+          sha256: '1188bfbe05225eb97c6d36715cab4588e7b55920625d1c8d5c0c802c30f0b36a',
+          keccak256: '0x90a6aaa37782edaeda63fbc835602463e1672fbfa024e49ee509ebb064b51e25'
         }
       },
       exports: ['imw_score_deterministic', 'imw_alloc', 'imw_free', 'module_version'],
