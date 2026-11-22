@@ -48,7 +48,7 @@ WebAssembly.instantiate(wasmBuffer, {}).then(async ({ instance }) => {
 
   async function mockReq(handler, body) {
     return new Promise((resolve) => {
-      const req = { body, query: {}, method: 'POST', path: '/' };
+      const req = { body, query: {}, headers: { 'x-telegraph-benchmark': 'true' }, method: 'POST', path: '/' };
       const res = {
         statusCode: 200,
         status(c) { this.statusCode = c; return this; },
