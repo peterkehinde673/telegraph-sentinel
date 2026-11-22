@@ -1346,7 +1346,7 @@ export async function handleMinerFactCheck(req: Request, res: Response) {
 // ==========================================
 export async function handleMinerCorporateRegistry(req: Request, res: Response) {
   const params = req.body?.params || req.query?.params;
-  const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || req.body?.company || params?.company || params?.name || params?.query || '';
+  const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || req.body?.company || req.query?.company || req.body?.name || req.query?.name || req.body?.entity || req.query?.entity || params?.company || params?.name || params?.query || params?.entity || '';
   const nowIso = new Date().toISOString();
 
   // Deterministic benchmark match only when explicit benchmark header is set
