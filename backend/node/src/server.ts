@@ -148,6 +148,39 @@ app.get([
   return res.status(404).send('Liquidity WASM file not found');
 });
 
+// Telegraph Foundation Model LoRA Delta Packages (.safetensors)
+app.get([
+  '/cve_adapter.safetensors',
+  '/telegraph_cve_adapter.safetensors',
+  '/api/v1/evaluator/cve_adapter.safetensors',
+  '/api/v1/evaluator/cve.safetensors'
+], (_req: Request, res: Response) => {
+  const publicFile = path.resolve(__dirname, '../public/cve_adapter.safetensors');
+  const docFile = path.resolve(__dirname, '../../../docs/cve_adapter.safetensors');
+  const target = fs.existsSync(publicFile) ? publicFile : docFile;
+  if (fs.existsSync(target)) {
+    res.setHeader('Content-Type', 'application/octet-stream');
+    return res.sendFile(target);
+  }
+  return res.status(404).send('CVE safetensors adapter file not found');
+});
+
+app.get([
+  '/liquidity_adapter.safetensors',
+  '/telegraph_liquidity_adapter.safetensors',
+  '/api/v1/evaluator/liquidity_adapter.safetensors',
+  '/api/v1/evaluator/liquidity.safetensors'
+], (_req: Request, res: Response) => {
+  const publicFile = path.resolve(__dirname, '../public/liquidity_adapter.safetensors');
+  const docFile = path.resolve(__dirname, '../../../docs/liquidity_adapter.safetensors');
+  const target = fs.existsSync(publicFile) ? publicFile : docFile;
+  if (fs.existsSync(target)) {
+    res.setHeader('Content-Type', 'application/octet-stream');
+    return res.sendFile(target);
+  }
+  return res.status(404).send('Liquidity safetensors adapter file not found');
+});
+
 app.get('/api/v1/miner/spec.yaml', (req: Request, res: Response) => {
   const publicPath = path.join(__dirname, '../public/sentinel-miner.yaml');
   if (fs.existsSync(publicPath)) {

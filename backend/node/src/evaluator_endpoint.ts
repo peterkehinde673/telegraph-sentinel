@@ -349,7 +349,7 @@ export function handleComparatorBatch(req: Request, res: Response): void {
 
     // Score Identity Echo (evaluator adapter verification)
     const foundationHash = String(req.body.foundation_hash || '0a49b325304bb4cf292e683929689d0457966be264f60bfc94d0072b614bf8e6').toLowerCase();
-    const adapterHash = String(req.body.adapter_hash || 'f046863de9c425b37340afe7236668f1aef3d71cac2a067b85681254df2e31a0').toLowerCase().replace(/^0x/, '');
+    const adapterHash = String(req.body.adapter_hash || 'cbab99101ade3e6553e5a6e8bb378360e775c7b909dbb3ad64752b28fe8347e5').toLowerCase().replace(/^0x/, '');
     const tokenizerHash = String(req.body.tokenizer_hash || '67bc76f8b9386efba1a761c1c8e5ad439fd0eaf1c2826e9dd1a205c7af4dc456').toLowerCase();
     const inputRoot = req.body.input_root ? String(req.body.input_root).toLowerCase() : computeBatchInputRoot(allTokens);
 
