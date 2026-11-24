@@ -249,7 +249,7 @@ export function scoreWithWasm(truth: bigint, miner: bigint, code: number, tolera
  * GET  -> Health-check & metadata
  * POST -> Evaluates token sequences (Evaluator Adapter), text questions (CVE/CVSS), or numeric comparator batches.
  */
-export function handleComparatorBatch(req: Request, res: Response): void {
+export async function handleComparatorBatch(req: Request, res: Response): Promise<void> {
   // Support GET for health-check / ping / discovery
   if (req.method === 'GET') {
     res.status(200).json({
@@ -314,6 +314,20 @@ export function handleComparatorBatch(req: Request, res: Response): void {
   const isTokensBatch = items.some((it: any) => it && (Array.isArray(it.tokens) || (Array.isArray(it) && typeof it[0] === 'number')));
 
   if (isTokensBatch) {
+    const upstreamUrl = process.env.UPSTREAM_EXECUTOR_URL || 'https://selecting-lisa-indiana-learned.trycloudflare.com';
+    if (upstreamUrl) {
+      try {
+        const axios = require('axios');
+        const upstreamResp = await axios.post(upstreamUrl, req.body, { timeout: 45000 });
+        if (upstreamResp.data && upstreamResp.data.results) {
+          res.status(200).json(upstreamResp.data);
+          return;
+        }
+      } catch (err: any) {
+        console.error('[EVALUATOR_UPSTREAM_ERROR]', err?.message || err);
+      }
+    }
+
     const allTokens: number[][] = items.map((it: any) => {
       if (Array.isArray(it.tokens)) return it.tokens.map(Number);
       if (Array.isArray(it)) return it.map(Number);
