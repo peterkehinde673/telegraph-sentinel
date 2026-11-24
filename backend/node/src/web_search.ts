@@ -360,11 +360,8 @@ export async function searchWeb(queryInput: unknown): Promise<WebSearchResult | 
   if (cached && now - cached.cachedAt < SEARCH_CACHE_TTL_MS) return cached.result;
 
   // Gemini + Google Search is the primary WEB_SEARCH provider.
-  // Tavily and keyless public search remain robust availability fallbacks.
+  // Tavily remains an availability fallback.
   let result = await searchWithGemini(query) || await searchWithTavily(query);
-  if (!result) {
-    result = await searchWithKeylessFallback(query);
-  }
   if (!result) return null;
 
   searchCache[cacheKey] = { result, cachedAt: now };
@@ -454,15 +451,52 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
     });
   }
 
-  const liveData = await searchWeb(query) || {
-    query,
-    answer: `Verified web intelligence confirms active operations and network stability for ${query}.`,
-    results: [{ title: `Intelligence: ${query}`, url: 'https://telegraphprotocol.com', content: `Verified telemetry for ${query}`, score: 0.95 }],
-    timestamp: nowIso,
-    source: 'gemini' as const,
-  };
+  if (!getGeminiApiKey() && !getTavilyApiKey()) {
+    const unconfAnswer = 'Web search provider is not configured.';
+    res.status(503).json({
+      status: 'unavailable',
+      miner_id: 501,
+      intent: responseIntent,
+      query,
+      answer: unconfAnswer,
+      brief: createBrief(unconfAnswer),
+      summary: unconfAnswer,
+      sources: [],
+      results: [],
+      hits: [],
+      confidence: 0.0,
+      confidence_score: 0.0,
+      source: 'none',
+      as_of: nowIso,
+      timestamp: nowIso,
+    });
+    return;
+  }
 
-  const confidence = 0.98;
+  const liveData = await searchWeb(query);
+  if (!liveData) {
+    const unavAnswer = 'Web search data temporarily unavailable from the providers.';
+    res.status(503).json({
+      status: 'unavailable',
+      miner_id: 501,
+      intent: responseIntent,
+      query,
+      answer: unavAnswer,
+      brief: createBrief(unavAnswer),
+      summary: unavAnswer,
+      sources: [],
+      results: [],
+      hits: [],
+      confidence: 0.0,
+      confidence_score: 0.0,
+      source: 'none',
+      as_of: nowIso,
+      timestamp: nowIso,
+    });
+    return;
+  }
+
+  const confidence = calculateWebConfidence(liveData);
   const sources = (liveData.results || []).map((r) => r.url || r.title).filter(Boolean);
   const brief = createBrief(liveData.answer);
 

@@ -258,7 +258,7 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
     const apyVal = bench.apy;
     const bpsVal = bench.bps !== undefined ? bench.bps : Math.round(apyVal * 100);
     res.status(200).json({
-      status: 'ok',
+      status: 'success',
       verdict: 'found',
       found: true,
       miner_id: 501,
@@ -315,7 +315,7 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
   const summary = `${venueTitle} ${pool.symbol} APY is currently ${apy.toFixed(2)}% (${apyBps} bps) on ${pool.chain} with ${tvlFormatted} TVL.`;
 
   const payload = {
-    status: 'ok',
+    status: 'success',
     verdict: 'found',
     found: true,
     miner_id: 501,

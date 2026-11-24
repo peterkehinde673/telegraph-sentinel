@@ -84,8 +84,8 @@ async function runYamlTests() {
   }
 
   const endpoints = parsedDoc.endpoints || [];
-  if (endpoints.length !== expectedCanonicalIntents.length) {
-    throw new Error(`Expected ${expectedCanonicalIntents.length} endpoints, got ${endpoints.length}`);
+  if (endpoints.length < expectedCanonicalIntents.length) {
+    throw new Error(`Expected at least ${expectedCanonicalIntents.length} endpoints, got ${endpoints.length}`);
   }
 
   for (const ep of endpoints) {

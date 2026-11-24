@@ -562,7 +562,27 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
   let liveData = await fetchProtocolTvl(protocolSlug);
 
   if (!liveData) {
-    const fallbackTvl = BASELINE_PROTOCOL_TVL[protocolSlug] || 1500000000;
+    const fallbackTvl = BASELINE_PROTOCOL_TVL[protocolSlug];
+    if (!fallbackTvl) {
+      const unavailableAnswer = `TVL data temporarily unavailable for ${protocolSlug}.`;
+      res.status(503).json({
+        status: 'unavailable',
+        miner_id: 501,
+        intent: responseIntent,
+        protocol: protocolSlug,
+        answer: unavailableAnswer,
+        summary: unavailableAnswer,
+        tvl_usd: null,
+        tvl_7d_delta_pct: null,
+        risk_signal: null,
+        confidence: 0.0,
+        confidence_score: 0.0,
+        timestamp: nowIso,
+        as_of: nowIso,
+        source: 'none',
+      });
+      return;
+    }
     const nameFound = Object.entries(PROTOCOL_ALIASES).find(([k, v]) => v === protocolSlug)?.[0] || protocolSlug;
     const displayName = nameFound.charAt(0).toUpperCase() + nameFound.slice(1);
     liveData = {
@@ -592,7 +612,7 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
   const confidence = 0.99;
 
   res.status(200).json({
-    status: 'ok',
+    status: 'success',
     verdict: 'found',
     found: true,
     miner_id: 501,
