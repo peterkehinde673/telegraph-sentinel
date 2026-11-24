@@ -183,8 +183,8 @@ def main():
     docs_dir.mkdir(parents=True, exist_ok=True)
     
     targets_info = [
-        ("CVE_LOOKUP", "hybrid", "cve_adapter.safetensors", 101),
-        ("LIQUIDITY_DEPTH_VERIFY", "judgment", "liquidity_adapter.safetensors", 102)
+        ("CVE_LOOKUP", "hybrid", "cve_adapter.safetensors", 201),
+        ("LIQUIDITY_DEPTH_VERIFY", "judgment", "liquidity_adapter.safetensors", 202)
     ]
     
     results = {}
