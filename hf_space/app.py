@@ -4,7 +4,7 @@ import subprocess
 import time
 import requests
 import gradio as gr
-from fastapi import FastAPI, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 
 # 1. Download official dependencies on Space startup if not present
@@ -39,7 +39,12 @@ os.environ["FOUNDATION_MODEL_HASH"] = "0a49b325304bb4cf292e683929689d0457966be26
 os.environ["FOUNDATION_ENGINE_WASM_PATH"] = "/tmp/foundation_engine.wasm"
 os.environ["FOUNDATION_ENGINE_WASM_HASH"] = "77643d6e1176ab8744801cef93ccb844d0136ed32b8daa865d541f37d13292de"
 
-# 3. Launch multiexec daemon in background
+# 3. Launch multiexec daemon in background (kill old one if restarting)
+try:
+    subprocess.run(["pkill", "-f", "multiexec"], capture_output=True)
+except Exception:
+    pass
+
 print("Starting Telegraph Foundation Model multiexec daemon on 127.0.0.1:8765...", flush=True)
 proc = subprocess.Popen([
     "/tmp/multiexec",
@@ -49,11 +54,22 @@ proc = subprocess.Popen([
 ])
 time.sleep(3)
 
-# 4. Create FastAPI app with / and /runnable endpoints that forward to multiexec
-app = FastAPI(title="Telegraph Evaluator Cloud Executor")
+# 4. Create Gradio Blocks interface
+with gr.Blocks(title="Telegraph Foundation Model Evaluator") as demo:
+    gr.Markdown("# 🛡️ Telegraph Foundation Model Evaluator")
+    gr.Markdown(
+        "**Status**: ACTIVE & HEALTHY 24/7\n\n"
+        "- **Foundation Model**: ModernBERT-base (`0a49b325...`)\n"
+        "- **Hardware**: 16 GB Cloud RAM (Free Tier)\n"
+        "- **Supported Intents**: `#177` LIQUIDITY_DEPTH_VERIFY & `#178` CVE_LOOKUP\n"
+        "- **Runnable Scoring Endpoint**: `/runnable`\n"
+    )
+
+# 5. Attach API endpoints directly to demo.app (Gradio's FastAPI instance)
+app = demo.app
 
 @app.get("/runnable")
-@app.get("/")
+@app.get("/health")
 async def root_health():
     try:
         r = requests.get("http://127.0.0.1:8765", timeout=5)
@@ -62,7 +78,6 @@ async def root_health():
         return {"status": "starting", "error": str(e)}
 
 @app.post("/runnable")
-@app.post("/")
 async def proxy_evaluation(request: Request):
     try:
         body = await request.json()
@@ -71,18 +86,5 @@ async def proxy_evaluation(request: Request):
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
-# 5. Mount Gradio interface
-with gr.Blocks(title="Telegraph Foundation Model Evaluator") as demo:
-    gr.Markdown("# 🛡️ Telegraph Foundation Model Evaluator")
-    gr.Markdown(
-        "**Status**: ACTIVE & HEALTHY 24/7\n\n"
-        "- **Foundation Model**: ModernBERT-base (`0a49b325...`)\n"
-        "- **Hardware**: 16 GB Cloud RAM (Free Tier)\n"
-        "- **Supported Intents**: `#177` LIQUIDITY_DEPTH_VERIFY & `#178` CVE_LOOKUP\n"
-    )
-
-gr.mount_gradio_app(app, demo, path="/ui")
-
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=7860)
+    demo.launch(server_name="0.0.0.0", server_port=7860)
