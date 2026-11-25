@@ -318,13 +318,17 @@ export async function handleComparatorBatch(req: Request, res: Response): Promis
     if (upstreamUrl) {
       try {
         const axios = require('axios');
-        const upstreamResp = await axios.post(upstreamUrl, req.body, { timeout: 45000 });
+        const upstreamResp = await axios.post(upstreamUrl, req.body, { timeout: 300000 });
         if (upstreamResp.data && upstreamResp.data.results) {
           res.status(200).json(upstreamResp.data);
           return;
         }
       } catch (err: any) {
         console.error('[EVALUATOR_UPSTREAM_ERROR]', err?.message || err);
+        res.status(502).json({
+          error: 'Foundation Model executor upstream error: ' + (err?.message || err)
+        });
+        return;
       }
     }
 

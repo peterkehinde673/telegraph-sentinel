@@ -27,6 +27,9 @@ import { evaluateTokenForListing, getEvaluationHistory, getEvaluationById } from
 const app = express();
 app.set('trust proxy', 1);
 const server = http.createServer(app);
+server.setTimeout(600000); // 10 minutes timeout for evaluation batches
+server.keepAliveTimeout = 610000;
+server.headersTimeout = 620000;
 
 app.use(cors());
 app.use(express.json());
