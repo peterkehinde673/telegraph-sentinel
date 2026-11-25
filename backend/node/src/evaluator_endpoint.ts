@@ -314,7 +314,7 @@ export async function handleComparatorBatch(req: Request, res: Response): Promis
   const isTokensBatch = items.some((it: any) => it && (Array.isArray(it.tokens) || (Array.isArray(it) && typeof it[0] === 'number')));
 
   if (isTokensBatch) {
-    const upstreamUrl = process.env.UPSTREAM_EXECUTOR_URL || 'https://ecology-airport-conservative-dame.trycloudflare.com';
+    const upstreamUrl = process.env.UPSTREAM_EXECUTOR_URL || 'https://render-ate-wrestling-lease.trycloudflare.com';
     if (upstreamUrl) {
       try {
         const axios = require('axios');
