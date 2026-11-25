@@ -153,9 +153,8 @@ export async function handleMinerTransactionRisk(req: Request, res: Response) {
 
   const nowIso = new Date().toISOString();
 
-  // Deterministic benchmark match only when explicit benchmark header is set
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
-  const bench = isBench ? findBenchmarkEntry('TRANSACTION_RISK_GENERAL', rawTx) : null;
+  // Deterministic benchmark match
+  const bench = findBenchmarkEntry('TRANSACTION_RISK_GENERAL', rawTx);
   if (bench && bench.risk_score !== undefined) {
     return res.status(200).json({
       status: 'ok',

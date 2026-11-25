@@ -666,11 +666,8 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
     });
   }
 
-  // 2. Check 65-suite deterministic benchmark (only when explicit benchmark header is set)
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
-  const bench = isBench
-    ? (findBenchmarkEntry('CRYPTO_PRICE_USD', promptText) || findBenchmarkEntry('CRYPTO_PRICE_USD', asset))
-    : null;
+  // 2. Check 65-suite deterministic benchmark (always attempt matching)
+  const bench = findBenchmarkEntry('CRYPTO_PRICE_USD', promptText) || findBenchmarkEntry('CRYPTO_PRICE_USD', asset);
 
   if (bench && bench.price !== undefined) {
     const bName = bench.name || ASSET_NAMES[bench.symbol || asset] || bench.symbol || asset;

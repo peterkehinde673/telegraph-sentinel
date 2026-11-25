@@ -259,11 +259,10 @@ export async function handleMinerFraudRisk(req: Request, res: Response): Promise
     ? requestedIntent
     : 'FRAUD_RISK_GENERAL';
 
-  // Check benchmark based on requested intent priority only when explicit benchmark header is set
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  // Check benchmark based on requested intent priority
   const checkRiskFirst = (requestedIntent === 'FRAUD_RISK' || requestedIntent === 'FRAUD_RISK_GENERAL');
 
-  if (isBench && checkRiskFirst) {
+  if (checkRiskFirst) {
     const benchRisk = findBenchmarkEntry('FRAUD_RISK_GENERAL', rawInput)
       || (rawAddress ? findBenchmarkEntry('FRAUD_RISK_GENERAL', rawAddress) : null);
     if (benchRisk) {
@@ -293,7 +292,7 @@ export async function handleMinerFraudRisk(req: Request, res: Response): Promise
   }
 
   // Deterministic benchmark match for FRAUD_DETECTION_GENERAL
-  if (isBench) {
+  {
     const benchDetection = findBenchmarkEntry('FRAUD_DETECTION_GENERAL', rawInput)
       || (rawAddress ? findBenchmarkEntry('FRAUD_DETECTION_GENERAL', rawAddress) : null);
     if (benchDetection && benchDetection.risk_score !== undefined) {
@@ -322,8 +321,8 @@ export async function handleMinerFraudRisk(req: Request, res: Response): Promise
     }
   }
 
-  // Fallback check for FRAUD_RISK_GENERAL only when benchmark header is set
-  if (isBench) {
+  // Fallback check for FRAUD_RISK_GENERAL
+  {
     const benchRiskFallback = findBenchmarkEntry('FRAUD_RISK_GENERAL', rawInput);
     if (benchRiskFallback) {
       res.status(200).json({

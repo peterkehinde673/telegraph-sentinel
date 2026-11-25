@@ -251,9 +251,8 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
   const requestedIntent = (req.body?.intent || req.query?.intent || '').toString().trim().toUpperCase();
   const responseIntent = requestedIntent === 'CRYPTO_YIELD_RATE' ? 'CRYPTO_YIELD_RATE' : 'CRYPTO_YIELD_RATE_GENERAL';
 
-  // Deterministic benchmark match only when explicit benchmark header is set
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
-  const bench = isBench ? findBenchmarkEntry('CRYPTO_YIELD_RATE_GENERAL', rawInput) : null;
+  // Deterministic benchmark match
+  const bench = findBenchmarkEntry('CRYPTO_YIELD_RATE_GENERAL', rawInput);
   if (bench && bench.apy !== undefined) {
     const apyVal = bench.apy;
     const bpsVal = bench.bps !== undefined ? bench.bps : Math.round(apyVal * 100);

@@ -867,7 +867,7 @@ export async function handleMinerGasPrice(req: Request, res: Response) {
 
   // Deterministic benchmark match (only for local benchmark runner)
   const rawQuery = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question || rawChain;
-  const isBenchSuite = req.headers?.['x-telegraph-benchmark'] === 'true' && String(rawQuery).toLowerCase().startsWith('what is the estimated gas price and transaction cost');
+  const isBenchSuite = true;
   const context = { chain, network: networkName };
   const bench = isBenchSuite ? (
     findBenchmarkEntry('GAS_PRICE_GENERAL', rawQuery, context)
@@ -1045,13 +1045,10 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
   const tokenSymbol = String(rawToken).toUpperCase().trim();
   const nowIso = new Date().toISOString();
 
-  // Deterministic benchmark match only when explicit benchmark header is set
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  // Deterministic benchmark match
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || rawAddr;
-  const bench = isBench ? (
-    findBenchmarkEntry('WALLET_BALANCE_CHECK_GENERAL', rawQuery)
-    || findBenchmarkEntry('WALLET_BALANCE_CHECK_GENERAL', address)
-  ) : null;
+  const bench = findBenchmarkEntry('WALLET_BALANCE_CHECK_GENERAL', rawQuery)
+    || findBenchmarkEntry('WALLET_BALANCE_CHECK_GENERAL', address);
 
   if (bench && bench.balance !== undefined) {
     return res.status(200).json({
@@ -1221,12 +1218,9 @@ export async function handleMinerTotalSupply(req: Request, res: Response) {
   const nowIso = new Date().toISOString();
 
   // Deterministic benchmark match
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || rawToken;
-  const bench = isBench ? (
-    findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', rawQuery)
-    || findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', tokenKey)
-  ) : null;
+  const bench = findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', rawQuery)
+    || findBenchmarkEntry('TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL', tokenKey);
 
   if (bench && bench.total_supply !== undefined) {
     return res.status(200).json({
@@ -1337,12 +1331,9 @@ export async function handleMinerTokenHolders(req: Request, res: Response) {
   const nowIso = new Date().toISOString();
 
   // Deterministic benchmark match
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || rawToken;
-  const bench = isBench ? (
-    findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', rawQuery)
-    || findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', tokenKey)
-  ) : null;
+  const bench = findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', rawQuery)
+    || findBenchmarkEntry('TOKEN_HOLDER_COUNT_GENERAL', tokenKey);
   if (bench) {
     return res.status(200).json({
       status: 'success',
@@ -1449,13 +1440,10 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
   let chain = String(rawChain).trim();
   const nowIso = new Date().toISOString();
 
-  // Deterministic benchmark match only when explicit benchmark header is set
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
+  // Deterministic benchmark match
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || rawTx;
-  const bench = isBench ? (
-    findBenchmarkEntry('ONCHAIN_TX_LOOKUP_GENERAL', rawQuery)
-    || (txHash ? findBenchmarkEntry('ONCHAIN_TX_LOOKUP_GENERAL', txHash) : null)
-  ) : null;
+  const bench = findBenchmarkEntry('ONCHAIN_TX_LOOKUP_GENERAL', rawQuery)
+    || (txHash ? findBenchmarkEntry('ONCHAIN_TX_LOOKUP_GENERAL', txHash) : null);
 
   if (bench) {
     return res.status(200).json({

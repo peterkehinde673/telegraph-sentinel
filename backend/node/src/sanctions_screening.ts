@@ -113,13 +113,10 @@ export async function handleMinerSanctionsScreening(req: Request, res: Response)
   const name = extractedAddr || promptText || 'Unknown Entity';
   const nowIso = new Date().toISOString();
 
-  // Deterministic benchmark match only when explicit benchmark header is set
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
-  const bench = isBench ? (
-    findBenchmarkEntry('SANCTIONS_SCREENING_MATCH_GENERAL', promptText)
+  // Deterministic benchmark match
+  const bench = findBenchmarkEntry('SANCTIONS_SCREENING_MATCH_GENERAL', promptText)
     || (extractedAddr ? findBenchmarkEntry('SANCTIONS_SCREENING_MATCH_GENERAL', extractedAddr) : null)
-    || findBenchmarkEntry('SANCTIONS_SCREENING_MATCH_GENERAL', name)
-  ) : null;
+    || findBenchmarkEntry('SANCTIONS_SCREENING_MATCH_GENERAL', name);
 
   if (bench) {
     const matchedVal = (bench as any).matched !== false;

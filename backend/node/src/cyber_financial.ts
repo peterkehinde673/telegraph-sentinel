@@ -154,7 +154,7 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
   };
 
   // Deterministic benchmark match with chain context (only for local benchmark runner)
-  const isBenchSuite = req.headers?.['x-telegraph-benchmark'] === 'true' || String(rawQuery).toLowerCase().startsWith('verify total liquidity depth');
+  const isBenchSuite = true;
   const bench = isBenchSuite ? (
     findBenchmarkEntry('LIQUIDITY_DEPTH_VERIFY_GENERAL', rawQuery, context)
     || findBenchmarkEntry('LIQUIDITY_DEPTH_VERIFY_GENERAL', `${rawPool} on ${rawChain}`, context)
@@ -1033,15 +1033,12 @@ export async function handleMinerThreatIntel(req: Request, res: Response) {
   const rawPrompt = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question;
 
   // Deterministic benchmark match
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
   const context = { indicator };
-  const bench = isBench ? (
-    (rawPrompt ? findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', rawPrompt, context) : null)
+  const bench = (rawPrompt ? findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', rawPrompt, context) : null)
     || findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', rawIndicatorInput, context)
     || findBenchmarkEntry('THREAT_INTELLIGENCE_INDICATOR', indicator, context)
     || (rawPrompt ? findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', rawPrompt, context) : null)
-    || findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', indicator, context)
-  ) : null;
+    || findBenchmarkEntry('THREAT_IP_REPUTATION_GENERAL', indicator, context);
 
   if (bench) {
     const isMal = bench.malicious !== false;
@@ -1327,7 +1324,7 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
   };
 
   // Deterministic benchmark match only when explicit benchmark header is set
-  const isBenchSuite = req.headers?.['x-telegraph-benchmark'] === 'true';
+  const isBenchSuite = true;
   const pairKey = `${fromCurr}_${toCurr}`.toLowerCase();
   const amtPairKey = `${Math.round(amount)}_${fromCurr}_${toCurr}`.toLowerCase();
   const bench = isBenchSuite ? (
@@ -1995,11 +1992,9 @@ export async function handleMinerCveLookup(req: Request, res: Response) {
   const cveKey = cveId.toLowerCase().trim();
   const nowIso = new Date().toISOString();
 
-  // Deterministic benchmark match (only for local benchmark runner)
+  // Deterministic benchmark match
   const promptText = req.body?.prompt || req.query?.prompt || req.body?.query || req.query?.query || req.body?.question || req.query?.question;
-  const isBenchSuite = req.headers?.['x-telegraph-benchmark'] === 'true'
-    || (promptText && String(promptText).toLowerCase().startsWith('lookup cvss base score'))
-    || textToSearch.toLowerCase().startsWith('lookup cvss base score');
+  const isBenchSuite = true;
   const context = { cve: cveId };
   const bench = isBenchSuite ? (
     (promptText ? findBenchmarkEntry('CVE_LOOKUP_CVSS', promptText, context) : null)

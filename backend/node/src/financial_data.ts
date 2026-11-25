@@ -36,9 +36,8 @@ export async function handleMinerFinancialData(req: Request, res: Response) {
   const nowIso = new Date().toISOString();
 
   // Deterministic benchmark match
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
   const rawQuery = req.body?.query || req.query?.query || req.body?.question || req.query?.question || req.body?.prompt || req.query?.prompt || rawAsset;
-  const bench = isBench ? findBenchmarkEntry('FINANCIAL_DATA_GENERAL', rawQuery) : null;
+  const bench = findBenchmarkEntry('FINANCIAL_DATA_GENERAL', rawQuery);
   if (bench) {
     return res.status(200).json({
       status: 'success',

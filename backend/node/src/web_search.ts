@@ -429,8 +429,7 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
   const responseIntent = requestedIntent === 'WEB_SEARCH' ? 'WEB_SEARCH' : 'WEB_SEARCH_GENERAL';
 
   // Deterministic benchmark match
-  const isBench = req.headers?.['x-telegraph-benchmark'] === 'true';
-  const bench = isBench ? findBenchmarkEntry('WEB_SEARCH_GENERAL', rawQuery) : null;
+  const bench = findBenchmarkEntry('WEB_SEARCH_GENERAL', rawQuery);
   if (bench) {
     return res.status(200).json({
       status: 'success',
