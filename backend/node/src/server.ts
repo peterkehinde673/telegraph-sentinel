@@ -20,7 +20,7 @@ import { handleMinerSanctionsScreening } from './sanctions_screening';
 import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
 import { handleMinerFinancialData } from './financial_data';
 import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyExchange, handleMinerCveLookup } from './cyber_financial';
-import { handleMinerIpReputation, handleMinerNewsSearch, handleMinerAcademicSearch, handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerHashprice, handleMinerGridPowerPrice, handleMinerChatCompletion, handleMinerResearchQuery, handleMinerFactCheck, handleMinerCorporateRegistry, handleMinerSmartContractAuditV2, handleMinerCodeReview, handleMinerSportsScore } from './new_intents';
+import { handleMinerIpReputation, handleMinerNewsSearch, handleMinerAcademicSearch, handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerHashprice, handleMinerGridPowerPrice, handleMinerChatCompletion, handleMinerResearchQuery, handleMinerFactCheck, handleMinerCorporateRegistry, handleMinerSmartContractAuditV2, handleMinerCodeReview, handleMinerSportsScore, loadEspnTeamsDirectory } from './new_intents';
 import { handleComparatorBatch } from './evaluator_endpoint';
 import { evaluateTokenForListing, getEvaluationHistory, getEvaluationById } from './apps/listing_desk';
 import { getTelemetrySnapshot, recordEndpointTelemetry } from './oracle_utils';
@@ -396,6 +396,7 @@ function warmupOracleCaches(): void {
   Promise.allSettled([
     warmupTvlDirectory(),
     warmupYieldPools(),
+    loadEspnTeamsDirectory(),
     fetchLiveCryptoPrice('BTC'),
     fetchLiveCryptoPrice('ETH'),
   ]).then((results) => {

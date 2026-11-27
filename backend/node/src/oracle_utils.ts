@@ -7,7 +7,7 @@ import { Request } from 'express';
 export const sharedHttpAgent = new http.Agent({ keepAlive: true, maxSockets: 64, keepAliveMsecs: 15000 });
 export const sharedHttpsAgent = new https.Agent({ keepAlive: true, maxSockets: 64, keepAliveMsecs: 15000 });
 
-export const DEFAULT_USER_AGENT = 'TelegraphSentinel/2.0 (https://telegraph-sentinel-ql8d.onrender.com)';
+export const DEFAULT_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
 /** Build an axios request config with shared keep-alive agents and bounded timeout. */
 export function httpConfig(timeoutMs: number, extra: AxiosRequestConfig = {}): AxiosRequestConfig {

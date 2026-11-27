@@ -2447,7 +2447,38 @@ interface LiveSportEvent {
   date: string;
 }
 
+interface EspnTeamRef {
+  sportPath: string;
+  league: string;
+  id: string;
+  name: string;
+  shortName: string;
+  abbr: string;
+}
+
+const ESPN_LEAGUE_FEEDS: Array<{ league: string; sportPath: string }> = [
+  { league: 'NBA', sportPath: 'basketball/nba' },
+  { league: 'NFL', sportPath: 'football/nfl' },
+  { league: 'MLB', sportPath: 'baseball/mlb' },
+  { league: 'NHL', sportPath: 'hockey/nhl' },
+  { league: 'Premier League', sportPath: 'soccer/eng.1' },
+  { league: 'UEFA Champions League', sportPath: 'soccer/uefa.champions' },
+  { league: 'La Liga', sportPath: 'soccer/esp.1' },
+  { league: 'Bundesliga', sportPath: 'soccer/ger.1' },
+  { league: 'Serie A', sportPath: 'soccer/ita.1' },
+];
+
 const sportsBoardCache = new SWRMapCache<LiveSportEvent[]>(8);
+const espnTeamsCache = new SWRMapCache<EspnTeamRef[]>(4);
+const teamScheduleCache = new SWRMapCache<LiveSportEvent | null>(200);
+
+function parseCompetitorScore(comp: any): string {
+  if (!comp) return '';
+  const sc = comp.score;
+  if (sc === null || sc === undefined) return '';
+  if (typeof sc === 'object') return String(sc.displayValue ?? sc.value ?? '');
+  return String(sc);
+}
 
 async function fetchLiveScoreboards(): Promise<LiveSportEvent[]> {
   const { value } = await sportsBoardCache.getOrLoad(
@@ -2455,17 +2486,11 @@ async function fetchLiveScoreboards(): Promise<LiveSportEvent[]> {
     25_000,
     120_000,
     async () => {
-      const feeds: Array<{ league: string; url: string }> = [
-        { league: 'NBA', url: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
-        { league: 'NFL', url: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard' },
-        { league: 'MLB', url: 'https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard' },
-        { league: 'NHL', url: 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard' },
-        { league: 'Premier League', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
-        { league: 'UEFA Champions League', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard' },
-        { league: 'La Liga', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard' },
-      ];
-
-      const settled = await Promise.allSettled(feeds.map((f) => safeGet(f.url, 2600).then((r) => ({ league: f.league, data: r.data }))));
+      const settled = await Promise.allSettled(
+        ESPN_LEAGUE_FEEDS.slice(0, 7).map((f) =>
+          safeGet(`https://site.api.espn.com/apis/site/v2/sports/${f.sportPath}/scoreboard`, 2600).then((r) => ({ league: f.league, data: r.data })),
+        ),
+      );
       const events: LiveSportEvent[] = [];
       for (const s of settled) {
         if (s.status !== 'fulfilled') continue;
@@ -2476,15 +2501,18 @@ async function fetchLiveScoreboards(): Promise<LiveSportEvent[]> {
           const home = competitors.find((c: any) => c.homeAway === 'home') || competitors[0];
           const away = competitors.find((c: any) => c.homeAway === 'away') || competitors[1];
           if (!home || !away) continue;
+          const stType = comp?.status?.type || ev?.status?.type || {};
+          const state = String(stType.state || '').toLowerCase();
+          if (state === 'pre') continue; // only return active or completed games with real scores
           events.push({
             league: s.value.league,
             name: String(ev.name || `${home.team?.displayName} vs ${away.team?.displayName}`),
             homeTeam: String(home.team?.displayName || home.team?.shortDisplayName || 'Home'),
             awayTeam: String(away.team?.displayName || away.team?.shortDisplayName || 'Away'),
-            homeScore: String(home.score ?? '0'),
-            awayScore: String(away.score ?? '0'),
-            statusDetail: String(comp?.status?.type?.shortDetail || ev?.status?.type?.description || 'Scheduled'),
-            completed: Boolean(comp?.status?.type?.completed),
+            homeScore: parseCompetitorScore(home) || '0',
+            awayScore: parseCompetitorScore(away) || '0',
+            statusDetail: String(stType.shortDetail || stType.description || 'Final'),
+            completed: Boolean(stType.completed),
             date: String(ev.date || ''),
           });
         }
@@ -2492,6 +2520,88 @@ async function fetchLiveScoreboards(): Promise<LiveSportEvent[]> {
       return events;
     },
     (arr) => arr.length > 0,
+  );
+  return value;
+}
+
+export async function loadEspnTeamsDirectory(): Promise<EspnTeamRef[]> {
+  const { value } = await espnTeamsCache.getOrLoad(
+    'espn_teams_dir',
+    21_600_000,
+    86_400_000,
+    async () => {
+      const leagueDirs = ESPN_LEAGUE_FEEDS.filter((f) => f.sportPath !== 'soccer/uefa.champions');
+      const settled = await Promise.allSettled(
+        leagueDirs.map((f) =>
+          safeGet(`https://site.api.espn.com/apis/site/v2/sports/${f.sportPath}/teams?limit=50`, 2600).then((r) => ({ f, data: r.data })),
+        ),
+      );
+      const list: EspnTeamRef[] = [];
+      for (const s of settled) {
+        if (s.status !== 'fulfilled') continue;
+        const teams = s.value.data?.sports?.[0]?.leagues?.[0]?.teams || [];
+        for (const wrap of teams) {
+          const t = wrap?.team;
+          if (!t?.id || !t?.displayName) continue;
+          list.push({
+            sportPath: s.value.f.sportPath,
+            league: s.value.f.league,
+            id: String(t.id),
+            name: String(t.displayName),
+            shortName: String(t.shortDisplayName || t.name || t.displayName),
+            abbr: String(t.abbreviation || '').toLowerCase(),
+          });
+        }
+      }
+      return list;
+    },
+    (arr) => arr.length > 20,
+  );
+  return value;
+}
+
+async function fetchLatestCompletedTeamMatch(team: EspnTeamRef): Promise<LiveSportEvent | null> {
+  const cacheKey = `${team.sportPath}:${team.id}`;
+  const { value } = await teamScheduleCache.getOrLoad(
+    cacheKey,
+    120_000,
+    900_000,
+    async () => {
+      try {
+        const res = await safeGet(`https://site.api.espn.com/apis/site/v2/sports/${team.sportPath}/teams/${team.id}/schedule`, 2600);
+        const evList = Array.isArray(res.data?.events) ? res.data.events : [];
+        const candidates = evList.filter((e: any) => {
+          const st = e?.competitions?.[0]?.status?.type;
+          return st?.completed === true || String(st?.state || '').toLowerCase() === 'in';
+        });
+        // Sort newest-first regardless of whether ESPN returns chronological or reverse order
+        candidates.sort((a: any, b: any) => new Date(b?.date || 0).getTime() - new Date(a?.date || 0).getTime());
+        const ev = candidates[0];
+        if (!ev) return null;
+        const comp = ev.competitions[0];
+        const competitors = Array.isArray(comp?.competitors) ? comp.competitors : [];
+        const home = competitors.find((c: any) => c.homeAway === 'home') || competitors[0];
+        const away = competitors.find((c: any) => c.homeAway === 'away') || competitors[1];
+        if (!home || !away) return null;
+        const homeScore = parseCompetitorScore(home);
+        const awayScore = parseCompetitorScore(away);
+        if (homeScore === '' || awayScore === '') return null;
+        return {
+          league: team.league,
+          name: String(ev.name || `${home.team?.displayName} vs ${away.team?.displayName}`),
+          homeTeam: String(home.team?.displayName || home.team?.shortDisplayName || 'Home'),
+          awayTeam: String(away.team?.displayName || away.team?.shortDisplayName || 'Away'),
+          homeScore,
+          awayScore,
+          statusDetail: String(comp?.status?.type?.shortDetail || comp?.status?.type?.description || 'Final'),
+          completed: Boolean(comp?.status?.type?.completed),
+          date: String(ev.date || ''),
+        };
+      } catch {
+        return null;
+      }
+    },
+    (v) => v !== null,
   );
   return value;
 }
@@ -2525,89 +2635,76 @@ export async function handleMinerSportsScore(req: Request, res: Response): Promi
     }
   }
 
-  const events = await fetchLiveScoreboards();
-  const stopWords = new Set(['score', 'scores', 'final', 'latest', 'last', 'live', 'game', 'match', 'vs', 'against', 'today', 'yesterday', 'what', 'who', 'won', 'between', 'the', 'and', 'for']);
-  const tokens = queryStr.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !stopWords.has(w));
+  const [events, teamsDir] = await Promise.all([fetchLiveScoreboards(), loadEspnTeamsDirectory()]);
+  const stopWords = new Set(['score', 'scores', 'final', 'latest', 'last', 'live', 'game', 'match', 'vs', 'against', 'today', 'yesterday', 'what', 'who', 'won', 'did', 'between', 'the', 'and', 'for', 'recent']);
+  const tokens = queryStr.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(w));
+  const leagueWords = new Set(['nba', 'nfl', 'mlb', 'nhl', 'premier', 'league', 'soccer', 'football', 'basketball', 'champions']);
+  const teamTokens = tokens.filter((t) => !leagueWords.has(t));
 
   let matched: LiveSportEvent | undefined;
   let bestScore = 0;
   for (const ev of events) {
-    const blob = `${ev.league} ${ev.name} ${ev.homeTeam} ${ev.awayTeam}`.toLowerCase();
-    const hits = tokens.filter((t) => blob.includes(t)).length;
-    if (hits > bestScore) {
-      bestScore = hits;
+    const words = `${ev.league} ${ev.name} ${ev.homeTeam} ${ev.awayTeam}`.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const wordSet = new Set(words);
+    const teamHits = teamTokens.filter((t) => wordSet.has(t)).length;
+    const leagueHits = tokens.filter((t) => leagueWords.has(t) && wordSet.has(t)).length;
+    const total = teamHits * 5 + leagueHits;
+    if (teamHits > 0 && total > bestScore && (teamTokens.length === 1 || teamHits >= Math.min(2, teamTokens.length) || words.some((w) => teamTokens.every((t) => w === t)))) {
+      bestScore = total;
       matched = ev;
     }
   }
 
-  // Secondary check: TheSportsDB recent event search or team's latest completed event
-  if (!matched || bestScore === 0) {
-    const vsMatch = queryStr.match(/([a-zA-Z0-9\s]+?)\s+(?:vs\.?|v\.?|against)\s+([a-zA-Z0-9\s]+)/i);
-    const searchName = vsMatch ? `${vsMatch[1].trim()} vs ${vsMatch[2].replace(/\b(?:score|game|match|today|latest|\?)\b/gi, '').trim()}` : tokens.slice(0, 2).join(' ');
-    if (searchName.length >= 3) {
-      try {
-        const tsdb = await safeGet(`https://www.thesportsdb.com/api/v1/json/3/searchevents.php?e=${encodeURIComponent(searchName)}`, 2000);
-        const ev = Array.isArray(tsdb.data?.event) ? tsdb.data.event.find((x: any) => x?.intHomeScore !== null && x?.intHomeScore !== undefined) : null;
-        if (ev && ev.strHomeTeam && ev.strAwayTeam) {
-          matched = {
-            league: String(ev.strLeague || 'Sports'),
-            name: String(ev.strEvent || `${ev.strHomeTeam} vs ${ev.strAwayTeam}`),
-            homeTeam: String(ev.strHomeTeam),
-            awayTeam: String(ev.strAwayTeam),
-            homeScore: String(ev.intHomeScore),
-            awayScore: String(ev.intAwayScore ?? '0'),
-            statusDetail: String(ev.strStatus || 'Final'),
-            completed: true,
-            date: String(ev.dateEvent || ''),
-          };
-          bestScore = 2;
-        }
-      } catch {}
+  // Secondary check: Resolve mentioned team in ESPN League Team Directory -> latest completed / live schedule result
+  if (!matched && teamTokens.length > 0) {
+    const qLower = queryStr.toLowerCase();
+    let bestTeam: EspnTeamRef | undefined;
+    let bestTeamHits = 0;
+
+    for (const t of teamsDir) {
+      const nameLow = t.name.toLowerCase();
+      const shortLow = t.shortName.toLowerCase();
+      const nameWords = new Set([...nameLow.split(/[^a-z0-9]+/), ...shortLow.split(/[^a-z0-9]+/)].filter(Boolean));
+      let score = 0;
+      if (qLower.includes(nameLow)) score += 20;
+      else if (shortLow.length >= 3 && qLower.includes(shortLow)) score += 15;
+      else {
+        const hits = teamTokens.filter((tok) => nameWords.has(tok) || tok === t.abbr).length;
+        if (teamTokens.length >= 2 && hits < 2) continue;
+        score += hits * 4;
+      }
+      if (tokens.some((tok) => tok === 'nba' && t.league === 'NBA')) score += 2;
+      if (tokens.some((tok) => tok === 'nfl' && t.league === 'NFL')) score += 2;
+      if (tokens.some((tok) => tok === 'mlb' && t.league === 'MLB')) score += 2;
+      if (tokens.some((tok) => tok === 'nhl' && t.league === 'NHL')) score += 2;
+      if (tokens.some((tok) => (tok === 'premier' || tok === 'soccer') && t.league === 'Premier League')) score += 2;
+
+      if (score > bestTeamHits && score >= 4) {
+        bestTeamHits = score;
+        bestTeam = t;
+      }
     }
 
-    // If still unmatched, look up team name (with common franchise normalization) via TheSportsDB
-    if ((!matched || bestScore === 0) && tokens.length > 0) {
-      const teamAliases: Record<string, string> = {
-        lakers: 'Los Angeles Lakers', celtics: 'Boston Celtics', warriors: 'Golden State Warriors',
-        knicks: 'New York Knicks', heat: 'Miami Heat', bulls: 'Chicago Bulls', nuggets: 'Denver Nuggets',
-        mavericks: 'Dallas Mavericks', bucks: 'Milwaukee Bucks', suns: 'Phoenix Suns',
-        sixers: 'Philadelphia 76ers', nets: 'Brooklyn Nets', thunder: 'Oklahoma City Thunder',
-        chiefs: 'Kansas City Chiefs', eagles: 'Philadelphia Eagles', cowboys: 'Dallas Cowboys',
-        yankees: 'New York Yankees', dodgers: 'Los Angeles Dodgers',
-        arsenal: 'Arsenal', chelsea: 'Chelsea', liverpool: 'Liverpool', barcelona: 'Barcelona',
-      };
-      const rawCand = tokens.filter((t) => !['nba', 'nfl', 'mlb', 'nhl', 'premier', 'league', 'soccer'].includes(t));
-      const aliased = rawCand.map((t) => teamAliases[t]).find(Boolean);
-      const teamCand = aliased || rawCand.slice(0, 2).join(' ');
-      if (teamCand.length >= 3) {
-        try {
-          const teamRes = await safeGet(`https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(teamCand)}`, 2200);
-          const teamObj = Array.isArray(teamRes.data?.teams) ? teamRes.data.teams[0] : null;
-          if (teamObj?.idTeam) {
-            const lastRes = await safeGet(`https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=${teamObj.idTeam}`, 2200);
-            const ev = Array.isArray(lastRes.data?.results) ? lastRes.data.results[0] : null;
-            if (ev && ev.strHomeTeam && ev.strAwayTeam && ev.intHomeScore !== null && ev.intHomeScore !== undefined) {
-              matched = {
-                league: String(ev.strLeague || 'Sports'),
-                name: String(ev.strEvent || `${ev.strHomeTeam} vs ${ev.strAwayTeam}`),
-                homeTeam: String(ev.strHomeTeam),
-                awayTeam: String(ev.strAwayTeam),
-                homeScore: String(ev.intHomeScore),
-                awayScore: String(ev.intAwayScore ?? '0'),
-                statusDetail: String(ev.strStatus || 'Final'),
-                completed: true,
-                date: String(ev.dateEvent || ''),
-              };
-              bestScore = 2;
-            }
-          }
-        } catch {}
+    if (bestTeam) {
+      const latestEv = await fetchLatestCompletedTeamMatch(bestTeam);
+      if (latestEv) {
+        matched = latestEv;
+        bestScore = 5;
       }
     }
   }
 
+  // If query asked generically for NBA/Premier League/NFL scoreboard without specific team name, return top active/final event
+  if (!matched && events.length > 0) {
+    const leagueMatch = events.find((e) => tokens.some((tok) => e.league.toLowerCase().includes(tok)));
+    if (leagueMatch) {
+      matched = leagueMatch;
+      bestScore = 1;
+    }
+  }
+
   if (!matched || bestScore === 0) {
-    const notFoundMsg = `No verified live or recent fixture matching "${queryStr}" was found on ESPN or TheSportsDB scoreboards.`;
+    const notFoundMsg = `No verified live or recent fixture matching "${queryStr}" was found on ESPN scoreboards.`;
     return res.status(404).json({
       status: 'not_found',
       found: false,
@@ -2628,7 +2725,7 @@ export async function handleMinerSportsScore(req: Request, res: Response): Promi
   }
 
   const scoreStr = `${matched.homeTeam} ${matched.homeScore} - ${matched.awayTeam} ${matched.awayScore}`;
-  const answer = `${matched.league}: ${scoreStr} (${matched.statusDetail}${matched.date ? `, ${matched.date.slice(0, 10)}` : ''}). Verified via live scoreboard telemetry.`;
+  const answer = `${matched.league}: ${scoreStr} (${matched.statusDetail}${matched.date ? `, ${matched.date.slice(0, 10)}` : ''}). Verified via live ESPN scoreboard data.`;
 
   res.status(200).json({
     status: 'success',
@@ -2648,7 +2745,7 @@ export async function handleMinerSportsScore(req: Request, res: Response): Promi
     signal: answer,
     confidence: 0.98,
     confidence_score: 0.98,
-    source: 'espn-sportsdb-live',
+    source: 'espn-live-api',
     as_of: nowIso,
     timestamp: nowIso,
   });

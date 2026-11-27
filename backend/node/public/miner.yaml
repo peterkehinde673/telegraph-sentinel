@@ -236,6 +236,13 @@ endpoints:
     intents:
       - CODE_REVIEW_GENERAL
 
+  - path: /api/v1/miner/sports-score
+    external_path: /api/v1/miner/sports-score
+    method: POST
+    description: SPORTS_SCORE_GENERAL. Real-time sports fixtures, live game telemetry, and verified final scores across NBA, NFL, MLB, NHL, and global football leagues.
+    intents:
+      - SPORTS_SCORE_GENERAL
+
 intent_mapping:
   CRYPTO_PRICE_USD:
     endpoint: /api/v1/miner/risk-assessment
@@ -532,6 +539,16 @@ intent_mapping:
       summary: { path: summary }
       signal: { path: signal }
       confidence_score: { path: confidence_score }
+  SPORTS_SCORE_GENERAL:
+    endpoint: /api/v1/miner/sports-score
+    output:
+      fixture: { path: fixture }
+      score: { path: score }
+      match_status: { path: match_status }
+      answer: { path: answer }
+      summary: { path: summary }
+      signal: { path: signal }
+      confidence_score: { path: confidence_score }
 
 input_schema:
   type: object
@@ -795,6 +812,7 @@ semantics:
     - FACT_CHECK_GENERAL
     - CORPORATE_REGISTRY_LOOKUP_GENERAL
     - CODE_REVIEW_GENERAL
+    - SPORTS_SCORE_GENERAL
 
 on_chain:
   description: Autonomous DeFi risk intelligence and multi-oracle evaluation signals.
