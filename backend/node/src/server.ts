@@ -11,10 +11,10 @@ import { saveAnalysis, listAnalyses } from './database';
 import { generateDefaultSentinelYaml, serializeToYaml, parseAndValidateYaml } from './telegraph/yaml';
 import { TELEGRAPH_REGISTRY_CONFIG, validateRegistrationParams, encodeRegistrationTransaction } from './telegraph/onchain';
 import { handleMinerRiskAssessment, fetchLiveCryptoPrice } from './miner_endpoint';
-import { handleMinerTvlLookup } from './tvl_oracle';
+import { handleMinerTvlLookup, warmupTvlDirectory } from './tvl_oracle';
 import { handleMinerWebSearch } from './web_search';
 import { handleMinerFraudRisk } from './fraud_risk';
-import { handleMinerYieldRate } from './yield_oracle';
+import { handleMinerYieldRate, warmupYieldPools } from './yield_oracle';
 import { handleMinerTransactionRisk } from './transaction_risk';
 import { handleMinerSanctionsScreening } from './sanctions_screening';
 import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
@@ -23,6 +23,7 @@ import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyE
 import { handleMinerIpReputation, handleMinerNewsSearch, handleMinerAcademicSearch, handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerHashprice, handleMinerGridPowerPrice, handleMinerChatCompletion, handleMinerResearchQuery, handleMinerFactCheck, handleMinerCorporateRegistry, handleMinerSmartContractAuditV2, handleMinerCodeReview, handleMinerSportsScore } from './new_intents';
 import { handleComparatorBatch } from './evaluator_endpoint';
 import { evaluateTokenForListing, getEvaluationHistory, getEvaluationById } from './apps/listing_desk';
+import { getTelemetrySnapshot, recordEndpointTelemetry } from './oracle_utils';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -32,8 +33,39 @@ server.keepAliveTimeout = 610000;
 server.headersTimeout = 620000;
 
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ type: ['application/json', 'application/*+json', 'text/plain'], limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+// Parse stringified JSON bodies sent with text/plain or missing content-type quirks
+app.use((req: Request, _res: Response, next: NextFunction) => {
+  if (typeof req.body === 'string') {
+    const trimmed = req.body.trim();
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      try {
+        req.body = JSON.parse(trimmed);
+      } catch {}
+    }
+  }
+  next();
+});
+
+// Lightweight request telemetry & slow/error observability across miner routes
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const startNs = process.hrtime.bigint();
+  res.on('finish', () => {
+    const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1e6;
+    const p = req.path || '/';
+    if (p.startsWith('/api/v1/miner') || (p !== '/health' && p !== '/api/status' && p !== '/api/metrics' && !p.startsWith('/assets'))) {
+      recordEndpointTelemetry(p, elapsedMs, res.statusCode);
+      if (elapsedMs > 2000) {
+        console.warn(`[MINER_SLOW] ${req.method} ${p} status=${res.statusCode} duration=${Math.round(elapsedMs)}ms`);
+      } else if (res.statusCode >= 500) {
+        console.warn(`[MINER_ERR] ${req.method} ${p} status=${res.statusCode} duration=${Math.round(elapsedMs)}ms`);
+      }
+    }
+  });
+  next();
+});
 
 // Serve Listing Desk Web App at /listing-desk directly
 app.get(['/listing-desk', '/listing-desk/'], (_req: Request, res: Response) => {
@@ -355,10 +387,28 @@ app.get('/api/v1/agent/listing-desk/report/:id', (req: Request, res: Response) =
   res.status(200).json(record);
 });
 
+app.get('/api/metrics', (_req: Request, res: Response) => res.status(200).json({ status: 'ok', service: 'sentinel-node-gateway', ...getTelemetrySnapshot(), timestamp: new Date().toISOString() }));
 app.get('/health', (_req: Request, res: Response) => res.status(200).json({ status: 'healthy', service: 'sentinel-node-gateway', timestamp: new Date().toISOString() }));
 app.all('/api/*', (req: Request, res: Response) => res.status(404).json({ error: `API route '${req.method} ${req.originalUrl}' not found`, status: 404 }));
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => res.status(err.status || 500).json({ error: err.message || 'Internal Server Error', status: err.status || 500 }));
 
+function warmupOracleCaches(): void {
+  Promise.allSettled([
+    warmupTvlDirectory(),
+    warmupYieldPools(),
+    fetchLiveCryptoPrice('BTC'),
+    fetchLiveCryptoPrice('ETH'),
+  ]).then((results) => {
+    const okCount = results.filter((r) => r.status === 'fulfilled').length;
+    console.log(`[Telegraph Sentinel] Background cache warmup completed (${okCount}/${results.length})`);
+  }).catch(() => {});
+}
+
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : config.port || 4000;
-server.listen(PORT, '0.0.0.0', () => console.log(`[Telegraph Sentinel] Server active on port ${PORT}`));
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`[Telegraph Sentinel] Server active on port ${PORT}`);
+  if (!process.env.DISABLE_BOOT_WARMUP) {
+    warmupOracleCaches();
+  }
+});
 export { app, server };

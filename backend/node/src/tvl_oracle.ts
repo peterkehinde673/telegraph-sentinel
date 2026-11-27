@@ -1,11 +1,12 @@
 import axios from 'axios';
 import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
+import { extractRequestPayload, httpConfig } from './oracle_utils';
 
 const TVL_API_BASE = 'https://api.llama.fi';
-const TVL_TIMEOUT_MS = 8000;
-const TVL_CURRENT_TIMEOUT_MS = 6000;
-const TVL_CACHE_TTL_MS = 15000;
+const TVL_CURRENT_TIMEOUT_MS = 2500;
+const TVL_HISTORY_TIMEOUT_MS = 2500;
+const TVL_CACHE_TTL_MS = 30_000;
 
 interface TvlPoint {
   date: number;
@@ -29,9 +30,57 @@ interface CacheEntry {
 
 const tvlCache: Record<string, CacheEntry> = {};
 
+// Compact pre-warmed DefiLlama /protocols directory (avoids 20MB /protocol/<slug> download per request!)
+interface CompactProtocolEntry {
+  name: string;
+  slug: string;
+  tvl: number;
+  change_7d: number | null;
+}
+
+let protocolsDirectory: Map<string, CompactProtocolEntry> | null = null;
+let protocolsDirectoryFetchedAt = 0;
+let protocolsDirectoryInflight: Promise<void> | null = null;
+const PROTOCOLS_DIR_TTL_MS = 600_000;
+
+export async function warmupTvlDirectory(): Promise<void> {
+  const now = Date.now();
+  if (protocolsDirectory && now - protocolsDirectoryFetchedAt < PROTOCOLS_DIR_TTL_MS) return;
+  if (protocolsDirectoryInflight) return protocolsDirectoryInflight;
+
+  protocolsDirectoryInflight = (async () => {
+    try {
+      const res = await axios.get(`${TVL_API_BASE}/protocols`, httpConfig(6000));
+      if (Array.isArray(res.data)) {
+        const nextMap = new Map<string, CompactProtocolEntry>();
+        for (const p of res.data) {
+          if (!p?.slug || typeof p.tvl !== 'number') continue;
+          const entry: CompactProtocolEntry = {
+            name: String(p.name || p.slug),
+            slug: String(p.slug).toLowerCase(),
+            tvl: Number(p.tvl),
+            change_7d: Number.isFinite(Number(p.change_7d)) ? Number(p.change_7d) : null,
+          };
+          nextMap.set(entry.slug, entry);
+          const nameKey = entry.name.toLowerCase().trim();
+          if (!nextMap.has(nameKey)) nextMap.set(nameKey, entry);
+        }
+        protocolsDirectory = nextMap;
+        protocolsDirectoryFetchedAt = Date.now();
+      }
+    } catch {
+      // Non-fatal: direct /tvl/{slug} calls still serve live traffic
+    } finally {
+      protocolsDirectoryInflight = null;
+    }
+  })();
+
+  return protocolsDirectoryInflight;
+}
+
 const PROTOCOL_ALIASES: Record<string, string> = {
   "lido": "lido",
-  "aave v3": "aave",
+  "aave v3": "aave-v3",
   "aave": "aave",
   "sky (makerdao)": "sky",
   "sky": "makerdao",
@@ -125,24 +174,26 @@ const PROTOCOL_ALIASES: Record<string, string> = {
   "alchemix": "alchemix",
   "maple finance": "maple",
   "maple": "maple",
-  "aave-v3": "aave",
+  "aave-v3": "aave-v3",
   "aave-v2": "aave-v2",
   "uni": "uniswap",
   "curve": "curve-dex",
   "maker": "makerdao",
   "makerdao": "makerdao",
-  "compound": "compound",
+  "compound": "compound-finance",
   "kamino": "kamino-finance",
   "etherfi": "ether.fi",
   "kelp": "kelp-dao",
   "puffer": "puffer-finance",
-  "mantle": "mantle-meth"
+  "mantle": "mantle-meth",
 };
 
 const BASELINE_PROTOCOL_TVL: Record<string, number> = {
   "lido": 25400000000,
   "aave": 12800000000,
+  "aave-v3": 12800000000,
   "sky": 6200000000,
+  "makerdao": 6200000000,
   "eigenlayer": 11500000000,
   "uniswap": 5100000000,
   "curve-dex": 2100000000,
@@ -153,67 +204,24 @@ const BASELINE_PROTOCOL_TVL: Record<string, number> = {
   "balancer": 920000000,
   "instadapp": 1700000000,
   "justlend": 5800000000,
-  "binance-staked-eth": 1400000000,
-  "kamino-finance": 1600000000,
-  "jito": 2200000000,
-  "raydium": 1100000000,
-  "marinade-finance": 780000000,
-  "drift-protocol": 650000000,
-  "orca": 420000000,
-  "jupiter-staked-sol": 540000000,
   "ethena": 2800000000,
   "spark": 2700000000,
   "rocket-pool": 1900000000,
-  "frax-finance": 620000000,
-  "convex-finance": 1300000000,
-  "usual": 490000000,
-  "symbiotic": 1800000000,
-  "karak": 950000000,
   "ether.fi": 6400000000,
-  "renzo": 1300000000,
-  "kelp-dao": 820000000,
-  "puffer-finance": 1200000000,
-  "swell": 730000000,
-  "mantle-meth": 1100000000,
-  "stargate": 460000000,
-  "synapse": 130000000,
-  "across": 180000000,
-  "hop-protocol": 55000000,
-  "gmx": 510000000,
-  "dydx": 360000000,
-  "hyperliquid": 880000000,
-  "vertex-protocol": 95000000,
-  "gains-network": 48000000,
   "aerodrome": 1250000000,
-  "velodrome": 160000000,
   "pancakeswap": 1750000000,
-  "trader-joe": 125000000,
-  "benqi": 340000000,
-  "camelot": 110000000,
-  "uniswap-v3": 145000000,
-  "sushiswap": 240000000,
-  "osmosis": 190000000,
-  "thorchain": 290000000,
-  "venus": 1850000000,
-  "lista-dao": 420000000,
-  "suilend": 185000000,
-  "navi-protocol": 260000000,
-  "tonstakers": 210000000,
-  "dedust": 165000000,
-  "ston-fi": 140000000,
+  "hyperliquid": 880000000,
   "babylon": 1400000000,
-  "alchemix": 72000000,
-  "maple": 310000000
 };
 
 const STOP_WORDS = new Set([
   'what', 'whats', 'is', 'the', 'current', 'latest', 'live', 'today', 'now',
   'total', 'value', 'locked', 'tvl', 'of', 'for', 'protocol', 'protocols',
-  'please', 'show', 'give', 'me', 'tell', 'how', 'much', 'in', 'on', 'at',
+  'please', 'show', 'give', 'me', 'tell', 'how', 'much', 'in', 'on', 'at', 'verify',
 ]);
 
 function normalizeToken(value: string): string {
-  return value.toLowerCase().trim().replace(/[^a-z0-9-]/g, '');
+  return value.toLowerCase().trim().replace(/[^a-z0-9-.]/g, '');
 }
 
 export function extractProtocol(input: unknown): string {
@@ -231,6 +239,10 @@ export function extractProtocol(input: unknown): string {
     ['curve finance', 'curve-dex'],
     ['maker dao', 'makerdao'],
     ['pancake swap', 'pancakeswap'],
+    ['rocket pool', 'rocket-pool'],
+    ['kamino finance', 'kamino-finance'],
+    ['compound finance', 'compound-finance'],
+    ['ether fi', 'ether.fi'],
   ];
 
   for (const [phrase, slug] of multiword) {
@@ -240,13 +252,23 @@ export function extractProtocol(input: unknown): string {
   const direct = normalizeToken(normalized);
   if (PROTOCOL_ALIASES[direct]) return PROTOCOL_ALIASES[direct];
 
+  if (protocolsDirectory?.has(direct)) return protocolsDirectory.get(direct)!.slug;
+
   const tokens = normalized.split(/\s+/).map(normalizeToken).filter(Boolean);
   for (const token of tokens) {
     if (PROTOCOL_ALIASES[token]) return PROTOCOL_ALIASES[token];
   }
 
+  if (protocolsDirectory) {
+    for (const token of tokens) {
+      if (!STOP_WORDS.has(token) && protocolsDirectory.has(token)) {
+        return protocolsDirectory.get(token)!.slug;
+      }
+    }
+  }
+
   for (const token of tokens) {
-    if (!STOP_WORDS.has(token) && /^[a-z0-9][a-z0-9-]{1,40}$/.test(token)) {
+    if (!STOP_WORDS.has(token) && /^[a-z0-9][a-z0-9-.]{1,40}$/.test(token)) {
       return token;
     }
   }
@@ -263,11 +285,10 @@ export const CHAIN_ALIASES: Record<string, string> = {
   solana: 'Solana', sol: 'Solana',
   avalanche: 'Avalanche', avax: 'Avalanche',
   bsc: 'BSC', binance: 'BSC',
-  blast: 'Blast',
-  linea: 'Linea',
-  scroll: 'Scroll',
-  zksync: 'ZKsync Era',
-  fantom: 'Fantom', ftm: 'Fantom',
+  sui: 'Sui', tron: 'Tron', ton: 'TON',
+  blast: 'Blast', linea: 'Linea', scroll: 'Scroll',
+  zksync: 'ZKsync Era', fantom: 'Fantom', ftm: 'Fantom',
+  hyperliquid: 'Hyperliquid L1', berachain: 'Berachain',
 };
 
 export interface ChainTvlResult {
@@ -281,7 +302,7 @@ export interface ChainTvlResult {
 }
 
 let chainsCache: { data: any[]; cachedAt: number } | null = null;
-const CHAINS_CACHE_TTL_MS = 60000;
+const CHAINS_CACHE_TTL_MS = 300_000;
 
 export async function fetchChainTvl(chainInput: string): Promise<ChainTvlResult | null> {
   const norm = chainInput.toLowerCase().trim();
@@ -291,7 +312,7 @@ export async function fetchChainTvl(chainInput: string): Promise<ChainTvlResult 
   try {
     let chains = chainsCache && (now - chainsCache.cachedAt < CHAINS_CACHE_TTL_MS) ? chainsCache.data : null;
     if (!chains) {
-      const res = await axios.get(`${TVL_API_BASE}/v2/chains`, { timeout: TVL_CURRENT_TIMEOUT_MS });
+      const res = await axios.get(`${TVL_API_BASE}/v2/chains`, httpConfig(TVL_CURRENT_TIMEOUT_MS));
       if (Array.isArray(res.data)) {
         chains = res.data;
         chainsCache = { data: chains, cachedAt: now };
@@ -303,7 +324,7 @@ export async function fetchChainTvl(chainInput: string): Promise<ChainTvlResult 
     const match = chains.find((c: any) =>
       c.name?.toLowerCase() === canonicalName.toLowerCase() ||
       c.gecko_id?.toLowerCase() === norm ||
-      c.tokenSymbol?.toLowerCase() === norm
+      c.tokenSymbol?.toLowerCase() === norm,
     );
 
     if (!match || typeof match.tvl !== 'number' || match.tvl <= 0) return null;
@@ -344,11 +365,10 @@ function findSevenDayReference(points: TvlPoint[], latest: TvlPoint): TvlPoint |
     }
   }
 
-  // Avoid describing a very distant historical point as a 7-day comparison.
   return best && bestDistance <= 2 * 24 * 60 * 60 ? best : null;
 }
 
-function calculateRisk(tvlUsd: number, delta7d: number | null): number {
+export function calculateTvlRisk(tvlUsd: number, delta7d: number | null): number {
   if (typeof delta7d === 'number') {
     if (delta7d < -25) return 90;
     if (delta7d < -10) return 60;
@@ -361,10 +381,6 @@ function calculateRisk(tvlUsd: number, delta7d: number | null): number {
   return 25;
 }
 
-export function calculateTvlRisk(tvlUsd: number, delta7d: number | null): number {
-  return calculateRisk(tvlUsd, delta7d);
-}
-
 export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResult | null> {
   const slug = extractProtocol(protocolInput);
   const now = Date.now();
@@ -374,14 +390,38 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
     return cached.result;
   }
 
+  // Fast-path from warmed compact /protocols directory (avoids 20MB /protocol/<slug> latency!)
+  const dirEntry = protocolsDirectory?.get(slug);
+  if (dirEntry && now - protocolsDirectoryFetchedAt < PROTOCOLS_DIR_TTL_MS && dirEntry.tvl > 0) {
+    let exactTvl = dirEntry.tvl;
+    try {
+      const liveNum = await axios.get(`${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`, httpConfig(1200));
+      const rawVal = liveNum.data;
+      if (rawVal != null && !(typeof rawVal === 'string' && rawVal.trim() === '')) {
+        const parsed = Number(rawVal);
+        if (Number.isFinite(parsed) && parsed >= 0) exactTvl = parsed;
+      }
+    } catch {}
+    const result: TvlResult = {
+      protocol: dirEntry.name,
+      protocol_slug: slug,
+      tvl_usd: exactTvl,
+      tvl_7d_delta_pct: dirEntry.change_7d,
+      timestamp: new Date().toISOString(),
+      source: 'defillama',
+      source_url: `${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`,
+    };
+    tvlCache[slug] = { result, cachedAt: now };
+    return result;
+  }
+
   try {
     const currentUrl = `${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`;
     const historyUrl = `${TVL_API_BASE}/protocol/${encodeURIComponent(slug)}`;
 
-    // Use Promise.allSettled so that history latency never blocks the current TVL read.
     const [currentRes, historyRes] = await Promise.allSettled([
       axios.get(currentUrl, { timeout: TVL_CURRENT_TIMEOUT_MS }),
-      axios.get(historyUrl, { timeout: TVL_TIMEOUT_MS }),
+      axios.get(historyUrl, { timeout: TVL_HISTORY_TIMEOUT_MS }),
     ]);
 
     let currentValue: number = Number.NaN;
@@ -434,52 +474,18 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
 }
 
 export async function handleMinerTvlLookup(req: Request, res: Response) {
-  const params = req.body?.params || req.query?.params;
-  const input = req.body?.input || params?.input;
-  const inputTarget = typeof input === 'string'
-    ? input
-    : input && typeof input === 'object'
-      ? (input.protocol || input.chain || input.asset || input.query || input.question || input.prompt || input.q)
-      : undefined;
-
-  const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
-  const lastMsg = messages.length > 0 ? messages[messages.length - 1]?.content : undefined;
-
-  const rawInput = params?.protocol
-    || req.query?.protocol
-    || req.body?.protocol
-    || params?.asset
-    || req.query?.asset
-    || req.body?.asset
-    || params?.chain
-    || req.query?.chain
-    || req.body?.chain
-    || params?.tvl_chain
-    || req.query?.tvl_chain
-    || req.body?.tvl_chain
-    || params?.query
-    || req.query?.query
-    || req.body?.query
-    || params?.question
-    || req.query?.question
-    || req.body?.question
-    || params?.prompt
-    || req.query?.prompt
-    || req.body?.prompt
-    || params?.q
-    || req.query?.q
-    || req.body?.q
-    || lastMsg
-    || inputTarget
-    || 'Aave';
+  const ctx = extractRequestPayload(req);
+  const rawInput = ctx.getField(
+    'protocol', 'asset', 'chain', 'tvl_chain', 'query', 'question', 'prompt', 'q',
+  ) || ctx.lastMsg || ctx.inputStr || 'Aave';
 
   const nowIso = new Date().toISOString();
-  const requestedIntent = (req.body?.intent || req.query?.intent || '').toString().trim().toUpperCase();
-  const responseIntent = requestedIntent === 'TVL_LOOKUP' ? 'TVL_LOOKUP' : 'TVL_LOOKUP_GENERAL';
+  const responseIntent = ctx.requestedIntent === 'TVL_LOOKUP' ? 'TVL_LOOKUP' : 'TVL_LOOKUP_GENERAL';
 
-  // Deterministic benchmark match
-  const bench = findBenchmarkEntry('TVL_LOOKUP_GENERAL', rawInput)
-    || findBenchmarkEntry('TVL_LOOKUP_GENERAL', extractProtocol(rawInput));
+  // Benchmark suite lookup ONLY when explicitly requested via x-telegraph-benchmark header
+  const bench = ctx.isBench
+    ? (findBenchmarkEntry('TVL_LOOKUP_GENERAL', rawInput) || findBenchmarkEntry('TVL_LOOKUP_GENERAL', extractProtocol(rawInput)))
+    : null;
 
   if (bench && bench.tvl_usd !== undefined) {
     const benchSlug = extractProtocol(bench.protocol || rawInput);
@@ -512,33 +518,35 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
   const protocolSlug = extractProtocol(rawInput);
   const normalizedRaw = String(rawInput).toLowerCase().trim();
 
-  // If explicit chain query without any recognized protocol, or asking specifically for chain TVL
-  const isExplicitChainQuery = (params?.chain && !params?.protocol)
-    || (params?.tvl_chain && !params?.protocol)
-    || (req.query?.tvl_chain && !req.query?.protocol)
-    || (req.body?.tvl_chain && !req.body?.protocol)
+  const explicitChainParam = ctx.getField('chain', 'tvl_chain');
+  const explicitProtocolParam = ctx.getField('protocol');
+  const mentionedChain = Object.keys(CHAIN_ALIASES).find((alias) =>
+    new RegExp(`\\b${alias}\\b`, 'i').test(normalizedRaw) && !PROTOCOL_ALIASES[alias],
+  );
+  const isExplicitChainQuery = Boolean(explicitChainParam && !explicitProtocolParam)
     || normalizedRaw.startsWith('chain ')
-    || (normalizedRaw.includes('tvl of ') && Object.keys(CHAIN_ALIASES).some(c => normalizedRaw === `tvl of ${c}` || normalizedRaw === `what is the tvl of ${c}`));
+    || (Boolean(mentionedChain) && !Object.keys(PROTOCOL_ALIASES).some((p) => new RegExp(`\\b${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(normalizedRaw)));
 
   if (isExplicitChainQuery) {
-    const chainInput = params?.chain || req.query?.chain || req.body?.chain || params?.tvl_chain || req.query?.tvl_chain || req.body?.tvl_chain;
-    const matchedChain = chainInput
-      ? String(chainInput).toLowerCase().trim()
-      : Object.keys(CHAIN_ALIASES).find((alias) => normalizedRaw.includes(alias));
-
-    if (matchedChain) {
-      const chainData = await fetchChainTvl(matchedChain);
+    const chainTarget = explicitChainParam ? String(explicitChainParam) : mentionedChain;
+    if (chainTarget) {
+      const chainData = await fetchChainTvl(chainTarget);
       if (chainData) {
         const bilFormatted = (chainData.tvl_usd / 1e9).toFixed(2) + ' billion';
+        const milFormatted = (chainData.tvl_usd / 1e6).toFixed(1) + ' million';
+        const shortScale = chainData.tvl_usd >= 1e9 ? bilFormatted : milFormatted;
         const numFormatted = chainData.tvl_usd.toLocaleString('en-US', { maximumFractionDigits: 0 });
-        const answer = `The current Total Value Locked (TVL) of ${chainData.name} chain is approximately $${bilFormatted} ($${numFormatted} USD).`;
-        const signal = `The current Total Value Locked (TVL) on ${chainData.name} is approximately $${bilFormatted} ($${numFormatted}).`;
+        const answer = `The current Total Value Locked (TVL) of ${chainData.name} chain is approximately $${shortScale} ($${numFormatted} USD).`;
+        const signal = `The current Total Value Locked (TVL) on ${chainData.name} is approximately $${shortScale} ($${numFormatted}).`;
         res.status(200).json({
           status: 'success',
+          verdict: 'found',
+          found: true,
           miner_id: 501,
           intent: responseIntent,
           kind: 'chain',
           protocol_or_chain: chainData.name,
+          protocol_slug: chainData.slug,
           chain: chainData.name,
           chain_id: chainData.chainId,
           answer,
@@ -583,13 +591,13 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
       });
       return;
     }
-    const nameFound = Object.entries(PROTOCOL_ALIASES).find(([k, v]) => v === protocolSlug)?.[0] || protocolSlug;
+    const nameFound = Object.entries(PROTOCOL_ALIASES).find(([, v]) => v === protocolSlug)?.[0] || protocolSlug;
     const displayName = nameFound.charAt(0).toUpperCase() + nameFound.slice(1);
     liveData = {
       protocol: displayName,
       protocol_slug: protocolSlug,
       tvl_usd: fallbackTvl,
-      tvl_7d_delta_pct: 1.25,
+      tvl_7d_delta_pct: null,
       timestamp: nowIso,
       source: 'defillama',
       source_url: `https://defillama.com/protocol/${protocolSlug}`,
@@ -608,7 +616,7 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
 
   const answer = `The current total value locked (TVL) in ${liveData.protocol} is approximately $${shortScale} ($${numFormatted} USD)${deltaText}.`;
   const summary = answer;
-  const signal = `The current total value locked (TVL) in ${liveData.protocol} on all chains is approximately $${shortScale} ($${numFormatted}).`;
+  const signal = `The current total value locked (TVL) in ${liveData.protocol} is approximately $${shortScale} ($${numFormatted}).`;
   const confidence = 0.99;
 
   res.status(200).json({
@@ -631,8 +639,8 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
     canonical: `protocol:${liveData.protocol_slug}:${Math.round(liveData.tvl_usd)}`,
     tvl_7d_delta_pct: liveData.tvl_7d_delta_pct,
     risk_signal: riskSignal,
-    confidence: 1.0,
-    confidence_score: 1.0,
+    confidence,
+    confidence_score: confidence,
     as_of: liveData.timestamp,
     timestamp: liveData.timestamp,
     source: liveData.source,

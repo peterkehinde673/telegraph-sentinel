@@ -27,6 +27,7 @@ if (calculateWebRisk(incident) !== 85) throw new Error('Incident web-risk classi
 
 async function runFallbackTests() {
   const originalPost = axios.post;
+  const originalGet = axios.get;
   const previousGeminiKey = process.env.GEMINI_API_KEY;
   const previousTavilyKey = process.env.TAVILY_API_KEY;
   const previousModel = process.env.GEMINI_SEARCH_MODEL;
@@ -74,10 +75,14 @@ async function runFallbackTests() {
     (axios as any).post = async () => {
       throw { response: { status: 404 }, message: 'Provider unavailable' };
     };
+    (axios as any).get = async () => {
+      throw { response: { status: 503 }, message: 'Keyless search unreachable' };
+    };
     const unavailable = await searchWeb('fallback regression query 2');
-    if (unavailable !== null) throw new Error('WEB_SEARCH must return unavailable when both providers fail');
+    if (unavailable !== null) throw new Error('WEB_SEARCH must return unavailable when all providers fail');
   } finally {
     (axios as any).post = originalPost;
+    (axios as any).get = originalGet;
     console.warn = originalWarn;
     if (previousGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previousGeminiKey;
@@ -98,12 +103,23 @@ function createResponse() {
 }
 
 async function runHandlerAliasTests() {
+  const originalGet = axios.get;
   const previousGeminiKey = process.env.GEMINI_API_KEY;
   const previousTavilyKey = process.env.TAVILY_API_KEY;
   delete process.env.GEMINI_API_KEY;
   delete process.env.TAVILY_API_KEY;
 
   try {
+    // 1. Keyless live search succeeds across query/body/input parameter shapes
+    (axios as any).get = async (url: string) => {
+      if (url.includes('news.google.com/rss')) {
+        return {
+          data: '<rss><channel><item><title>Bitcoin ETF Sees Fresh Inflows</title><link>https://example.com/btc-etf</link><pubDate>Mon, 20 Nov 2026 10:00:00 GMT</pubDate><description>Spot ETF activity expanded.</description></item></channel></rss>',
+        };
+      }
+      throw new Error('offline mock');
+    };
+
     for (const reqMock of [
       { query: { q: 'crypto news' } },
       { body: { query: 'crypto news' } },
@@ -112,20 +128,40 @@ async function runHandlerAliasTests() {
     ]) {
       const res = createResponse();
       await handleMinerWebSearch(reqMock as any, res as any);
-      if (res.statusCode !== 503 || res.body.status !== 'unavailable') {
-        throw new Error(`Unconfigured web search must return HTTP 503 unavailable for ${JSON.stringify(reqMock)}`);
+      if (res.statusCode !== 200 || res.body.status !== 'success') {
+        throw new Error(`Keyless live search must succeed across aliases for ${JSON.stringify(reqMock)}, got ${res.statusCode}`);
       }
-      if (!Array.isArray(res.body.hits) || !Array.isArray(res.body.results)) {
-        throw new Error('Both hits and results arrays must be present in response');
-      }
-      if (res.body.confidence !== 0.0 || res.body.confidence_score !== 0.0) {
-        throw new Error('Unavailable search must report 0.0 confidence');
+      if (!Array.isArray(res.body.hits) || !Array.isArray(res.body.results) || res.body.results.length === 0) {
+        throw new Error('Both hits and results arrays must be populated on success');
       }
       if (!res.body.summary || res.body.summary !== res.body.answer) {
         throw new Error('summary and answer must match');
       }
+      if (typeof res.body.confidence !== 'number' || res.body.confidence !== res.body.confidence_score || res.body.confidence <= 0) {
+        throw new Error('confidence and confidence_score must match and be positive');
+      }
+    }
+
+    // 2. When ALL providers (configured + keyless) fail, return honest HTTP 503 unavailable
+    (axios as any).get = async () => {
+      throw new Error('All upstream feeds unreachable');
+    };
+    const unavailableRes = createResponse();
+    await handleMinerWebSearch({ query: { q: 'all providers offline query' } } as any, unavailableRes as any);
+    if (unavailableRes.statusCode !== 503 || unavailableRes.body.status !== 'unavailable') {
+      throw new Error(`All-provider failure must return HTTP 503 unavailable, got ${unavailableRes.statusCode}`);
+    }
+    if (!Array.isArray(unavailableRes.body.hits) || !Array.isArray(unavailableRes.body.results)) {
+      throw new Error('Both hits and results arrays must be present in unavailable response');
+    }
+    if (unavailableRes.body.confidence !== 0.0 || unavailableRes.body.confidence_score !== 0.0) {
+      throw new Error('Unavailable search must report 0.0 confidence');
+    }
+    if (!unavailableRes.body.summary || unavailableRes.body.summary !== unavailableRes.body.answer) {
+      throw new Error('summary and answer must match');
     }
   } finally {
+    (axios as any).get = originalGet;
     if (previousGeminiKey !== undefined) process.env.GEMINI_API_KEY = previousGeminiKey;
     if (previousTavilyKey !== undefined) process.env.TAVILY_API_KEY = previousTavilyKey;
   }

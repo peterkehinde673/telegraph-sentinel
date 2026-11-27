@@ -29,9 +29,9 @@ async function runHandlerTests() {
       if (response.statusCode !== 200 || response.body.status !== 'success') {
         throw new Error(`TVL payload lookup failed for ${JSON.stringify(body)}`);
       }
-      // Accept either mocked live data (1M) or benchmark data (billions) since benchmark matching takes priority
-      if (typeof response.body.tvl_usd !== 'number' || response.body.tvl_usd <= 0) {
-        throw new Error(`TVL payload returned invalid tvl_usd for ${JSON.stringify(body)}`);
+      // Live TVL lookup without x-telegraph-benchmark header must return exact mocked live figure (1M)
+      if (typeof response.body.tvl_usd !== 'number' || response.body.tvl_usd !== 1_000_000) {
+        throw new Error(`TVL payload returned invalid tvl_usd for ${JSON.stringify(body)}: got ${response.body.tvl_usd}`);
       }
       const expectedSlug = 'protocol' in body ? 'aave' : 'query' in body ? 'uniswap' : 'aave';
       if (response.body.protocol_slug !== expectedSlug) throw new Error('TVL payload resolved the wrong protocol');
