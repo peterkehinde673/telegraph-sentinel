@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { callGeminiContent, resetGeminiClientState } from '../src/gemini_client';
+import { handleMinerChatCompletion } from '../src/new_intents';
 import { getTelemetrySnapshot, sanitizeSecretError } from '../src/oracle_utils';
 
 function assert(cond: boolean, message: string): void {
@@ -100,6 +101,49 @@ async function runGeminiClientTests(): Promise<void> {
     assert(groundedDenied === null, 'Grounded call should return null when grounding is denied');
     const plainOk = await callGeminiContent({ prompt: 'Static reasoning query', useSearchGrounding: false, timeoutMs: 3000 });
     assert(plainOk?.text === 'Plain generation succeeded cleanly.', 'Plain generateContent should still work when grounding is blocked');
+
+    // 5. Chat completion prompt must never force closed-book RAG refusal when Wikipedia snippet is tangential
+    let capturedChatPrompt = '';
+    (axios as any).get = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return {
+          data: { models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] },
+        };
+      }
+      if (url.includes('wikipedia.org')) {
+        return {
+          data: {
+            query: {
+              pages: {
+                1: { title: 'Ethereum', index: 1, fullurl: 'https://en.wikipedia.org/wiki/Ethereum', extract: 'Ethereum is a decentralized blockchain with smart contract functionality.' },
+              },
+            },
+          },
+        };
+      }
+      throw new Error('unexpected GET');
+    };
+    (axios as any).post = async (_url: string, body: any) => {
+      if (body?.tools) {
+        throw { response: { status: 429, data: { error: { message: 'Quota exceeded for search grounding' } } } };
+      }
+      capturedChatPrompt = String(body?.contents?.[0]?.parts?.[0]?.text || '');
+      return {
+        data: { candidates: [{ content: { parts: [{ text: 'EIP-4844 introduces blob-carrying transactions to slash L2 data availability fees.' }] } }] },
+      };
+    };
+    const chatRes = {
+      statusCode: 200,
+      body: undefined as any,
+      status(code: number) { this.statusCode = code; return this; },
+      json(body: any) { this.body = body; return this; },
+    };
+    await handleMinerChatCompletion({ body: { prompt: 'Explain EIP-4844 proto-danksharding benefits' } } as any, chatRes as any);
+    assert(chatRes.statusCode === 200 && chatRes.body?.source === 'gemini+wikipedia', 'Chat completion must synthesize with Gemini over Wikipedia fallback');
+    assert(
+      capturedChatPrompt.includes('established factual and technical knowledge') && !capturedChatPrompt.includes('not present in the context'),
+      'Chat synthesis prompt must allow established technical knowledge instead of closed-book context refusal',
+    );
 
     console.log('✓ Gemini client auto-discovery, model fallback, cooldown, and telemetry tests passed.');
   } finally {

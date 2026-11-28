@@ -1763,10 +1763,10 @@ export async function handleMinerChatCompletion(req: Request, res: Response) {
     } else {
       if (getGeminiApiKey()) {
         const evidenceCtx = grounded.grounded && grounded.hits.length > 0
-          ? `\n\nRetrieved live reference snippets (${grounded.provider}):\n${grounded.hits.slice(0, 3).map((h) => `- ${h.title}: ${h.content.slice(0, 350)}`).join('\n')}`
+          ? `\n\nOptional reference snippets (${grounded.provider}, may be partial or tangential):\n${grounded.hits.slice(0, 3).map((h) => `- ${h.title}: ${h.content.slice(0, 350)}`).join('\n')}`
           : '';
         const gemSynth = await queryGeminiGrounded(
-          'Answer the user prompt directly, concisely, and accurately (at most 4 sentences). Prefer the retrieved reference snippets when relevant and do not invent live market numbers not present in the context.',
+          'Answer the user prompt directly, concisely, and accurately (at most 4 sentences) using established factual and technical knowledge alongside any relevant details in the optional reference snippets below. Never reply that the provided context lacks information—answer directly unless asked for unverified real-time market or breaking price data.',
           `${prompt}${evidenceCtx}`,
           false,
           5500,
@@ -1884,8 +1884,8 @@ export async function handleMinerResearchQuery(req: Request, res: Response) {
     if (grounded.provider !== 'gemini-grounded' && getGeminiApiKey()) {
       const synthCtx = grounded.hits.slice(0, 4).map((h, i) => `[${i + 1}] ${h.title}: ${h.content.slice(0, 300)}`).join('\n');
       const gemSynth = await queryGeminiGrounded(
-        'Write a crisp, objective 2-3 sentence executive research summary answering the topic using ONLY the verified literature and encyclopedic context below.',
-        `Topic: ${queryStr}\n\nSources:\n${synthCtx}`,
+        'Write a crisp, objective 2-3 sentence executive research summary explaining the topic. Incorporate relevant findings from the retrieved sources below alongside established domain knowledge. Never say the context lacks information, and do not fabricate paper titles, DOIs, or live statistics.',
+        `Topic: ${queryStr}\n\nRetrieved Sources:\n${synthCtx}`,
         false,
         5500,
       );
