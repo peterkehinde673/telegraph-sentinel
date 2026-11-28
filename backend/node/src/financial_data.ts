@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
 import { ASSET_NAMES, COINGECKO_IDS, extractAsset, PAPRIKA_IDS } from './miner_endpoint';
 import { extractRequestPayload, safeGet, SWRMapCache, withDeadline } from './oracle_utils';
+import { callGeminiContent, getGeminiApiKey } from './gemini_client';
 
 interface FinancialSnapshot {
   asset: string;
@@ -156,6 +157,39 @@ export async function handleMinerFinancialData(req: Request, res: Response) {
 
   const isLive = snapshot.source !== 'none' && snapshot.source !== 'baseline-reference';
   const confidence = snapshot.source === 'none' ? 0.5 : isLive ? 0.99 : 0.85;
+
+  // If crypto lookup failed (source: none), try Gemini as a fallback for general finance queries
+  if (snapshot.source === 'none' && getGeminiApiKey()) {
+    try {
+      const gemRes = await callGeminiContent({
+        prompt: `You are a financial data oracle. Answer concisely with factual financial data only (1–3 sentences). Include current price, market cap or key metric if known. Do not refuse.\n\nProvide current financial market data for: ${rawAsset}`,
+        useSearchGrounding: false,
+        timeoutMs: 5000,
+      });
+      if (gemRes?.text) {
+        const gemAnswer = gemRes.text.slice(0, 400);
+        return res.status(200).json({
+          status: 'success',
+          miner_id: 501,
+          intent: 'FINANCIAL_DATA_GENERAL',
+          asset: sym,
+          name: ASSET_NAMES[sym] || sym,
+          price_usd: snapshot.price_usd,
+          market_cap_usd: snapshot.market_cap_usd,
+          volume_24h_usd: snapshot.volume_24h_usd,
+          metrics: gemAnswer,
+          answer: gemAnswer,
+          summary: gemAnswer,
+          signal: gemAnswer,
+          confidence: 0.82,
+          confidence_score: 0.82,
+          source: 'gemini-financial',
+          as_of: nowIso,
+          timestamp: nowIso,
+        });
+      }
+    } catch { /* fall through to original answer */ }
+  }
 
   const answer = snapshot.market_cap_usd > 0
     ? `${snapshot.name} (${snapshot.asset}) market capitalization is $${snapshot.market_cap_usd.toLocaleString('en-US')} USD with 24h trading volume of $${snapshot.volume_24h_usd.toLocaleString('en-US')} USD. (${snapshot.metrics}). Source: ${snapshot.source}.`
