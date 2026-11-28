@@ -277,6 +277,47 @@ export function recordEndpointTelemetry(pathKey: string, durationMs: number, sta
   routeStats.set(pathKey, stat);
 }
 
+export interface ProviderTelemetryState {
+  configured: boolean;
+  configured_model?: string;
+  active_model?: string | null;
+  available_flash_models?: string[];
+  grounding_status?: 'ok' | 'unavailable_or_restricted' | 'untested';
+  last_status: 'ok' | 'error' | 'untested';
+  last_http_status: number | null;
+  last_error: string | null;
+  last_checked_at: string | null;
+}
+
+const providerStats: Record<string, Partial<ProviderTelemetryState>> = {};
+
+export function sanitizeSecretError(raw: unknown): string {
+  return String(raw ?? 'Unknown provider error')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED_API_KEY]')
+    .replace(/tvly-[0-9A-Za-z_-]{10,}/gi, '[REDACTED_API_KEY]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
+    .replace(/([?&](?:api[_-]?key|key)=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/(api[_-]?key\s*[:=]\s*)[^\s,;]+/gi, '$1[REDACTED]')
+    .trim()
+    .slice(0, 240);
+}
+
+export function recordProviderTelemetry(
+  provider: 'gemini' | 'tavily',
+  update: Partial<ProviderTelemetryState>,
+): void {
+  const prev = providerStats[provider] || {};
+  providerStats[provider] = {
+    ...prev,
+    ...update,
+    last_error: update.last_error !== undefined
+      ? (update.last_error ? sanitizeSecretError(update.last_error) : null)
+      : (prev.last_error ?? null),
+    last_checked_at: update.last_checked_at ?? new Date().toISOString(),
+  };
+}
+
 export function getTelemetrySnapshot() {
   const routes: Record<string, any> = {};
   for (const [k, s] of routeStats.entries()) {
@@ -290,9 +331,31 @@ export function getTelemetrySnapshot() {
       last_at: s.lastAt,
     };
   }
+  const gemState = providerStats.gemini || {};
+  const tavState = providerStats.tavily || {};
   return {
     uptime_sec: Math.round(process.uptime()),
     memory_mb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+    providers: {
+      gemini: {
+        configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+        configured_model: process.env.GEMINI_SEARCH_MODEL?.trim() || 'auto',
+        active_model: gemState.active_model ?? null,
+        available_flash_models: gemState.available_flash_models ?? [],
+        grounding_status: gemState.grounding_status ?? 'untested',
+        last_status: gemState.last_status ?? 'untested',
+        last_http_status: gemState.last_http_status ?? null,
+        last_error: gemState.last_error ?? null,
+        last_checked_at: gemState.last_checked_at ?? null,
+      },
+      tavily: {
+        configured: Boolean(process.env.TAVILY_API_KEY?.trim()),
+        last_status: tavState.last_status ?? 'untested',
+        last_http_status: tavState.last_http_status ?? null,
+        last_error: tavState.last_error ?? null,
+        last_checked_at: tavState.last_checked_at ?? null,
+      },
+    },
     routes,
   };
 }

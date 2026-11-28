@@ -225,8 +225,8 @@ The table below lists every environment variable the service reads.
 | `TELEGRAPH_REGISTRY_ADDRESS` | No | On-chain registry contract address |
 | `WALLET_PRIVATE_KEY` | Yes | x402 payment wallet (must have ETH for fees) |
 | `X402_FACILITATOR_URL` | No | Defaults to `https://facilitator.x402.org` |
-| `GEMINI_API_KEY` | Recommended | Enables Gemini 2.5 Flash grounded web search for `WEB_SEARCH`, `FACT_CHECK`, `RESEARCH_QUERY`, `KNOWLEDGE_BASE`, `CHAT` — without it these fall back to keyless RSS/public APIs |
-| `GEMINI_SEARCH_MODEL` | No | Defaults to `gemini-2.5-flash` |
+| `GEMINI_API_KEY` | Recommended | Enables Gemini grounded web search & AI synthesis for `WEB_SEARCH`, `FACT_CHECK`, `RESEARCH_QUERY`, `CHAT_COMPLETION`, `CODE_REVIEW`, `NEWS_SEARCH` — without it these fall back to keyless RSS/public APIs |
+| `GEMINI_SEARCH_MODEL` | No | Defaults to automatic discovery of active Gemini Flash models (`auto`) |
 | `TAVILY_API_KEY` | Recommended | Secondary web-search fallback when Gemini is unavailable |
 | `PYTHON_ENGINE_URL` | No | URL of the FastAPI risk engine (optional sidecar) |
 | `UPSTREAM_EXECUTOR_URL` | No | Cloudflare tunnel URL for the evaluator |

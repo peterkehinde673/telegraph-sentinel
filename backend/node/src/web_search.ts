@@ -1,10 +1,10 @@
 import axios from 'axios';
 import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
+import { callGeminiContent } from './gemini_client';
 import { fetchGroundedKnowledge } from './knowledge_engine';
-import { extractRequestPayload, httpConfig } from './oracle_utils';
+import { extractRequestPayload, httpConfig, recordProviderTelemetry, sanitizeSecretError } from './oracle_utils';
 
-const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const TAVILY_API_URL = 'https://api.tavily.com/search';
 const SEARCH_TIMEOUT_MS = 8000;
 const SEARCH_CACHE_TTL_MS = 45_000;
@@ -31,18 +31,9 @@ interface CacheEntry {
 const searchCache: Record<string, CacheEntry> = {};
 const inflightSearches = new Map<string, Promise<WebSearchResult | null>>();
 
-function getGeminiApiKey(): string | null {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  return key || null;
-}
-
 function getTavilyApiKey(): string | null {
   const key = process.env.TAVILY_API_KEY?.trim();
   return key || null;
-}
-
-function getGeminiModel(): string {
-  return process.env.GEMINI_SEARCH_MODEL?.trim() || 'gemini-2.5-flash';
 }
 
 function createBrief(text: string): string {
@@ -115,116 +106,44 @@ function buildFreshAnswer(
   return summaries.join(' ');
 }
 
-function extractGeminiText(data: any): string {
-  const parts = Array.isArray(data?.candidates?.[0]?.content?.parts)
-    ? data.candidates[0].content.parts
-    : [];
-  return parts
-    .map((part: any) => typeof part?.text === 'string' ? part.text : '')
-    .filter(Boolean)
-    .join(' ')
-    .trim();
-}
-
-function extractGeminiSources(data: any, answer: string): WebSearchResult['results'] {
-  const metadata = data?.candidates?.[0]?.groundingMetadata;
-  const chunks = Array.isArray(metadata?.groundingChunks) ? metadata.groundingChunks : [];
-  const supports = Array.isArray(metadata?.groundingSupports) ? metadata.groundingSupports : [];
-  const supportedChunkIndexes = new Set<number>();
-
-  for (const support of supports) {
-    for (const index of Array.isArray(support?.groundingChunkIndices) ? support.groundingChunkIndices : []) {
-      if (Number.isInteger(index)) supportedChunkIndexes.add(index);
-    }
-  }
-
-  const seen = new Set<string>();
-  const results: WebSearchResult['results'] = [];
-
-  chunks.forEach((chunk: any, index: number) => {
-    const web = chunk?.web;
-    const url = typeof web?.uri === 'string' ? web.uri : '';
-    if (!url || seen.has(url)) return;
-
-    seen.add(url);
-    results.push({
-      title: String(web?.title || url).slice(0, 300),
-      url,
-      content: answer.slice(0, 1200),
-      score: supportedChunkIndexes.has(index) ? 1 : 0.75,
-    });
-  });
-
-  return results.slice(0, 5);
-}
-
 async function searchWithGemini(query: string): Promise<WebSearchResult | null> {
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) return null;
+  const prompt = [
+    'Answer the user query as a concise factual web-search result.',
+    'Use Google Search grounding and prefer authoritative or primary sources.',
+    'For latest/current/recent questions, prioritize the newest relevant evidence and include the concrete date when useful.',
+    'State exact numbers, names, and dates when the sources support them.',
+    'Do not speculate or invent missing facts. Keep the final answer to at most 3 concise sentences.',
+    '',
+    `User query: ${query}`,
+  ].join('\n');
 
-  try {
-    const response = await axios.post(
-      `${GEMINI_API_BASE}/${encodeURIComponent(getGeminiModel())}:generateContent`,
-      {
-        contents: [{
-          role: 'user',
-          parts: [{
-            text: [
-              'Answer the user query as a concise factual web-search result.',
-              'Use Google Search grounding and prefer authoritative or primary sources.',
-              'For latest/current/recent questions, prioritize the newest relevant evidence and include the concrete date when useful.',
-              'State exact numbers, names, and dates when the sources support them.',
-              'Do not speculate or invent missing facts. Keep the final answer to at most 3 concise sentences.',
-              '',
-              `User query: ${query}`,
-            ].join('\n'),
-          }],
-        }],
-        tools: [{ google_search: {} }],
-        generationConfig: {
-          temperature: 0.1,
-        },
-      },
-      httpConfig(SEARCH_TIMEOUT_MS, {
-        headers: {
-          'x-goog-api-key': apiKey,
-          'Content-Type': 'application/json',
-        },
-      }),
-    );
+  const gem = await callGeminiContent({
+    prompt,
+    useSearchGrounding: true,
+    timeoutMs: SEARCH_TIMEOUT_MS,
+    maxSources: 5,
+    onFailure: ({ model, status, providerMessage }) => {
+      console.warn('[WEB_SEARCH_GEMINI_FALLBACK]', JSON.stringify({
+        model: model.slice(0, 100),
+        status,
+        providerMessage,
+      }));
+    },
+  });
+  if (!gem?.text) return null;
 
-    const data = response.data || {};
-    const answer = extractGeminiText(data);
-    if (!answer) return null;
-
-    const results = extractGeminiSources(data, answer);
-
-    return {
-      query,
-      answer,
-      results,
-      timestamp: new Date().toISOString(),
-      source: 'gemini',
-    };
-  } catch (error: any) {
-    // Log only allowlisted diagnostic fields; never serialize request config, headers, or the full error.
-    const providerMessage = error?.response?.data?.error?.message
-      ?? error?.response?.data?.message
-      ?? error?.message
-      ?? 'Gemini request failed';
-    const safeMessage = String(providerMessage)
-      .replace(/[\u0000-\u001f\u007f]/g, ' ')
-      .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_API_KEY]')
-      .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
-      .replace(/(api[_-]?key\s*[:=]\s*)[^\s,;]+/gi, '$1[REDACTED]')
-      .slice(0, 300);
-    console.warn('[WEB_SEARCH_GEMINI_FALLBACK]', JSON.stringify({
-      model: getGeminiModel().slice(0, 100),
-      status: error?.response?.status ?? null,
-      providerMessage: safeMessage,
-    }));
-    return null;
-  }
+  return {
+    query,
+    answer: gem.text,
+    results: gem.sources.map((s) => ({
+      title: s.title,
+      url: s.url,
+      content: gem.text.slice(0, 1200),
+      score: s.score,
+    })),
+    timestamp: new Date().toISOString(),
+    source: 'gemini',
+  };
 }
 
 async function searchWithTavily(query: string): Promise<WebSearchResult | null> {
@@ -261,6 +180,12 @@ async function searchWithTavily(query: string): Promise<WebSearchResult | null> 
         }))
       : [];
 
+    recordProviderTelemetry('tavily', {
+      last_status: 'ok',
+      last_http_status: 200,
+      last_error: null,
+    });
+
     const result: WebSearchResult = {
       query,
       answer: String(data.answer || results[0]?.content || 'No web answer returned.'),
@@ -274,7 +199,12 @@ async function searchWithTavily(query: string): Promise<WebSearchResult | null> 
     }
 
     return result;
-  } catch {
+  } catch (err: any) {
+    recordProviderTelemetry('tavily', {
+      last_status: 'error',
+      last_http_status: Number.isFinite(err?.response?.status) ? Number(err.response.status) : null,
+      last_error: sanitizeSecretError(err?.response?.data?.detail?.error ?? err?.message ?? 'Tavily request failed'),
+    });
     return null;
   }
 }

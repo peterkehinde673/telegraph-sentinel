@@ -1,4 +1,5 @@
-import { safeGet, safePost, SWRMapCache, withDeadline } from './oracle_utils';
+import { callGeminiContent, getGeminiApiKey } from './gemini_client';
+import { safeGet, SWRMapCache, withDeadline } from './oracle_utils';
 
 export interface KnowledgeSourceHit {
   title: string;
@@ -26,68 +27,34 @@ function cleanSearchTopic(raw: string): string {
     .trim();
 }
 
-function getGeminiApiKey(): string | null {
-  const k = process.env.GEMINI_API_KEY?.trim();
-  return k || null;
-}
-
-function getGeminiModel(): string {
-  return process.env.GEMINI_SEARCH_MODEL?.trim() || 'gemini-2.5-flash';
-}
-
 /**
- * Optional Gemini call when GEMINI_API_KEY is configured in deployment env.
- * Returns null cleanly when unconfigured so keyless live grounding runs with zero overhead.
+ * Shared Gemini helper (with automatic model discovery and optional Google Search grounding).
+ * Returns null cleanly when unconfigured or blocked so keyless live grounding runs with zero overhead.
  */
 export async function queryGeminiGrounded(
   instruction: string,
   userPrompt: string,
   useSearchGrounding: boolean = true,
-  timeoutMs: number = 2500,
+  timeoutMs: number = 4500,
 ): Promise<{ text: string; sources: KnowledgeSourceHit[] } | null> {
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) return null;
+  const result = await callGeminiContent({
+    prompt: `${instruction}\n\nQuery: ${userPrompt}`,
+    useSearchGrounding,
+    timeoutMs,
+    maxSources: 5,
+  });
+  if (!result?.text) return null;
 
-  try {
-    const payload: any = {
-      contents: [{
-        role: 'user',
-        parts: [{ text: `${instruction}\n\nQuery: ${userPrompt}` }],
-      }],
-      generationConfig: { temperature: 0.1 },
-    };
-    if (useSearchGrounding) {
-      payload.tools = [{ google_search: {} }];
-    }
-    const resp = await safePost(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(getGeminiModel())}:generateContent`,
-      payload,
-      timeoutMs,
-      { headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' } },
-    );
-
-    const parts = Array.isArray(resp.data?.candidates?.[0]?.content?.parts) ? resp.data.candidates[0].content.parts : [];
-    const text = parts.map((p: any) => (typeof p?.text === 'string' ? p.text : '')).filter(Boolean).join(' ').trim();
-    if (!text) return null;
-
-    const chunks = Array.isArray(resp.data?.candidates?.[0]?.groundingMetadata?.groundingChunks)
-      ? resp.data.candidates[0].groundingMetadata.groundingChunks
-      : [];
-    const sources: KnowledgeSourceHit[] = chunks
-      .filter((c: any) => typeof c?.web?.uri === 'string')
-      .slice(0, 5)
-      .map((c: any) => ({
-        title: String(c.web.title || c.web.uri),
-        url: String(c.web.uri),
-        content: text.slice(0, 600),
-        score: 0.96,
-        provider: 'gemini' as const,
-      }));
-
-    return { text, sources };
-  } catch {
-    return null;
-  }
+  return {
+    text: result.text,
+    sources: result.sources.map((s) => ({
+      title: s.title,
+      url: s.url,
+      content: result.text.slice(0, 600),
+      score: Math.max(0.85, s.score),
+      provider: 'gemini' as const,
+    })),
+  };
 }
 
 /**
@@ -254,7 +221,7 @@ export async function fetchGroundedKnowledge(
           'Provide an accurate, factual, concise, verifiable response using authoritative sources. Do not fabricate numbers or dates.',
           query,
           true,
-          deadline,
+          Math.max(deadline, 4500),
         );
         if (gem && gem.text) {
           return {
@@ -313,12 +280,21 @@ export interface FactCheckVerdictResult {
   answer: string;
   evidence: string;
   sources: string[];
+  source?: string;
 }
 
 /**
  * Evaluates factual claims against live retrieved knowledge sources (and optional Gemini grounding).
  * Checks year mismatches, explicit negations, and shared entity terms rather than blindly returning UNVERIFIED.
  */
+function parseGeminiVerdict(text: string): FactCheckVerdictResult['verdict'] {
+  const low = text.toLowerCase();
+  if (low.includes('verdict: false') || low.includes('is false') || low.includes('incorrect')) return 'false';
+  if (low.includes('partially')) return 'partially_true';
+  if (low.includes('unverified')) return 'unverified';
+  return 'verified';
+}
+
 export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdictResult> {
   const cleanClaim = String(claim || '').trim();
   if (!cleanClaim) {
@@ -331,29 +307,51 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
     };
   }
 
-  // Optional live Gemini verification first if API key is set
+  // Optional live Gemini verification first if API key + grounding are available
   const gem = await queryGeminiGrounded(
     'Fact-check the claim using Google Search grounding. Start your first sentence with "Verdict: VERIFIED", "Verdict: FALSE", or "Verdict: PARTIALLY_TRUE", then give a 2-sentence evidence-backed explanation with exact dates/figures.',
     cleanClaim,
     true,
-    2500,
+    4500,
   );
   if (gem && gem.text) {
-    const low = gem.text.toLowerCase();
-    let verdict: FactCheckVerdictResult['verdict'] = 'verified';
-    if (low.includes('verdict: false') || low.includes('is false') || low.includes('incorrect')) verdict = 'false';
-    else if (low.includes('partially')) verdict = 'partially_true';
-    else if (low.includes('unverified')) verdict = 'unverified';
+    const verdict = parseGeminiVerdict(gem.text);
     return {
       verdict,
       confidence: verdict === 'unverified' ? 0.72 : 0.96,
       answer: gem.text,
       evidence: gem.text,
       sources: gem.sources.map(s => s.url),
+      source: 'gemini-grounded',
     };
   }
 
   const grounded = await fetchGroundedKnowledge(cleanClaim, { includeAcademic: true, preferGemini: false, deadlineMs: 2800 });
+
+  // If search grounding tool was restricted on free tier, synthesize verdict with standard Gemini over live retrieved evidence
+  if (getGeminiApiKey()) {
+    const contextBlock = grounded.grounded && grounded.answer
+      ? `\n\nRetrieved live reference evidence (${grounded.provider}):\n${grounded.hits.slice(0, 3).map((h) => `- ${h.title}: ${h.content.slice(0, 400)}`).join('\n')}`
+      : '';
+    const synth = await queryGeminiGrounded(
+      'Fact-check the claim below using the retrieved reference evidence when present and established factual knowledge. Start with "Verdict: VERIFIED", "Verdict: FALSE", "Verdict: PARTIALLY_TRUE", or "Verdict: UNVERIFIED" (use UNVERIFIED only if it asks about unconfirmed breaking current metrics not in evidence). Give a concise 2-sentence evidence-backed explanation.',
+      `${cleanClaim}${contextBlock}`,
+      false,
+      3800,
+    );
+    if (synth?.text) {
+      const verdict = parseGeminiVerdict(synth.text);
+      return {
+        verdict,
+        confidence: verdict === 'unverified' ? 0.7 : 0.94,
+        answer: synth.text,
+        evidence: grounded.answer || synth.text,
+        sources: grounded.citations,
+        source: grounded.grounded ? `gemini+${grounded.provider}` : 'gemini',
+      };
+    }
+  }
+
   if (!grounded.grounded || !grounded.answer) {
     return {
       verdict: 'unverified',

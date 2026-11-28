@@ -3,6 +3,7 @@ import { findBenchmarkEntry } from './benchmark_database';
 import { analyzeSourceCode } from './code_analyzer';
 import { evaluateLiveThreatIndicator, extractIndicator } from './cyber_financial';
 import { evaluateDeterministicCalculation, fetchGroundedKnowledge, queryGeminiGrounded, verifyClaimGrounded } from './knowledge_engine';
+import { getGeminiApiKey } from './gemini_client';
 import { fetchLiveCryptoPrice } from './miner_endpoint';
 import { extractRequestPayload, safeGet, SWRMapCache } from './oracle_utils';
 
@@ -343,7 +344,7 @@ export async function handleMinerNewsSearch(req: Request, res: Response) {
     'Provide the 3 most recent verified news headlines for this topic with dates and publication sources. Be concise and factual.',
     rawQuery || 'latest global financial and crypto news',
     true,
-    2200,
+    4000,
   );
   if (gem?.text) {
     return res.status(200).json({
@@ -1751,14 +1752,38 @@ export async function handleMinerChatCompletion(req: Request, res: Response) {
     confidence = 0.99;
   }
 
-  // 2. Live grounded knowledge (Gemini Grounding -> Wikipedia + DuckDuckGo + HackerNews)
+  // 2. Live grounded knowledge (Gemini Grounding -> Wikipedia + DuckDuckGo + HackerNews, synthesized by Gemini if key configured)
   if (!answer) {
-    const grounded = await fetchGroundedKnowledge(prompt, { includeAcademic: false, preferGemini: true, deadlineMs: 2400 });
-    if (grounded.grounded && grounded.answer) {
+    const grounded = await fetchGroundedKnowledge(prompt, { includeAcademic: false, preferGemini: true, deadlineMs: 4500 });
+    if (grounded.provider === 'gemini-grounded' && grounded.answer) {
       answer = grounded.answer.slice(0, 1200);
       citations = grounded.citations;
       source = grounded.provider;
-      confidence = grounded.provider === 'gemini-grounded' ? 0.97 : 0.92;
+      confidence = 0.97;
+    } else {
+      if (getGeminiApiKey()) {
+        const evidenceCtx = grounded.grounded && grounded.hits.length > 0
+          ? `\n\nRetrieved live reference snippets (${grounded.provider}):\n${grounded.hits.slice(0, 3).map((h) => `- ${h.title}: ${h.content.slice(0, 350)}`).join('\n')}`
+          : '';
+        const gemSynth = await queryGeminiGrounded(
+          'Answer the user prompt directly, concisely, and accurately (at most 4 sentences). Prefer the retrieved reference snippets when relevant and do not invent live market numbers not present in the context.',
+          `${prompt}${evidenceCtx}`,
+          false,
+          4000,
+        );
+        if (gemSynth?.text) {
+          answer = gemSynth.text.slice(0, 1200);
+          citations = grounded.citations;
+          source = grounded.grounded ? `gemini+${grounded.provider}` : 'gemini';
+          confidence = 0.95;
+        }
+      }
+      if (!answer && grounded.grounded && grounded.answer) {
+        answer = grounded.answer.slice(0, 1200);
+        citations = grounded.citations;
+        source = grounded.provider;
+        confidence = 0.92;
+      }
     }
   }
 
@@ -1849,12 +1874,26 @@ export async function handleMinerResearchQuery(req: Request, res: Response) {
   }
 
   // Gather real grounded knowledge + scholarly citations concurrently (ZERO fabricated telemetry numbers!)
-  const grounded = await fetchGroundedKnowledge(queryStr, { includeAcademic: true, preferGemini: true, deadlineMs: 2500 });
+  const grounded = await fetchGroundedKnowledge(queryStr, { includeAcademic: true, preferGemini: true, deadlineMs: 4800 });
   const oaHits = grounded.hits.filter((h) => h.provider === 'openalex');
   const wikiOrWebHits = grounded.hits.filter((h) => h.provider !== 'openalex');
 
   if (grounded.grounded && (grounded.answer || oaHits.length > 0)) {
-    const overview = wikiOrWebHits[0]?.content || grounded.answer || `Research overview for "${queryStr}".`;
+    let overview = wikiOrWebHits[0]?.content || grounded.answer || `Research overview for "${queryStr}".`;
+    let researchSource = grounded.provider === 'gemini-grounded' ? 'gemini-grounded+openalex' : `${grounded.provider}+openalex`;
+    if (grounded.provider !== 'gemini-grounded' && getGeminiApiKey()) {
+      const synthCtx = grounded.hits.slice(0, 4).map((h, i) => `[${i + 1}] ${h.title}: ${h.content.slice(0, 300)}`).join('\n');
+      const gemSynth = await queryGeminiGrounded(
+        'Write a crisp, objective 2-3 sentence executive research summary answering the topic using ONLY the verified literature and encyclopedic context below.',
+        `Topic: ${queryStr}\n\nSources:\n${synthCtx}`,
+        false,
+        3800,
+      );
+      if (gemSynth?.text) {
+        overview = gemSynth.text;
+        researchSource = `gemini+${researchSource}`;
+      }
+    }
     const findingsList = grounded.hits.slice(0, 3).map((h, i) => `(${i + 1}) ${h.title}${h.published ? ` (${h.published})` : ''}: ${h.content.slice(0, 260)}`);
     const citationsText = grounded.hits
       .filter((h) => h.url)
@@ -1888,7 +1927,7 @@ export async function handleMinerResearchQuery(req: Request, res: Response) {
       canonical: `research:${queryStr.toLowerCase()}`,
       confidence: 0.95,
       confidence_score: 0.95,
-      source: `${grounded.provider}+openalex`,
+      source: researchSource,
       as_of: nowIso,
       timestamp: nowIso,
     });
@@ -1986,7 +2025,7 @@ export async function handleMinerFactCheck(req: Request, res: Response) {
     signal: result.answer,
     confidence: result.confidence,
     confidence_score: result.confidence,
-    source: result.sources.length > 0 ? 'live-knowledge-verification' : 'sentinel-fact-checker',
+    source: result.source || (result.sources.length > 0 ? 'live-knowledge-verification' : 'sentinel-fact-checker'),
     as_of: nowIso,
     timestamp: nowIso,
   });
@@ -2403,7 +2442,7 @@ export async function handleMinerCodeReview(req: Request, res: Response) {
     'Perform a concise expert security and quality code review. Identify exact bugs, security risks, or edge cases and concrete fixes in <= 4 sentences.',
     rawCode.slice(0, 3500),
     false,
-    2200,
+    4200,
   );
   if (gem?.text) {
     answer = gem.text;
