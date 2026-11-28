@@ -337,7 +337,7 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
       'Fact-check the claim below using the retrieved reference evidence when present and established factual knowledge. Start with "Verdict: VERIFIED", "Verdict: FALSE", "Verdict: PARTIALLY_TRUE", or "Verdict: UNVERIFIED" (use UNVERIFIED only if it asks about unconfirmed breaking current metrics not in evidence). Give a concise 2-sentence evidence-backed explanation.',
       `${cleanClaim}${contextBlock}`,
       false,
-      3800,
+      5500,
     );
     if (synth?.text) {
       const verdict = parseGeminiVerdict(synth.text);

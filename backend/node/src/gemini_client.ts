@@ -10,22 +10,22 @@ import {
 export const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const PREFERRED_FLASH_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.6-flash',
-  'gemini-3-flash',
-  'gemini-3-flash-preview',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
   'gemini-3.1-flash-lite-preview',
-  'gemini-flash-latest',
   'gemini-flash-lite-latest',
-  'gemini-2.5-flash',
+  'gemini-3.6-flash',
+  'gemini-3.8-flash',
+  'gemini-3-flash',
+  'gemini-3-flash-preview',
+  'gemini-flash-latest',
   'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
 ];
 
 const FALLBACK_CANDIDATES = [
-  'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
   'gemini-flash-latest',
   'gemini-2.5-flash',
 ];
@@ -252,14 +252,18 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
   const attempts = getExplicitGeminiModel() ? models.slice(0, 1) : models.slice(0, 3);
 
   for (const model of attempts) {
+    const generationConfig: Record<string, any> = {
+      temperature: options.temperature ?? 0.1,
+    };
+    if (/^gemini-3\.[68]|^gemini-3-flash/i.test(model)) {
+      generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+    }
     const payload: any = {
       contents: [{
         role: 'user',
         parts: [{ text: options.prompt }],
       }],
-      generationConfig: {
-        temperature: options.temperature ?? 0.1,
-      },
+      generationConfig,
     };
     if (useGrounding) {
       payload.tools = [{ google_search: {} }];
@@ -291,7 +295,7 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
         last_status: 'ok',
         last_http_status: 200,
         last_error: null,
-        ...(useGrounding ? { grounding_status: 'ok' } : {}),
+        ...(useGrounding ? { grounding_status: 'ok', grounding_error: null } : {}),
       });
 
       return {
@@ -305,6 +309,7 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
       const providerMessage = extractProviderErrorMessage(error);
       const isModelNotFound = status === 404 || /not found|not supported for generateContent|deprecated/i.test(providerMessage);
       const isBadKey = /api key not valid|invalid api key|key expired|api_key_invalid/i.test(providerMessage);
+      const isTimeout = status === null && /timeout|econnaborted|etimedout/i.test(providerMessage);
       const isGroundingDenied = useGrounding && (status === 400 || status === 403 || status === 429) && !isModelNotFound && !isBadKey;
 
       if (isGroundingDenied) {
@@ -312,6 +317,7 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
         recordProviderTelemetry('gemini', {
           active_model: workingModelByKeyHash.get(keyId) ?? model,
           grounding_status: 'unavailable_or_restricted',
+          grounding_error: `HTTP ${status}: ${providerMessage}`,
           last_status: 'error',
           last_http_status: status,
           last_error: providerMessage,
@@ -323,12 +329,12 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
       recordProviderTelemetry('gemini', {
         last_status: 'error',
         last_http_status: status,
-        last_error: providerMessage,
+        last_error: `${model}: ${providerMessage}`,
       });
       options.onFailure?.({ model, status, providerMessage });
 
-      // Continue to next discovered model only when this model itself was rejected/retired/unavailable
-      if (!isModelNotFound || isBadKey) {
+      // Continue to next discovered model when this model was rejected/retired OR timed out
+      if ((!isModelNotFound && !isTimeout) || isBadKey) {
         return null;
       }
     }

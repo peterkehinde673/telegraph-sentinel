@@ -43,15 +43,15 @@ async function runGeminiClientTests(): Promise<void> {
 
     (axios as any).post = async (url: string) => {
       postUrls.push(url);
-      if (url.includes('gemini-3.8-flash')) {
+      if (url.includes('gemini-3.5-flash-lite')) {
         throw {
-          response: { status: 404, data: { error: { message: 'Model models/gemini-3.8-flash not found for this project' } } },
+          response: { status: 404, data: { error: { message: 'Model models/gemini-3.5-flash-lite not found for this project' } } },
         };
       }
       return {
         data: {
           candidates: [{
-            content: { parts: [{ text: 'Verified live answer from Gemini 3.5 Flash-Lite.' }] },
+            content: { parts: [{ text: 'Verified live answer from Gemini 3.8 Flash.' }] },
             groundingMetadata: {
               groundingChunks: [{ web: { title: 'Ethereum Foundation', uri: 'https://ethereum.org' } }],
               groundingSupports: [{ groundingChunkIndices: [0] }],
@@ -63,22 +63,22 @@ async function runGeminiClientTests(): Promise<void> {
 
     const res = await callGeminiContent({ prompt: 'What is Ethereum?', useSearchGrounding: true, timeoutMs: 3000 });
     assert(Boolean(res), 'Gemini client must fall back from 404 model to next discovered Flash model');
-    assert(res!.model === 'gemini-3.5-flash-lite', `Expected fallback model gemini-3.5-flash-lite, got ${res!.model}`);
-    assert(postUrls.length === 2, `Expected 2 POST attempts (3.8 404 -> 3.5 ok), got ${postUrls.length}`);
+    assert(res!.model === 'gemini-3.8-flash', `Expected fallback model gemini-3.8-flash, got ${res!.model}`);
+    assert(postUrls.length === 2, `Expected 2 POST attempts (3.5-lite 404 -> 3.8 ok), got ${postUrls.length}`);
     assert(res!.sources.length === 1 && res!.sources[0].url === 'https://ethereum.org', 'Grounding source URI expected');
 
     const snap = getTelemetrySnapshot();
     const gemSnap = snap.providers.gemini;
     assert(gemSnap.configured === true, 'Telemetry must reflect configured gemini key');
-    assert(gemSnap.active_model === 'gemini-3.5-flash-lite', 'Telemetry must record active model');
+    assert(gemSnap.active_model === 'gemini-3.8-flash', 'Telemetry must record active model');
     assert(gemSnap.grounding_status === 'ok', 'Telemetry must record ok grounding status');
-    assert(gemSnap.available_flash_models.includes('gemini-3.8-flash'), 'Telemetry must record discovered models');
+    assert(gemSnap.available_flash_models.includes('gemini-3.5-flash-lite'), 'Telemetry must record discovered models');
     assert(!JSON.stringify(snap).includes('AIzaSyFakeTest'), 'Telemetry snapshot must never leak raw API keys');
 
     // 3. Subsequent call uses cached working model directly (no wasted 404 retry)
     postUrls.length = 0;
     const cachedModelRes = await callGeminiContent({ prompt: 'Second query', useSearchGrounding: true, timeoutMs: 3000 });
-    assert(cachedModelRes?.model === 'gemini-3.5-flash-lite' && postUrls.length === 1, 'Pinned working model must be reused directly');
+    assert(cachedModelRes?.model === 'gemini-3.8-flash' && postUrls.length === 1, 'Pinned working model must be reused directly');
 
     // 4. Grounding 403 activates temporary grounding cooldown while plain generation stays available
     process.env.GEMINI_API_KEY = 'AIzaSyFakeGroundingBlockedKey888888';

@@ -283,6 +283,7 @@ export interface ProviderTelemetryState {
   active_model?: string | null;
   available_flash_models?: string[];
   grounding_status?: 'ok' | 'unavailable_or_restricted' | 'untested';
+  grounding_error?: string | null;
   last_status: 'ok' | 'error' | 'untested';
   last_http_status: number | null;
   last_error: string | null;
@@ -311,6 +312,9 @@ export function recordProviderTelemetry(
   providerStats[provider] = {
     ...prev,
     ...update,
+    grounding_error: update.grounding_error !== undefined
+      ? (update.grounding_error ? sanitizeSecretError(update.grounding_error) : null)
+      : (prev.grounding_error ?? null),
     last_error: update.last_error !== undefined
       ? (update.last_error ? sanitizeSecretError(update.last_error) : null)
       : (prev.last_error ?? null),
@@ -343,6 +347,7 @@ export function getTelemetrySnapshot() {
         active_model: gemState.active_model ?? null,
         available_flash_models: gemState.available_flash_models ?? [],
         grounding_status: gemState.grounding_status ?? 'untested',
+        grounding_error: gemState.grounding_error ?? null,
         last_status: gemState.last_status ?? 'untested',
         last_http_status: gemState.last_http_status ?? null,
         last_error: gemState.last_error ?? null,

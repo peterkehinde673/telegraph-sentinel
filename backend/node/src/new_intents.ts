@@ -1769,7 +1769,7 @@ export async function handleMinerChatCompletion(req: Request, res: Response) {
           'Answer the user prompt directly, concisely, and accurately (at most 4 sentences). Prefer the retrieved reference snippets when relevant and do not invent live market numbers not present in the context.',
           `${prompt}${evidenceCtx}`,
           false,
-          4000,
+          5500,
         );
         if (gemSynth?.text) {
           answer = gemSynth.text.slice(0, 1200);
@@ -1887,7 +1887,7 @@ export async function handleMinerResearchQuery(req: Request, res: Response) {
         'Write a crisp, objective 2-3 sentence executive research summary answering the topic using ONLY the verified literature and encyclopedic context below.',
         `Topic: ${queryStr}\n\nSources:\n${synthCtx}`,
         false,
-        3800,
+        5500,
       );
       if (gemSynth?.text) {
         overview = gemSynth.text;
@@ -2442,7 +2442,7 @@ export async function handleMinerCodeReview(req: Request, res: Response) {
     'Perform a concise expert security and quality code review. Identify exact bugs, security risks, or edge cases and concrete fixes in <= 4 sentences.',
     rawCode.slice(0, 3500),
     false,
-    4200,
+    5500,
   );
   if (gem?.text) {
     answer = gem.text;
