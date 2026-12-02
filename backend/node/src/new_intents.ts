@@ -2,10 +2,11 @@ import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
 import { analyzeSourceCode } from './code_analyzer';
 import { evaluateLiveThreatIndicator, extractIndicator } from './cyber_financial';
-import { evaluateDeterministicCalculation, fetchGroundedKnowledge, queryGeminiGrounded, verifyClaimGrounded } from './knowledge_engine';
+import { evaluateDeterministicCalculation, fetchGroundedKnowledge, KnowledgeSourceHit, queryGeminiGrounded, verifyClaimGrounded } from './knowledge_engine';
 import { getGeminiApiKey } from './gemini_client';
 import { fetchLiveCryptoPrice } from './miner_endpoint';
 import { extractRequestPayload, safeGet, SWRMapCache } from './oracle_utils';
+import { searchWithTavily } from './web_search';
 
 // ==========================================
 // 1. THREAT_IP_REPUTATION_GENERAL
@@ -1877,29 +1878,112 @@ export async function handleMinerResearchQuery(req: Request, res: Response) {
     }
   }
 
+  if (!queryStr) {
+    const readyMsg = 'Telegraph Sentinel RESEARCH_QUERY_GENERAL oracle is online. Submit any research question or topic via the "query", "question", or "prompt" field.';
+    return res.status(200).json({
+      status: 'ok',
+      verdict: 'found',
+      found: true,
+      miner_id: 501,
+      intent: 'RESEARCH_QUERY_GENERAL',
+      query: '',
+      sections: { summary: readyMsg, findings: [], citations: '' },
+      citations: [],
+      answer: readyMsg,
+      summary: readyMsg,
+      signal: readyMsg,
+      canonical: 'research:ready',
+      confidence: 0.95,
+      confidence_score: 0.95,
+      source: 'sentinel-research-engine',
+      as_of: nowIso,
+      timestamp: nowIso,
+    });
+  }
+
   // Gather real grounded knowledge + scholarly citations concurrently (ZERO fabricated telemetry numbers!)
-  const grounded = await fetchGroundedKnowledge(queryStr, { includeAcademic: true, preferGemini: true, deadlineMs: 4800 });
+  const grounded = await fetchGroundedKnowledge(queryStr, { includeAcademic: true, preferGemini: true, deadlineMs: 3200 });
   const oaHits = grounded.hits.filter((h) => h.provider === 'openalex');
   const wikiOrWebHits = grounded.hits.filter((h) => h.provider !== 'openalex');
 
-  if (grounded.grounded && (grounded.answer || oaHits.length > 0)) {
-    let overview = wikiOrWebHits[0]?.content || grounded.answer || `Research overview for "${queryStr}".`;
-    let researchSource = grounded.provider === 'gemini-grounded' ? 'gemini-grounded+openalex' : `${grounded.provider}+openalex`;
-    if (grounded.provider !== 'gemini-grounded' && getGeminiApiKey()) {
-      const synthCtx = grounded.hits.slice(0, 4).map((h, i) => `[${i + 1}] ${h.title}: ${h.content.slice(0, 300)}`).join('\n');
+  type ResearchHit = KnowledgeSourceHit | {
+    title: string;
+    url: string;
+    content: string;
+    score: number;
+    provider: 'tavily';
+    published?: string;
+  };
+
+  let tavilyHits: ResearchHit[] = [];
+  let tavilyAnswer = '';
+  if (grounded.provider !== 'gemini-grounded' && wikiOrWebHits.length === 0) {
+    const tavRes = await searchWithTavily(queryStr, { searchDepth: 'basic', timeoutMs: 3200 });
+    if (tavRes) {
+      tavilyAnswer = String(tavRes.answer || '').trim();
+      tavilyHits = (tavRes.results || []).slice(0, 4).map((r) => ({
+        title: r.title,
+        url: r.url,
+        content: r.content,
+        score: r.score,
+        provider: 'tavily' as const,
+      }));
+    }
+  }
+
+  const combinedHits: ResearchHit[] = [...tavilyHits, ...wikiOrWebHits, ...oaHits];
+  const combinedCitations = Array.from(
+    new Set(combinedHits.map((h) => h.url).filter(Boolean).concat(grounded.citations || [])),
+  ).slice(0, 5);
+
+  let overview = '';
+  let researchSource = '';
+
+  if (grounded.provider === 'gemini-grounded' && grounded.answer) {
+    overview = grounded.answer;
+    researchSource = oaHits.length > 0 ? 'gemini-grounded+openalex' : 'gemini-grounded';
+  } else {
+    if (getGeminiApiKey()) {
+      const synthCtx = combinedHits.length > 0
+        ? `\n\nRetrieved Sources:\n${combinedHits.slice(0, 4).map((h, i) => `[${i + 1}] ${h.title}: ${h.content.slice(0, 300)}`).join('\n')}`
+        : '';
+      const instruction = combinedHits.length > 0
+        ? 'Write a crisp, objective 2-3 sentence executive research response directly answering the query. Incorporate relevant findings from the retrieved sources below alongside established domain and technical knowledge. Never say the context lacks information, and do not fabricate paper titles, DOIs, or live statistics.'
+        : 'Write a crisp, objective 2-3 sentence executive research response directly and accurately answering the query using established factual and technical knowledge. If the query asks for a specific CLI flag, parameter, or option, state the exact answer clearly. Never claim lack of context for standard technical or historical facts, and do not fabricate paper titles, DOIs, or live breaking statistics.';
       const gemSynth = await queryGeminiGrounded(
-        'Write a crisp, objective 2-3 sentence executive research summary explaining the topic. Incorporate relevant findings from the retrieved sources below alongside established domain knowledge. Never say the context lacks information, and do not fabricate paper titles, DOIs, or live statistics.',
-        `Topic: ${queryStr}\n\nRetrieved Sources:\n${synthCtx}`,
+        instruction,
+        `Query: ${queryStr}${synthCtx}`,
         false,
-        5500,
+        4500,
       );
       if (gemSynth?.text) {
         overview = gemSynth.text;
-        researchSource = `gemini+${researchSource}`;
+        researchSource = 'gemini';
       }
     }
-    const findingsList = grounded.hits.slice(0, 3).map((h, i) => `(${i + 1}) ${h.title}${h.published ? ` (${h.published})` : ''}: ${h.content.slice(0, 260)}`);
-    const citationsText = grounded.hits
+
+    if (!overview) {
+      overview = tavilyAnswer || tavilyHits[0]?.content || wikiOrWebHits[0]?.content || (grounded.grounded ? grounded.answer : '') || '';
+    }
+  }
+
+  if (overview || oaHits.length > 0) {
+    if (!overview) {
+      overview = grounded.answer || `Research overview for "${queryStr}".`;
+    }
+    const sourceParts: string[] = [];
+    if (researchSource) sourceParts.push(researchSource);
+    if (tavilyHits.length > 0 || tavilyAnswer) sourceParts.push('tavily');
+    if (grounded.grounded && grounded.provider !== 'gemini-grounded' && !sourceParts.includes(grounded.provider)) {
+      sourceParts.push(grounded.provider);
+    }
+    if (oaHits.length > 0 && !sourceParts.includes('openalex')) {
+      sourceParts.push('openalex');
+    }
+    const finalSource = sourceParts.length > 0 ? sourceParts.join('+') : 'sentinel-research-engine';
+
+    const findingsList = combinedHits.slice(0, 3).map((h, i) => `(${i + 1}) ${h.title}${h.published ? ` (${h.published})` : ''}: ${h.content.slice(0, 260)}`);
+    const citationsText = combinedHits
       .filter((h) => h.url)
       .slice(0, 5)
       .map((h, i) => `[${i + 1}] ${h.title}${h.published ? ` (${h.published})` : ''} — ${h.url}`)
@@ -1924,14 +2008,14 @@ export async function handleMinerResearchQuery(req: Request, res: Response) {
         findings: findingsList,
         citations: citationsText,
       },
-      citations: grounded.citations,
+      citations: combinedCitations,
       answer,
       summary: answer,
       signal: answer,
       canonical: `research:${queryStr.toLowerCase()}`,
-      confidence: 0.95,
-      confidence_score: 0.95,
-      source: researchSource,
+      confidence: combinedHits.length > 0 ? 0.95 : 0.92,
+      confidence_score: combinedHits.length > 0 ? 0.95 : 0.92,
+      source: finalSource,
       as_of: nowIso,
       timestamp: nowIso,
     });

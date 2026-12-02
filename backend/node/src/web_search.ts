@@ -146,23 +146,28 @@ async function searchWithGemini(query: string): Promise<WebSearchResult | null> 
   };
 }
 
-async function searchWithTavily(query: string): Promise<WebSearchResult | null> {
+export async function searchWithTavily(
+  query: string,
+  options: { searchDepth?: 'basic' | 'advanced'; timeoutMs?: number } = {},
+): Promise<WebSearchResult | null> {
   const apiKey = getTavilyApiKey();
   if (!apiKey) return null;
 
   try {
     const timeRange = getSearchTimeRange(query);
+    const searchDepth = options.searchDepth ?? 'advanced';
+    const timeoutMs = options.timeoutMs ?? SEARCH_TIMEOUT_MS;
     const response = await axios.post(
       TAVILY_API_URL,
       {
         query,
-        search_depth: 'advanced',
+        search_depth: searchDepth,
         include_answer: true,
         include_raw_content: false,
         max_results: 5,
         ...(timeRange ? { time_range: timeRange } : {}),
       },
-      httpConfig(SEARCH_TIMEOUT_MS, {
+      httpConfig(timeoutMs, {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',

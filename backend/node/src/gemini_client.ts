@@ -310,6 +310,7 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
       const isModelNotFound = status === 404 || /not found|not supported for generateContent|deprecated/i.test(providerMessage);
       const isBadKey = /api key not valid|invalid api key|key expired|api_key_invalid/i.test(providerMessage);
       const isTimeout = status === null && /timeout|econnaborted|etimedout/i.test(providerMessage);
+      const isRateLimited = !useGrounding && status === 429;
       const isGroundingDenied = useGrounding && (status === 400 || status === 403 || status === 429) && !isModelNotFound && !isBadKey;
 
       if (isGroundingDenied) {
@@ -333,8 +334,8 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
       });
       options.onFailure?.({ model, status, providerMessage });
 
-      // Continue to next discovered model when this model was rejected/retired OR timed out
-      if ((!isModelNotFound && !isTimeout) || isBadKey) {
+      // Continue to next discovered model when rejected/retired, timed out, or per-model rate-limited
+      if ((!isModelNotFound && !isTimeout && !isRateLimited) || isBadKey) {
         return null;
       }
     }

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { callGeminiContent, resetGeminiClientState } from '../src/gemini_client';
-import { handleMinerChatCompletion } from '../src/new_intents';
+import { handleMinerChatCompletion, handleMinerResearchQuery } from '../src/new_intents';
 import { getTelemetrySnapshot, sanitizeSecretError } from '../src/oracle_utils';
 
 function assert(cond: boolean, message: string): void {
@@ -11,6 +11,7 @@ async function runGeminiClientTests(): Promise<void> {
   const originalGet = axios.get;
   const originalPost = axios.post;
   const prevKey = process.env.GEMINI_API_KEY;
+  const prevTavilyKey = process.env.TAVILY_API_KEY;
   const prevModel = process.env.GEMINI_SEARCH_MODEL;
 
   try {
@@ -145,6 +146,93 @@ async function runGeminiClientTests(): Promise<void> {
       'Chat synthesis prompt must allow established technical knowledge instead of closed-book context refusal',
     );
 
+    // 6. Ungrounded HTTP 429 fails over to next Flash model with separate quota
+    process.env.GEMINI_API_KEY = 'AIzaSyFakeRateLimitKey777777777';
+    resetGeminiClientState();
+    (axios as any).get = async () => ({
+      data: {
+        models: [
+          { name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+        ],
+      },
+    });
+    (axios as any).post = async (url: string) => {
+      if (url.includes('gemini-3.5-flash-lite')) {
+        throw { response: { status: 429, data: { error: { message: 'Model quota exhausted' } } } };
+      }
+      return {
+        data: { candidates: [{ content: { parts: [{ text: 'Fallback Flash model succeeded after 429.' }] } }] },
+      };
+    };
+    const rateFailover = await callGeminiContent({ prompt: 'Rate limit failover check', useSearchGrounding: false, timeoutMs: 3000 });
+    assert(rateFailover?.model === 'gemini-2.5-flash', `Expected 429 failover to gemini-2.5-flash, got ${rateFailover?.model}`);
+
+    // 7. RESEARCH_QUERY_GENERAL falls back to Tavily + ungrounded Gemini when Wikipedia/DDG/OpenAlex/HN return empty
+    process.env.GEMINI_API_KEY = 'AIzaSyFakeResearchKey666666666';
+    process.env.TAVILY_API_KEY = 'tvly-fake-research-key';
+    resetGeminiClientState();
+    (axios as any).get = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return { data: { models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] } };
+      }
+      if (url.includes('wikipedia.org')) return { data: { query: { pages: {} } } };
+      if (url.includes('duckduckgo.com')) return { data: {} };
+      if (url.includes('hn.algolia.com')) return { data: { hits: [] } };
+      if (url.includes('api.openalex.org')) return { data: { results: [] } };
+      throw new Error(`unexpected GET ${url}`);
+    };
+    (axios as any).post = async (url: string, body: any) => {
+      if (url.includes('api.tavily.com/search')) {
+        return {
+          data: {
+            answer: 'In Node.js 22, pass --max-old-space-size=128 to cap the V8 old-space heap at 128 MiB.',
+            results: [{
+              title: 'Command-line API | Node.js v22 Documentation',
+              url: 'https://nodejs.org/api/cli.html#--max-old-space-sizesize-in-mib',
+              content: '--max-old-space-size=SIZE Sets the max memory size of V8 old memory section in MiB.',
+              score: 0.96,
+            }],
+          },
+        };
+      }
+      if (body?.tools) {
+        throw { response: { status: 429, data: { error: { message: 'Search grounding quota exceeded' } } } };
+      }
+      return {
+        data: { candidates: [{ content: { parts: [{ text: 'The exact Node.js 22 CLI argument is `--max-old-space-size=128`.' }] } }] },
+      };
+    };
+
+    const researchRes = {
+      statusCode: 200,
+      body: undefined as any,
+      status(code: number) { this.statusCode = code; return this; },
+      json(body: any) { this.body = body; return this; },
+    };
+    await handleMinerResearchQuery(
+      {
+        body: {
+          question: "Which exact CLI argument for Node.js 22 sets V8's maximum old-space size to 128 MiB: --max-old-space-size=128, --max-semi-space-size=16, or --max-old-space=128?",
+        },
+      } as any,
+      researchRes as any,
+    );
+    assert(researchRes.statusCode === 200 && researchRes.body?.status === 'ok', `Expected 200 ok for research query, got ${researchRes.statusCode}`);
+    assert(researchRes.body?.answer?.includes('--max-old-space-size=128'), 'Research answer must identify --max-old-space-size=128');
+    assert(researchRes.body?.citations?.includes('https://nodejs.org/api/cli.html#--max-old-space-sizesize-in-mib'), 'Research response must include Tavily citation');
+    assert(researchRes.body?.source === 'gemini+tavily', `Expected source gemini+tavily, got ${researchRes.body?.source}`);
+
+    // 8. RESEARCH_QUERY_GENERAL handles empty validator ping cleanly with HTTP 200
+    const researchPingRes = {
+      statusCode: 0,
+      body: undefined as any,
+      status(code: number) { this.statusCode = code; return this; },
+      json(body: any) { this.body = body; return this; },
+    };
+    await handleMinerResearchQuery({ body: {} } as any, researchPingRes as any);
+    assert(researchPingRes.statusCode === 200 && researchPingRes.body?.status === 'ok', 'Empty research-query ping must return 200 ok');
+
     console.log('✓ Gemini client auto-discovery, model fallback, cooldown, and telemetry tests passed.');
   } finally {
     (axios as any).get = originalGet;
@@ -152,6 +240,8 @@ async function runGeminiClientTests(): Promise<void> {
     resetGeminiClientState();
     if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = prevKey;
+    if (prevTavilyKey === undefined) delete process.env.TAVILY_API_KEY;
+    else process.env.TAVILY_API_KEY = prevTavilyKey;
     if (prevModel === undefined) delete process.env.GEMINI_SEARCH_MODEL;
     else process.env.GEMINI_SEARCH_MODEL = prevModel;
   }
