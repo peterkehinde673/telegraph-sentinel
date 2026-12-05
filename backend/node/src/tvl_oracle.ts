@@ -4,8 +4,8 @@ import { findBenchmarkEntry } from './benchmark_database';
 import { extractRequestPayload, httpConfig } from './oracle_utils';
 
 const TVL_API_BASE = 'https://api.llama.fi';
-const TVL_CURRENT_TIMEOUT_MS = 2500;
-const TVL_HISTORY_TIMEOUT_MS = 2500;
+const TVL_CURRENT_TIMEOUT_MS = 3500;
+const TVL_HISTORY_TIMEOUT_MS = 3500;
 const TVL_CACHE_TTL_MS = 30_000;
 
 interface TvlPoint {
@@ -50,7 +50,7 @@ export async function warmupTvlDirectory(): Promise<void> {
 
   protocolsDirectoryInflight = (async () => {
     try {
-      const res = await axios.get(`${TVL_API_BASE}/protocols`, httpConfig(6000));
+      const res = await axios.get(`${TVL_API_BASE}/protocols`, httpConfig(15000));
       if (Array.isArray(res.data)) {
         const nextMap = new Map<string, CompactProtocolEntry>();
         for (const p of res.data) {
@@ -395,7 +395,7 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
   if (dirEntry && now - protocolsDirectoryFetchedAt < PROTOCOLS_DIR_TTL_MS && dirEntry.tvl > 0) {
     let exactTvl = dirEntry.tvl;
     try {
-      const liveNum = await axios.get(`${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`, httpConfig(1200));
+      const liveNum = await axios.get(`${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`, httpConfig(2000));
       const rawVal = liveNum.data;
       if (rawVal != null && !(typeof rawVal === 'string' && rawVal.trim() === '')) {
         const parsed = Number(rawVal);

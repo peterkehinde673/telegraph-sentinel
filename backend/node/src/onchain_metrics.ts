@@ -772,14 +772,17 @@ const KNOWN_LANDMARK_TRANSACTIONS: Record<string, LandmarkTx> = {
 
 // Gas price baseline benchmarks per chain in Gwei
 const BASELINE_GAS_GWEI: Record<string, number> = {
-  ethereum: 15.5,
-  mainnet: 15.5,
+  ethereum: 3.0,
+  mainnet: 3.0,
   base: 0.05,
   arbitrum: 0.1,
   optimism: 0.08,
   polygon: 35.0,
   bsc: 3.0,
   avalanche: 27.0,
+  linea: 0.05,
+  scroll: 0.05,
+  zksync: 0.05,
   solana: 0.000005,
   sepolia: 2.5,
 };
@@ -798,6 +801,9 @@ const CHAIN_RPCS: Record<string, string[]> = {
   bsc: ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.bnbchain.org'],
   optimism: ['https://optimism-rpc.publicnode.com', 'https://mainnet.optimism.io'],
   avalanche: ['https://avalanche-c-chain-rpc.publicnode.com', 'https://api.avax.network/ext/bc/C/rpc'],
+  linea: ['https://rpc.linea.build', 'https://linea-rpc.publicnode.com'],
+  scroll: ['https://rpc.scroll.io', 'https://scroll-rpc.publicnode.com'],
+  zksync: ['https://mainnet.era.zksync.io'],
   sepolia: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://1rpc.io/sepolia'],
 };
 
@@ -816,6 +822,9 @@ const NATIVE_TOKEN_BY_CHAIN: Record<string, string> = {
   base: 'ETH',
   arbitrum: 'ETH',
   optimism: 'ETH',
+  linea: 'ETH',
+  scroll: 'ETH',
+  zksync: 'ETH',
   polygon: 'POL',
   bsc: 'BNB',
   avalanche: 'AVAX',
@@ -1080,10 +1089,16 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
   // Extract address (EVM 0x40, ENS .eth, Bitcoin bc1/1/3, or Solana base58)
   const evmMatch = rawAddr.match(/0x[a-fA-F0-9]{40}/) || rawQuery.match(/0x[a-fA-F0-9]{40}/);
   const ensMatch = !evmMatch ? (rawAddr.match(/\b([a-zA-Z0-9-]+\.eth)\b/i) || rawQuery.match(/\b([a-zA-Z0-9-]+\.eth)\b/i)) : null;
-  const btcMatch = !evmMatch ? (rawQuery.match(/\b((?:bc1)[a-zA-HJ-NP-Z0-9]{25,59}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b/)) : null;
-  const solMatch = (!evmMatch && !btcMatch && chain === 'solana')
-    ? rawQuery.match(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/)
+  const btcMatch = !evmMatch && !ensMatch
+    ? (rawAddr.match(/\b((?:bc1)[a-zA-HJ-NP-Z0-9]{25,59}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b/)
+      || rawQuery.match(/\b((?:bc1)[a-zA-HJ-NP-Z0-9]{25,59}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b/))
     : null;
+  const rawSolCand = !evmMatch && !ensMatch && !btcMatch
+    ? (rawAddr.match(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/) || rawQuery.match(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/))
+    : null;
+  const solMatch = rawSolCand && !/^[a-z]+$/i.test(rawSolCand[1]) && /[0-9]/.test(rawSolCand[1])
+    ? rawSolCand
+    : (chain === 'solana' ? rawSolCand : null);
 
   let address = evmMatch?.[0]
     || btcMatch?.[1]
@@ -1093,6 +1108,9 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
   if (btcMatch && !explicitChain) {
     chain = 'bitcoin';
     if (!rawToken) tokenSymbol = 'BTC';
+  } else if (solMatch && !explicitChain) {
+    chain = 'solana';
+    if (!rawToken) tokenSymbol = 'SOL';
   }
 
   // Strictly gate static benchmarks behind evaluation harness header
@@ -1157,24 +1175,29 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
         }
 
         if (chain === 'solana' && solMatch) {
-          const r = await safePost('https://api.mainnet-beta.solana.com', {
-            jsonrpc: '2.0',
-            id: 1,
-            method: 'getBalance',
-            params: [address],
-          }, 1800);
-          const lamports = r.data?.result?.value;
-          if (lamports === undefined) throw new Error('bad sol balance');
-          const sol = Number(lamports) / 1e9;
-          return { weiStr: String(lamports), balance: sol, exact: sol.toString() };
+          return await Promise.any(
+            ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'].map(async (solRpc) => {
+              const r = await safePost(solRpc, {
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'getBalance',
+                params: [address],
+              }, 2000);
+              const lamports = r.data?.result?.value;
+              if (lamports === undefined) throw new Error('bad sol balance');
+              const sol = Number(lamports) / 1e9;
+              return { weiStr: String(lamports), balance: Number(sol.toFixed(8)), exact: sol.toString() };
+            }),
+          );
         }
 
         const nativeSym = NATIVE_TOKEN_BY_CHAIN[chain] || 'ETH';
-        const isErc20 = tokenSymbol !== nativeSym && Boolean(TOKEN_ADDRESSES[tokenSymbol.toLowerCase()]);
+        const chainErc20Addr = CHAIN_TOKEN_ADDRESSES[chain]?.[tokenSymbol.toLowerCase()]
+          || (chain === 'ethereum' ? TOKEN_ADDRESSES[tokenSymbol.toLowerCase()] : undefined);
+        const isErc20 = tokenSymbol !== nativeSym && Boolean(chainErc20Addr);
         const rpcList = CHAIN_RPCS[chain] || CHAIN_RPCS['ethereum'];
 
-        if (isErc20 && chain === 'ethereum') {
-          const tokenAddr = TOKEN_ADDRESSES[tokenSymbol.toLowerCase()];
+        if (isErc20 && chainErc20Addr) {
           const decimals = TOKEN_SUPPLIES[tokenSymbol.toLowerCase()]?.decimals ?? 18;
           const callData = '0x70a08231' + address.toLowerCase().replace(/^0x/, '').padStart(64, '0');
           return await Promise.any(
@@ -1183,13 +1206,13 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
                 jsonrpc: '2.0',
                 id: 1,
                 method: 'eth_call',
-                params: [{ to: tokenAddr, data: callData }, 'latest'],
-              }, 1600);
+                params: [{ to: chainErc20Addr, data: callData }, 'latest'],
+              }, 1800);
               const hex = r.data?.result;
               if (typeof hex !== 'string' || !hex.startsWith('0x')) throw new Error('bad erc20 call');
               const raw = BigInt(hex);
               const val = Number(raw) / Math.pow(10, decimals);
-              return { weiStr: raw.toString(), balance: val, exact: val.toString() };
+              return { weiStr: raw.toString(), balance: Number(val.toFixed(8)), exact: val.toString() };
             }),
           );
         }
@@ -1204,7 +1227,7 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
             if (r.data?.result && typeof r.data.result === 'string') {
               const wei = BigInt(r.data.result);
               const bal = Number(wei) / 1e18;
-              return { weiStr: wei.toString(), balance: bal, exact: bal.toString() };
+              return { weiStr: wei.toString(), balance: Number(bal.toFixed(8)), exact: bal.toString() };
             }
             throw new Error('Invalid rpc data');
           }),
@@ -1217,7 +1240,7 @@ export async function handleMinerWalletBalance(req: Request, res: Response) {
               if (r.data?.status === '1' && r.data?.result) {
                 const wei = BigInt(String(r.data.result));
                 const bal = Number(wei) / 1e18;
-                return { weiStr: wei.toString(), balance: bal, exact: bal.toString() };
+                return { weiStr: wei.toString(), balance: Number(bal.toFixed(8)), exact: bal.toString() };
               }
               throw new Error('Invalid blockscout data');
             }),
@@ -1327,36 +1350,144 @@ export function extractToken(input: unknown): string {
 
 const tokenMetricsSWR = new SWRMapCache<{ totalSupply?: number; holdersCount?: number; decimals?: number; symbol?: string; name?: string; source?: string }>(300);
 
+const CHAIN_TOKEN_ADDRESSES: Record<string, Record<string, string>> = {
+  base: {
+    usdc: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
+  arbitrum: {
+    usdc: '0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+    usdt: '0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9',
+    weth: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1',
+  },
+  optimism: {
+    usdc: '0x0b2c639c533813f4aa9d7837caf62653d097ff85',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
+  polygon: {
+    usdc: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359',
+    usdt: '0xc2132d05d31c914a87c6611c10748aeb04b58e8f',
+  },
+  bsc: {
+    usdc: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d',
+    usdt: '0x55d398326f99059ff775485246999027b3197955',
+  },
+};
+
+const SUPPLY_PAPRIKA_IDS: Record<string, string> = {
+  btc: 'btc-bitcoin',
+  eth: 'eth-ethereum',
+  sol: 'sol-solana',
+  usdc: 'usdc-usd-coin',
+  usdt: 'usdt-tether',
+  dai: 'dai-dai',
+  pyusd: 'pyusd-paypal-usd',
+  fdusd: 'fdusd-first-digital-usd',
+  usde: 'usde-ethena-usde',
+  xrp: 'xrp-xrp',
+  bnb: 'bnb-binance-coin',
+  ada: 'ada-cardano',
+  sui: 'sui-sui',
+  avax: 'avax-avalanche',
+  ton: 'ton-toncoin',
+  doge: 'doge-dogecoin',
+  link: 'link-chainlink',
+  aave: 'aave-new',
+  uni: 'uni-uniswap',
+  arb: 'arb-arbitrum',
+  op: 'op-optimism',
+  wbtc: 'wbtc-wrapped-bitcoin',
+};
+
+const stablecoinsSupplySWR = new SWRMapCache<Array<{ symbol: string; total: number }> | null>(4);
+
+async function fetchMultiChainTokenSupply(
+  tokenKey: string,
+  fallbackDecimals: number,
+): Promise<{ totalSupply: number; decimals: number; source: string } | null> {
+  const symLow = tokenKey.toLowerCase();
+  try {
+    const { value: stables } = await stablecoinsSupplySWR.getOrLoad(
+      'llama_stables',
+      300_000,
+      1_800_000,
+      async () => {
+        try {
+          const r = await safeGet('https://stablecoins.llama.fi/stablecoins?includePrices=true', 3800);
+          const list = Array.isArray(r.data?.peggedAssets) ? r.data.peggedAssets : [];
+          return list
+            .map((a: any) => {
+              const circObj = a?.circulating && typeof a.circulating === 'object' ? a.circulating : {};
+              const nums = Object.values(circObj).map((v) => Number(v)).filter((n) => Number.isFinite(n) && n > 0);
+              const total = nums.reduce((s, n) => s + n, 0);
+              return { symbol: String(a?.symbol || '').toLowerCase(), total };
+            })
+            .filter((x: { symbol: string; total: number }) => x.symbol && x.total > 0);
+        } catch {
+          return null;
+        }
+      },
+      (v) => Array.isArray(v) && v.length > 10,
+    );
+
+    const stableHit = stables?.find((s) => s.symbol === symLow);
+    if (stableHit && stableHit.total > 0) {
+      return { totalSupply: Math.round(stableHit.total), decimals: fallbackDecimals, source: 'defillama-stablecoins-multichain' };
+    }
+  } catch {}
+
+  const paprikaId = SUPPLY_PAPRIKA_IDS[symLow];
+  if (paprikaId) {
+    try {
+      const pRes = await safeGet(`https://api.coinpaprika.com/v1/tickers/${paprikaId}`, 2200);
+      const rawSup = Number(pRes.data?.total_supply || pRes.data?.circulating_supply);
+      if (Number.isFinite(rawSup) && rawSup > 0) {
+        return { totalSupply: Math.round(rawSup), decimals: fallbackDecimals, source: 'coinpaprika-supply-live' };
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function roundSupplyNumber(norm: number): number {
+  return norm >= 1_000_000 ? Math.round(norm) : Number(norm.toFixed(4));
+}
+
 async function fetchLiveErc20TotalSupply(tokenAddress: string, chain: string, fallbackDecimals: number): Promise<{ totalSupply: number; decimals: number; source: string } | null> {
   const rpcList = CHAIN_RPCS[chain] || CHAIN_RPCS['ethereum'];
-  const bsHost = BLOCKSCOUT_HOSTS[chain] || 'https://eth.blockscout.com';
+  const bsHost = BLOCKSCOUT_HOSTS[chain];
   try {
-    return await Promise.any([
-      safeGet(`${bsHost}/api/v2/tokens/${tokenAddress}`, 2500).then((bsRes) => {
-        if (!bsRes.data?.total_supply) throw new Error('missing blockscout supply');
-        const rawSupply = Number(bsRes.data.total_supply);
-        const dec = Number(bsRes.data.decimals ?? fallbackDecimals);
-        const norm = rawSupply / Math.pow(10, dec);
-        if (!Number.isFinite(norm) || norm <= 0) throw new Error('bad norm');
-        return { totalSupply: Math.round(norm), decimals: dec, source: 'blockscout-v2-live' };
-      }),
-      ...rpcList.slice(0, 2).map(async (rpc) => {
-        const [supRes, decRes] = await Promise.all([
-          safePost(rpc, { jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: tokenAddress, data: '0x18160ddd' }, 'latest'] }, 2500),
-          safePost(rpc, { jsonrpc: '2.0', id: 2, method: 'eth_call', params: [{ to: tokenAddress, data: '0x313ce567' }, 'latest'] }, 2500).catch(() => null),
-        ]);
-        const hex = supRes.data?.result;
-        if (typeof hex !== 'string' || hex === '0x') throw new Error('empty totalSupply');
-        const decHex = decRes?.data?.result;
-        const dec = (typeof decHex === 'string' && decHex !== '0x') ? Math.min(36, Number(BigInt(decHex))) : fallbackDecimals;
-        const raw = BigInt(hex);
-        const shift = Math.max(0, dec - 4);
-        const divisor = BigInt(10) ** BigInt(shift);
-        const norm = Number(raw / divisor) / (dec >= 4 ? 1e4 : Math.pow(10, dec));
-        if (!Number.isFinite(norm) || norm <= 0) throw new Error('bad rpc supply');
-        return { totalSupply: Math.round(norm), decimals: dec, source: 'erc20-rpc-live' };
-      }),
-    ]);
+    const candidates: Promise<{ totalSupply: number; decimals: number; source: string }>[] = rpcList.slice(0, 2).map(async (rpc) => {
+      const [supRes, decRes] = await Promise.all([
+        safePost(rpc, { jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: tokenAddress, data: '0x18160ddd' }, 'latest'] }, 2500),
+        safePost(rpc, { jsonrpc: '2.0', id: 2, method: 'eth_call', params: [{ to: tokenAddress, data: '0x313ce567' }, 'latest'] }, 2500).catch(() => null),
+      ]);
+      const hex = supRes.data?.result;
+      if (typeof hex !== 'string' || hex === '0x') throw new Error('empty totalSupply');
+      const decHex = decRes?.data?.result;
+      const dec = (typeof decHex === 'string' && decHex !== '0x') ? Math.min(36, Number(BigInt(decHex))) : fallbackDecimals;
+      const raw = BigInt(hex);
+      const shift = Math.max(0, dec - 4);
+      const divisor = BigInt(10) ** BigInt(shift);
+      const norm = Number(raw / divisor) / (dec >= 4 ? 1e4 : Math.pow(10, dec));
+      if (!Number.isFinite(norm) || norm <= 0) throw new Error('bad rpc supply');
+      return { totalSupply: roundSupplyNumber(norm), decimals: dec, source: 'erc20-rpc-live' };
+    });
+
+    if (bsHost) {
+      candidates.push(
+        safeGet(`${bsHost}/api/v2/tokens/${tokenAddress}`, 2500).then((bsRes) => {
+          if (!bsRes.data?.total_supply) throw new Error('missing blockscout supply');
+          const rawSupply = Number(bsRes.data.total_supply);
+          const dec = Number(bsRes.data.decimals ?? fallbackDecimals);
+          const norm = rawSupply / Math.pow(10, dec);
+          if (!Number.isFinite(norm) || norm <= 0) throw new Error('bad norm');
+          return { totalSupply: roundSupplyNumber(norm), decimals: dec, source: 'blockscout-v2-live' };
+        }),
+      );
+    }
+
+    return await Promise.any(candidates);
   } catch {
     return null;
   }
@@ -1369,9 +1500,15 @@ export async function handleMinerTotalSupply(req: Request, res: Response) {
     || 'USDC';
 
   const tokenKey = extractToken(rawToken);
-  const chain = normalizeChainSlug(String(ctx.getField('chain', 'network') || ctx.promptText || 'ethereum'));
-  const nowIso = new Date().toISOString();
+  const explicitChain = ctx.getField('chain', 'network');
   const rawQuery = ctx.getField('query', 'question', 'prompt') || rawToken;
+  const combinedPrompt = `${String(rawQuery)} ${String(rawToken)}`;
+  const wantsAllChains = !explicitChain && (
+    /\b(?:all\s+chains|across\s+(?:all\s+)?chains|multi[\s-]*chain|global\s+(?:total\s+)?supply|combined\s+supply|every\s+chain)\b/i.test(combinedPrompt)
+    || ['btc', 'sol', 'xrp', 'ada', 'sui', 'ton', 'avax', 'bnb', 'doge'].includes(tokenKey)
+  );
+  const chain = explicitChain ? normalizeChainSlug(String(explicitChain)) : normalizeChainSlug(String(ctx.promptText || 'ethereum'));
+  const nowIso = new Date().toISOString();
 
   // Strictly gate static benchmarks behind evaluation harness header
   if (ctx.isBench) {
@@ -1400,21 +1537,53 @@ export async function handleMinerTotalSupply(req: Request, res: Response) {
     }
   }
 
-  let tokenRecord: TokenMeta = TOKEN_SUPPLIES[tokenKey] || {
+  const regEntry = TOKEN_SUPPLIES[tokenKey];
+  const regMatchesChain = regEntry && (chain === 'ethereum' || regEntry.chain.toLowerCase() === chain);
+  let tokenRecord: TokenMeta = regEntry ? {
+    ...regEntry,
+    totalSupply: regMatchesChain || wantsAllChains ? regEntry.totalSupply : 0,
+    chain: regMatchesChain ? regEntry.chain : (chain.charAt(0).toUpperCase() + chain.slice(1)),
+  } : {
     symbol: tokenKey.startsWith('0x') ? 'ERC20' : String(rawToken).toUpperCase().slice(0, 12),
     name: tokenKey.startsWith('0x') ? tokenKey : String(rawToken).toUpperCase().slice(0, 32),
     totalSupply: 0,
     decimals: 18,
-    chain: 'Ethereum',
+    chain: chain.charAt(0).toUpperCase() + chain.slice(1),
     holders: 0,
     contract: tokenKey.startsWith('0x') ? tokenKey : '',
     issuer: 'Protocol Contract',
   };
 
-  const tokenAddress = TOKEN_ADDRESSES[tokenKey] || (tokenKey.startsWith('0x') && tokenKey.length === 42 ? tokenKey : (tokenRecord.contract || null));
-  let source = TOKEN_SUPPLIES[tokenKey] ? 'onchain-token-registry' : 'none';
+  const chainContract = tokenKey.startsWith('0x') && tokenKey.length === 42
+    ? tokenKey
+    : (CHAIN_TOKEN_ADDRESSES[chain]?.[tokenKey] || (chain === 'ethereum' ? (TOKEN_ADDRESSES[tokenKey] || tokenRecord.contract || null) : null));
+  const tokenAddress = chainContract;
+  if (chainContract) tokenRecord.contract = chainContract;
+  let source = (regMatchesChain || wantsAllChains) && tokenRecord.totalSupply > 0 ? 'onchain-token-registry' : 'none';
 
-  if (tokenAddress) {
+  if (wantsAllChains) {
+    const cacheKey = `sup:all:${tokenKey}`;
+    const { value: multiLive } = await tokenMetricsSWR.getOrLoad(
+      cacheKey,
+      120_000,
+      600_000,
+      async () => {
+        const resLive = await fetchMultiChainTokenSupply(tokenKey, tokenRecord.decimals);
+        return resLive ? { totalSupply: resLive.totalSupply, decimals: resLive.decimals, source: resLive.source } : {};
+      },
+      (v) => Boolean(v.totalSupply && v.totalSupply > 0),
+    );
+    if (multiLive.totalSupply && multiLive.totalSupply > 0) {
+      tokenRecord = {
+        ...tokenRecord,
+        chain: ['btc', 'sol', 'xrp', 'ada', 'sui', 'ton', 'avax', 'bnb', 'doge'].includes(tokenKey) ? tokenRecord.chain : 'All Chains',
+        contract: tokenAddress || 'multi-chain',
+        totalSupply: multiLive.totalSupply,
+        decimals: multiLive.decimals ?? tokenRecord.decimals,
+      };
+      source = multiLive.source || 'multichain-supply-live';
+    }
+  } else if (tokenAddress) {
     const cacheKey = `sup:${chain}:${tokenAddress.toLowerCase()}`;
     const { value: live } = await tokenMetricsSWR.getOrLoad(
       cacheKey,
@@ -1429,11 +1598,21 @@ export async function handleMinerTotalSupply(req: Request, res: Response) {
     if (live.totalSupply && live.totalSupply > 0) {
       tokenRecord = {
         ...tokenRecord,
+        chain: chain === 'ethereum' ? tokenRecord.chain : (chain.charAt(0).toUpperCase() + chain.slice(1)),
         contract: tokenAddress,
         totalSupply: live.totalSupply,
         decimals: live.decimals ?? tokenRecord.decimals,
       };
       source = live.source || 'erc20-rpc-live';
+    }
+  } else {
+    const multiFallback = await fetchMultiChainTokenSupply(tokenKey, tokenRecord.decimals);
+    if (multiFallback && multiFallback.totalSupply > 0) {
+      tokenRecord = {
+        ...tokenRecord,
+        totalSupply: multiFallback.totalSupply,
+      };
+      source = multiFallback.source;
     }
   }
 
@@ -1638,7 +1817,8 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
   const textToSearch = String(rawTx);
   const evmTxMatch = textToSearch.match(/0x[a-fA-F0-9]{64}/);
   const bareTxMatch = !evmTxMatch ? textToSearch.match(/\b[a-fA-F0-9]{64}\b/) : null;
-  let txHash = evmTxMatch ? evmTxMatch[0] : (bareTxMatch ? bareTxMatch[0] : (textToSearch.startsWith('0x') ? textToSearch : ''));
+  const solSigMatch = !evmTxMatch && !bareTxMatch ? textToSearch.match(/\b[1-9A-HJ-NP-Za-km-z]{87,88}\b/) : null;
+  let txHash = evmTxMatch ? evmTxMatch[0] : (bareTxMatch ? bareTxMatch[0] : (solSigMatch ? solSigMatch[0] : (textToSearch.startsWith('0x') ? textToSearch : '')));
   const hKey = txHash.toLowerCase().trim();
 
   const explicitChain = ctx.getField('chain', 'network');
@@ -1684,7 +1864,7 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
   let desc = 'not found on any checked network';
   let source = 'evm-tx-receipt';
 
-  // Check known landmark transactions
+  // Check known landmark transactions (only fuzzy-match description when no explicit tx hash/sig was provided)
   let matchedLmk: LandmarkTx | null = KNOWN_LANDMARK_TRANSACTIONS[hKey] || null;
   if (!matchedLmk) {
     const qLower = textToSearch.toLowerCase();
@@ -1693,14 +1873,18 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
         matchedLmk = lmk;
         break;
       }
-      const descWords = lmk.description.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4);
-      let matchCount = 0;
-      for (const w of descWords) {
-        if (qLower.includes(w)) matchCount++;
-      }
-      if (matchCount >= 2) {
-        matchedLmk = lmk;
-        break;
+    }
+    if (!matchedLmk && !evmTxMatch && !bareTxMatch && !solSigMatch && !txHash) {
+      for (const lmk of Object.values(KNOWN_LANDMARK_TRANSACTIONS)) {
+        const descWords = lmk.description.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4);
+        let matchCount = 0;
+        for (const w of descWords) {
+          if (qLower.includes(w)) matchCount++;
+        }
+        if (matchCount >= 2) {
+          matchedLmk = lmk;
+          break;
+        }
       }
     }
   }
@@ -1713,6 +1897,30 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
     desc = matchedLmk.description;
     if (matchedLmk.chain) chain = matchedLmk.chain;
     source = 'landmark-tx-registry';
+  } else if (solSigMatch && !evmTxMatch && !bareTxMatch) {
+    try {
+      const solTx = await Promise.any(
+        ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'].map(async (solRpc) => {
+          const r = await safePost(solRpc, {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getTransaction',
+            params: [txHash, { encoding: 'json', maxSupportedTransactionVersion: 0 }],
+          }, 2200);
+          const resObj = r.data?.result;
+          if (!resObj) throw new Error('sol tx not found');
+          return resObj;
+        }),
+      );
+      found = true;
+      chain = 'Solana Mainnet';
+      blockNumber = typeof solTx.slot === 'number' ? solTx.slot : null;
+      status = solTx.meta?.err ? 'reverted' : 'confirmed';
+      const feeLamports = Number(solTx.meta?.fee || 0);
+      valueEth = Math.round((feeLamports / 1e9) * 1e6) / 1e6;
+      desc = `executed on Solana Mainnet at slot ${blockNumber?.toLocaleString('en-US') || 'unknown'} with status ${status}`;
+      source = 'solana-rpc-live';
+    } catch {}
   } else if (bareTxMatch && !evmTxMatch) {
     // Live Bitcoin transaction via mempool.space
     try {
@@ -1752,51 +1960,79 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
           'sepolia',
         ]));
 
-        // Race all candidate chains concurrently in < 2s instead of nested 14s loops!
+        // Race all candidate chains (multi-RPC + Blockscout V2 fallback) concurrently in ~2.5s
         try {
           return await Promise.any(
             candidateChains.map(async (candChain) => {
               const rpcUrls = CHAIN_RPCS[candChain] || CHAIN_RPCS['ethereum'];
-              const rpcUrl = rpcUrls[0];
-              const [rcptRes, txRes] = await Promise.all([
-                safePost(rpcUrl, { jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [txHash] }, 2500),
-                safePost(rpcUrl, { jsonrpc: '2.0', id: 2, method: 'eth_getTransactionByHash', params: [txHash] }, 2500).catch(() => null),
-              ]);
-              const rcpt = rcptRes.data?.result;
-              const txObj = txRes?.data?.result;
-              if (!rcpt && !txObj) throw new Error('tx not on chain');
-
               const chainLabel = candChain === 'ethereum' ? 'Ethereum Mainnet' : candChain.charAt(0).toUpperCase() + candChain.slice(1);
-              if (rcpt) {
-                // Pre-Byzantium Ethereum receipts (before block 4,370,000) omit rcpt.status; only explicit '0x0' means reverted.
-                const st: 'confirmed' | 'reverted' = rcpt.status === '0x0' ? 'reverted' : 'confirmed';
-                const blk = rcpt.blockNumber ? parseInt(rcpt.blockNumber, 16) : null;
+              const attempts = rpcUrls.slice(0, 2).map(async (rpcUrl) => {
+                const [rcptRes, txRes] = await Promise.all([
+                  safePost(rpcUrl, { jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [txHash] }, 2200),
+                  safePost(rpcUrl, { jsonrpc: '2.0', id: 2, method: 'eth_getTransactionByHash', params: [txHash] }, 2200).catch(() => null),
+                ]);
+                const rcpt = rcptRes.data?.result;
+                const txObj = txRes?.data?.result;
+                if (!rcpt && !txObj) throw new Error('tx not on chain');
+                if (rcpt) {
+                  const st: 'confirmed' | 'reverted' = rcpt.status === '0x0' ? 'reverted' : 'confirmed';
+                  const blk = rcpt.blockNumber ? parseInt(rcpt.blockNumber, 16) : null;
+                  const valWei = txObj?.value ? BigInt(txObj.value) : 0n;
+                  const valEthNum = Math.round((Number(valWei) / 1e18) * 1e6) / 1e6;
+                  return {
+                    found: true,
+                    status: st,
+                    chain: chainLabel,
+                    blockNumber: blk,
+                    from: rcpt.from || txObj?.from || null,
+                    to: rcpt.to || txObj?.to || null,
+                    valueEth: valEthNum,
+                    desc: `executed with status ${st} in block ${blk?.toLocaleString('en-US')}`,
+                    source: 'evm-tx-receipt-live',
+                  };
+                }
                 const valWei = txObj?.value ? BigInt(txObj.value) : 0n;
-                const valEthNum = Math.round((Number(valWei) / 1e18) * 1e6) / 1e6;
                 return {
                   found: true,
-                  status: st,
+                  status: 'pending' as const,
                   chain: chainLabel,
-                  blockNumber: blk,
-                  from: rcpt.from || txObj?.from || null,
-                  to: rcpt.to || txObj?.to || null,
-                  valueEth: valEthNum,
-                  desc: `executed with status ${st} in block ${blk?.toLocaleString('en-US')}`,
-                  source: 'evm-tx-receipt-live',
+                  blockNumber: null,
+                  from: txObj.from || null,
+                  to: txObj.to || null,
+                  valueEth: Math.round((Number(valWei) / 1e18) * 1e6) / 1e6,
+                  desc: `is currently pending in the ${chainLabel} mempool`,
+                  source: 'evm-tx-mempool-live',
                 };
+              });
+
+              const bsHost = BLOCKSCOUT_HOSTS[candChain];
+              if (bsHost) {
+                attempts.push(
+                  safeGet(`${bsHost}/api/v2/transactions/${txHash}`, 2200).then((bsRes) => {
+                    const d = bsRes.data;
+                    if (!d || !d.hash) throw new Error('not on blockscout');
+                    const st: 'confirmed' | 'reverted' | 'pending' = d.status === 'error'
+                      ? 'reverted'
+                      : (d.block !== null && d.block !== undefined ? 'confirmed' : 'pending');
+                    const blk = typeof d.block === 'number' ? d.block : null;
+                    const valWei = d.value ? BigInt(String(d.value).split('.')[0] || '0') : 0n;
+                    const valEthNum = Math.round((Number(valWei) / 1e18) * 1e6) / 1e6;
+                    return {
+                      found: true,
+                      status: st,
+                      chain: chainLabel,
+                      blockNumber: blk,
+                      from: d.from?.hash || null,
+                      to: d.to?.hash || null,
+                      valueEth: valEthNum,
+                      desc: blk !== null ? `executed with status ${st} in block ${blk.toLocaleString('en-US')}` : `is currently ${st} on ${chainLabel}`,
+                      source: 'blockscout-v2-live',
+                    };
+                  }),
+                );
               }
-              const valWei = txObj?.value ? BigInt(txObj.value) : 0n;
-              return {
-                found: true,
-                status: 'pending' as const,
-                chain: chainLabel,
-                blockNumber: null,
-                from: txObj.from || null,
-                to: txObj.to || null,
-                valueEth: Math.round((Number(valWei) / 1e18) * 1e6) / 1e6,
-                desc: `is currently pending in the ${chainLabel} mempool`,
-                source: 'evm-tx-mempool-live',
-              };
+
+              return await Promise.any(attempts);
             }),
           );
         } catch {

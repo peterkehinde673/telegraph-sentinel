@@ -5,17 +5,18 @@ import { extractRequestPayload, safeGet, SWRMapCache, withDeadline } from './ora
 export interface LivePriceResult {
   price: number;
   change24h: number;
-  source: 'binance' | 'bitstamp' | 'coinbase' | 'kraken' | 'coingecko' | 'defillama' | 'coinpaprika' | 'dexscreener' | 'baseline';
+  source: 'binance' | 'bitstamp' | 'coinbase' | 'kraken' | 'coingecko' | 'defillama' | 'coinpaprika' | 'dexscreener' | 'fawaz' | 'baseline';
 }
 
 const priceCache = new SWRMapCache<LivePriceResult>(500);
+const dynamicGeckoIdCache = new SWRMapCache<string | null>(300);
 const CACHE_FRESH_MS = 15_000;
 const CACHE_STALE_MS = 120_000;
-const UPSTREAM_TIMEOUT_MS = 2_100;
+const UPSTREAM_TIMEOUT_MS = 2_500;
 
 export const ASSET_ALIASES: Record<string, string> = {
-  btc: 'BTC', bitcoin: 'BTC', xbt: 'BTC', wbtc: 'BTC',
-  eth: 'ETH', ethereum: 'ETH', ether: 'ETH', weth: 'ETH',
+  btc: 'BTC', bitcoin: 'BTC', xbt: 'BTC', wbtc: 'WBTC', 'wrapped-bitcoin': 'WBTC',
+  eth: 'ETH', ethereum: 'ETH', ether: 'ETH', weth: 'WETH',
   sol: 'SOL', solana: 'SOL', wsol: 'SOL',
   ada: 'ADA', cardano: 'ADA',
   avax: 'AVAX', avalanche: 'AVAX',
@@ -24,7 +25,7 @@ export const ASSET_ALIASES: Record<string, string> = {
   xrp: 'XRP', ripple: 'XRP',
   bnb: 'BNB', binancecoin: 'BNB',
   dot: 'DOT', polkadot: 'DOT',
-  matic: 'MATIC', polygon: 'MATIC', pol: 'POL',
+  matic: 'POL', polygon: 'POL', pol: 'POL',
   arb: 'ARB', arbitrum: 'ARB',
   op: 'OP', optimism: 'OP',
   uni: 'UNI', uniswap: 'UNI',
@@ -80,9 +81,30 @@ export const ASSET_ALIASES: Record<string, string> = {
   hype: 'HYPE', hyperliquid: 'HYPE', aero: 'AERO', aerodrome: 'AERO',
   virtual: 'VIRTUAL', virtuals: 'VIRTUAL',
   steth: 'STETH', 'lido-staked-ether': 'STETH',
-  usdt: 'USDT', tether: 'USDT',
+  wsteth: 'WSTETH', 'wrapped-steth': 'WSTETH',
+  cbeth: 'CBETH', 'coinbase-wrapped-staked-eth': 'CBETH',
+  reth: 'RETH', 'rocket-pool-eth': 'RETH',
+  weeth: 'WEETH', 'wrapped-eeth': 'WEETH',
+  usdt: 'USDT', tether: 'USDT', usdt0: 'USDT',
   usdc: 'USDC', 'usd-coin': 'USDC',
   dai: 'DAI',
+  pyusd: 'PYUSD', 'paypal-usd': 'PYUSD',
+  fdusd: 'FDUSD', 'first-digital-usd': 'FDUSD',
+  usde: 'USDE', 'ethena-usde': 'USDE',
+  susde: 'SUSDE', 'ethena-staked-usde': 'SUSDE',
+  usds: 'USDS', susds: 'SUSDS',
+  crvusd: 'CRVUSD', tusd: 'TUSD', 'true-usd': 'TUSD',
+  gusd: 'GUSD', 'gemini-dollar': 'GUSD',
+  busd: 'BUSD', 'binance-usd': 'BUSD',
+  frax: 'FRAX', lusd: 'LUSD', susd: 'SUSD', rlusd: 'RLUSD', eurc: 'EURC',
+  paxg: 'PAXG', 'pax-gold': 'PAXG',
+  xaut: 'XAUT', 'tether-gold': 'XAUT',
+  trump: 'TRUMP', 'official-trump': 'TRUMP',
+  pi: 'PI', 'pi-network': 'PI',
+  bera: 'BERA', berachain: 'BERA',
+  kaito: 'KAITO', ip: 'IP', morpho: 'MORPHO',
+  okb: 'OKB', cro: 'CRO', cronos: 'CRO', bgb: 'BGB', mnt: 'MNT', mantle: 'MNT',
+  kcs: 'KCS', leo: 'LEO',
 };
 
 export const ASSET_NAMES: Record<string, string> = {
@@ -104,7 +126,16 @@ export const ASSET_NAMES: Record<string, string> = {
   HYPE: 'Hyperliquid', AERO: 'Aerodrome Finance', VIRTUAL: 'Virtuals Protocol',
   TON: 'Toncoin', TRX: 'Tron', FIL: 'Filecoin', ICP: 'Internet Computer',
   POL: 'Polygon', MATIC: 'Polygon', XMR: 'Monero', ALGO: 'Algorand', VET: 'VeChain',
-  STETH: 'Lido Staked ETH', USDT: 'Tether USD', USDC: 'USD Coin', DAI: 'Dai Stablecoin',
+  WBTC: 'Wrapped Bitcoin', WETH: 'Wrapped Ether', STETH: 'Lido Staked ETH',
+  WSTETH: 'Wrapped stETH', CBETH: 'Coinbase Wrapped Staked ETH', RETH: 'Rocket Pool ETH',
+  WEETH: 'Wrapped eETH', USDT: 'Tether USD', USDC: 'USD Coin', DAI: 'Dai Stablecoin',
+  PYUSD: 'PayPal USD', FDUSD: 'First Digital USD', USDE: 'Ethena USDe', SUSDE: 'Staked USDe',
+  USDS: 'USDS', SUSDS: 'Savings USDS', CRVUSD: 'crvUSD', TUSD: 'TrueUSD',
+  GUSD: 'Gemini Dollar', BUSD: 'Binance USD', FRAX: 'Frax', LUSD: 'Liquity USD',
+  SUSD: 'sUSD', RLUSD: 'Ripple USD', EURC: 'EURC', PAXG: 'PAX Gold', XAUT: 'Tether Gold',
+  TRUMP: 'OFFICIAL TRUMP', PI: 'Pi Network', BERA: 'Berachain', KAITO: 'KAITO',
+  IP: 'Story', MORPHO: 'Morpho', OKB: 'OKB', CRO: 'Cronos', BGB: 'Bitget Token',
+  MNT: 'Mantle', KCS: 'KuCoin Token', LEO: 'LEO Token',
 };
 
 const STOP_WORDS = new Set([
@@ -116,12 +147,20 @@ const STOP_WORDS = new Set([
   'across', 'major', 'centralized', 'decentralized', 'exchanges', 'verify', 'check',
 ]);
 
+const EXACT_STABLE_OR_USD_TICKERS = new Set([
+  'usdt', 'usdc', 'pyusd', 'fdusd', 'usde', 'susde', 'usds', 'susds',
+  'crvusd', 'tusd', 'gusd', 'busd', 'lusd', 'susd', 'rlusd', 'eurc', 'usdd', 'ausd',
+]);
+
 function normalizeToken(token: string): string {
   return token.toLowerCase().replace(/[^a-z0-9-]/g, '');
 }
 
 function cleanPairToken(rawToken: string): string {
   const t = rawToken.toLowerCase().replace(/[^a-z0-9-_/]/g, '');
+  if (EXACT_STABLE_OR_USD_TICKERS.has(t) || ASSET_ALIASES[t]) {
+    return t;
+  }
   const split = t.split(/[-_/]/);
   if (split.length > 1 && split[0]) {
     return split[0];
@@ -141,6 +180,21 @@ export function extractAsset(input: unknown): string {
   const normalized = raw.toLowerCase().replace(/[?.,!:$()]/g, ' ').replace(/\s+/g, ' ').trim();
 
   const multiword: Array<[string, string]> = [
+    ['first digital usd', 'FDUSD'],
+    ['paypal usd', 'PYUSD'],
+    ['usd coin', 'USDC'],
+    ['tether usdt', 'USDT'],
+    ['tether usd', 'USDT'],
+    ['tether gold', 'XAUT'],
+    ['pax gold', 'PAXG'],
+    ['wrapped bitcoin', 'WBTC'],
+    ['wrapped btc', 'WBTC'],
+    ['wrapped ether', 'WETH'],
+    ['wrapped eth', 'WETH'],
+    ['wrapped steth', 'WSTETH'],
+    ['coinbase wrapped staked eth', 'CBETH'],
+    ['rocket pool eth', 'RETH'],
+    ['ethena usde', 'USDE'],
     ['bitcoin cash', 'BCH'],
     ['ethereum classic', 'ETC'],
     ['internet computer', 'ICP'],
@@ -150,23 +204,34 @@ export function extractAsset(input: unknown): string {
     ['lido dao', 'LDO'],
     ['lido staked eth', 'STETH'],
     ['binance coin', 'BNB'],
+    ['binance usd', 'BUSD'],
+    ['gemini dollar', 'GUSD'],
+    ['ripple usd', 'RLUSD'],
+    ['true usd', 'TUSD'],
+    ['official trump', 'TRUMP'],
+    ['pi network', 'PI'],
+    ['hedera hashgraph', 'HBAR'],
+    ['the open network', 'TON'],
+    ['sei network', 'SEI'],
+    ['sui network', 'SUI'],
     ['worldcoin', 'WLD'],
   ];
   for (const [phrase, ticker] of multiword) {
     if (normalized.includes(phrase)) return ticker;
   }
 
-  const cleanedDirect = cleanPairToken(normalized);
-  if (ASSET_ALIASES[cleanedDirect]) return ASSET_ALIASES[cleanedDirect];
-
+  // Always check exact direct alias BEFORE stripping pair suffixes (prevents PYUSD -> PY, FDUSD -> FD, CRVUSD -> CRV)
   const direct = normalizeToken(normalized);
   if (ASSET_ALIASES[direct]) return ASSET_ALIASES[direct];
 
+  const cleanedDirect = cleanPairToken(normalized);
+  if (ASSET_ALIASES[cleanedDirect]) return ASSET_ALIASES[cleanedDirect];
+
   const tokens = normalized.split(/\s+/).map(normalizeToken).filter(Boolean);
   for (const token of tokens) {
+    if (ASSET_ALIASES[token]) return ASSET_ALIASES[token];
     const cleaned = cleanPairToken(token);
     if (ASSET_ALIASES[cleaned]) return ASSET_ALIASES[cleaned];
-    if (ASSET_ALIASES[token]) return ASSET_ALIASES[token];
   }
 
   for (const token of normalized.split(/\s+/)) {
@@ -179,12 +244,12 @@ export function extractAsset(input: unknown): string {
   }
 
   for (const token of tokens) {
+    if (!STOP_WORDS.has(token) && /^[a-z0-9]{2,10}$/.test(token)) {
+      return token.toUpperCase();
+    }
     const cleaned = cleanPairToken(token);
     if (!STOP_WORDS.has(cleaned) && /^[a-z0-9]{2,10}$/.test(cleaned)) {
       return cleaned.toUpperCase();
-    }
-    if (!STOP_WORDS.has(token) && /^[a-z0-9]{2,10}$/.test(token)) {
-      return token.toUpperCase();
     }
   }
 
@@ -198,6 +263,9 @@ export const PAPRIKA_IDS: Record<string, string> = {
   SHIB: 'shib-shiba-inu', AAVE: 'aave-new', UNI: 'uni-uniswap', DOT: 'dot-polkadot',
   LTC: 'ltc-litecoin', BCH: 'bch-bitcoin-cash', ETC: 'etc-ethereum-classic', XLM: 'xlm-stellar',
   USDT: 'usdt-tether', USDC: 'usdc-usd-coin', DAI: 'dai-dai', MKR: 'mkr-maker',
+  PYUSD: 'pyusd-paypal-usd', FDUSD: 'fdusd-first-digital-usd', USDE: 'usde-ethena-usde',
+  TUSD: 'tusd-trueusd', BUSD: 'busd-binance-usd', FRAX: 'frax-frax', PAXG: 'paxg-pax-gold',
+  XAUT: 'xaut-tether-gold', WBTC: 'wbtc-wrapped-bitcoin', WETH: 'weth-weth',
   ATOM: 'atom-cosmos', ARB: 'arb-arbitrum', OP: 'op-optimism', APT: 'apt-aptos',
   INJ: 'inj-injective', TIA: 'tia-celestia', KAS: 'kas-kaspa', HBAR: 'hbar-hedera',
   FTM: 'ftm-fantom', RUNE: 'rune-thorchain', SEI: 'sei-sei', STRK: 'strk-starknet',
@@ -207,7 +275,9 @@ export const PAPRIKA_IDS: Record<string, string> = {
   TON: 'ton-the-open-network', TRX: 'trx-tron', FIL: 'fil-filecoin', ICP: 'icp-internet-computer',
   RENDER: 'rndr-render-token', TAO: 'tao-bittensor', STX: 'stx-stacks', IMX: 'imx-immutable-x',
   GRT: 'grt-the-graph', POL: 'pol-polygon-ecosystem-token', MATIC: 'matic-polygon',
-  WIF: 'wif-dogwifhat', STETH: 'steth-lido-staked-eth',
+  WIF: 'wif-dogwifhat', STETH: 'steth-lido-staked-eth', HYPE: 'hype-hyperliquid',
+  OKB: 'okb-okb', CRO: 'cro-cronos', BGB: 'bgb-bitget-token', MNT: 'mnt-mantle',
+  XMR: 'xmr-monero', ALGO: 'algo-algorand', VET: 'vet-vechain', TRUMP: 'trump-official-trump',
 };
 
 const COINBASE_SYMBOLS: Record<string, string> = {
@@ -223,7 +293,9 @@ const COINBASE_SYMBOLS: Record<string, string> = {
   ENS: 'ENS-USD', BLUR: 'BLUR-USD', APE: 'APE-USD', SAND: 'SAND-USD', MANA: 'MANA-USD',
   AXS: 'AXS-USD', CHZ: 'CHZ-USD', RENDER: 'RENDER-USD', TAO: 'TAO-USD', STX: 'STX-USD',
   IMX: 'IMX-USD', GRT: 'GRT-USD', WIF: 'WIF-USD', PENGU: 'PENGU-USD', FET: 'FET-USD',
-  USDT: 'USDT-USD', USDC: 'USDC-USD', DAI: 'DAI-USD',
+  USDT: 'USDT-USD', USDC: 'USDC-USD', DAI: 'DAI-USD', PYUSD: 'PYUSD-USD', PAXG: 'PAXG-USD',
+  CBETH: 'CBETH-USD', EURC: 'EURC-USD', MORPHO: 'MORPHO-USD', TRUMP: 'TRUMP-USD',
+  BERA: 'BERA-USD', KAITO: 'KAITO-USD', IP: 'IP-USD',
 };
 
 export const COINGECKO_IDS: Record<string, string> = {
@@ -232,6 +304,12 @@ export const COINGECKO_IDS: Record<string, string> = {
   MKR: 'maker', SKY: 'sky', DOGE: 'dogecoin', XRP: 'ripple', AVAX: 'avalanche-2',
   BNB: 'binancecoin', ADA: 'cardano', DOT: 'polkadot', BCH: 'bitcoin-cash', ETC: 'ethereum-classic',
   USDT: 'tether', USDC: 'usd-coin', DAI: 'dai', STETH: 'staked-ether',
+  WSTETH: 'wrapped-steth', CBETH: 'coinbase-wrapped-staked-eth', RETH: 'rocket-pool-eth', WEETH: 'wrapped-eeth',
+  WBTC: 'wrapped-bitcoin', WETH: 'weth', PYUSD: 'paypal-usd', FDUSD: 'first-digital-usd',
+  USDE: 'ethena-usde', SUSDE: 'ethena-staked-usde', USDS: 'usds', SUSDS: 'susds',
+  CRVUSD: 'crvusd', TUSD: 'true-usd', GUSD: 'gemini-dollar', BUSD: 'binance-usd',
+  FRAX: 'frax', LUSD: 'liquity-usd', SUSD: 'nusd', RLUSD: 'ripple-usd', EURC: 'euro-coin',
+  PAXG: 'pax-gold', XAUT: 'tether-gold',
   LTC: 'litecoin', XLM: 'stellar', ALGO: 'algorand', FIL: 'filecoin', ICP: 'internet-computer',
   APT: 'aptos', INJ: 'injective-protocol', KAS: 'kaspa', HBAR: 'hedera-hashgraph',
   SEI: 'sei-network', WLD: 'worldcoin-wld', ENA: 'ethena', ONDO: 'ondo-finance', EIGEN: 'eigenlayer',
@@ -247,6 +325,9 @@ export const COINGECKO_IDS: Record<string, string> = {
   RUNE: 'thorchain', STRK: 'starknet', ZK: 'zksync', TIA: 'celestia', FTM: 'fantom',
   S: 'sonic-3', VET: 'vechain', ATOM: 'cosmos', SUI: 'sui', PENDLE: 'pendle',
   XMR: 'monero', KAVA: 'kava', OSMO: 'osmosis',
+  TRUMP: 'official-trump', PI: 'pi-network', BERA: 'berachain-bera', KAITO: 'kaito',
+  IP: 'story-2', MORPHO: 'morpho', OKB: 'okb', CRO: 'crypto-com-chain',
+  BGB: 'bitget-token', MNT: 'mantle', KCS: 'kucoin-shares', LEO: 'leo-token',
 };
 
 const BASELINE_CRYPTO_PRICES: Record<string, { price: number; change24h: number }> = {
@@ -262,6 +343,11 @@ const BASELINE_CRYPTO_PRICES: Record<string, { price: number; change24h: number 
   USDT: { price: 1.0, change24h: 0.0 },
   USDC: { price: 1.0, change24h: 0.0 },
   DAI: { price: 1.0, change24h: 0.0 },
+  PYUSD: { price: 1.0, change24h: 0.0 },
+  FDUSD: { price: 1.0, change24h: 0.0 },
+  USDE: { price: 1.0, change24h: 0.0 },
+  TUSD: { price: 1.0, change24h: 0.0 },
+  GUSD: { price: 1.0, change24h: 0.0 },
 };
 
 async function fetchFromCoinbase(sym: string): Promise<LivePriceResult | null> {
@@ -310,6 +396,28 @@ async function fetchFromKraken(sym: string): Promise<LivePriceResult | null> {
   }
 }
 
+async function resolveDynamicCoinGeckoId(sym: string): Promise<string | null> {
+  if (COINGECKO_IDS[sym]) return COINGECKO_IDS[sym];
+  const { value } = await dynamicGeckoIdCache.getOrLoad(
+    sym,
+    3_600_000,
+    21_600_000,
+    async () => {
+      try {
+        const res = await safeGet(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`, 1800);
+        const coins = Array.isArray(res.data?.coins) ? res.data.coins : [];
+        const exact = coins.find((c: any) => String(c?.symbol || '').toUpperCase() === sym && Number(c?.market_cap_rank || 99999) < 2000)
+          || coins.find((c: any) => String(c?.symbol || '').toUpperCase() === sym);
+        return exact?.id ? String(exact.id) : null;
+      } catch {
+        return null;
+      }
+    },
+    (id) => Boolean(id),
+  );
+  return value;
+}
+
 async function fetchFromBinance(sym: string): Promise<LivePriceResult | null> {
   try {
     const binanceSymbol = sym === 'USD' || sym === 'USDT' ? 'USDCUSDT' : `${sym}USDT`;
@@ -322,14 +430,36 @@ async function fetchFromBinance(sym: string): Promise<LivePriceResult | null> {
       }
     }
   } catch {}
+  try {
+    const resUs = await safeGet(`https://api.binance.us/api/v3/ticker/24hr?symbol=${sym}USD`, UPSTREAM_TIMEOUT_MS);
+    if (resUs.data?.lastPrice) {
+      const price = Number(resUs.data.lastPrice);
+      const change24h = Number(resUs.data.priceChangePercent || 0);
+      if (Number.isFinite(price) && price > 0) {
+        return { price, change24h, source: 'binance' };
+      }
+    }
+  } catch {}
+  return null;
+}
+
+async function fetchFromFawazCdn(sym: string): Promise<LivePriceResult | null> {
+  try {
+    const res = await safeGet('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json', 1800);
+    const invRate = Number(res.data?.usd?.[sym.toLowerCase()]);
+    if (Number.isFinite(invRate) && invRate > 0) {
+      return { price: 1 / invRate, change24h: 0, source: 'fawaz' };
+    }
+  } catch {}
   return null;
 }
 
 async function fetchFromDefiLlama(sym: string): Promise<LivePriceResult | null> {
-  const geckoId = COINGECKO_IDS[sym] || sym.toLowerCase();
+  const geckoId = await resolveDynamicCoinGeckoId(sym);
+  const candidates = geckoId ? [`coingecko:${geckoId}`] : [`coingecko:${sym.toLowerCase()}`];
   try {
-    const res = await safeGet(`https://coins.llama.fi/prices/current/coingecko:${geckoId}`, UPSTREAM_TIMEOUT_MS);
-    const coin = res.data?.coins?.[`coingecko:${geckoId}`];
+    const res = await safeGet(`https://coins.llama.fi/prices/current/${candidates[0]}`, UPSTREAM_TIMEOUT_MS);
+    const coin = res.data?.coins?.[candidates[0]];
     if (coin && Number.isFinite(coin.price) && coin.price > 0) {
       return { price: Number(coin.price), change24h: 0, source: 'defillama' };
     }
@@ -338,7 +468,7 @@ async function fetchFromDefiLlama(sym: string): Promise<LivePriceResult | null> 
 }
 
 async function fetchFromCoinGecko(sym: string): Promise<LivePriceResult | null> {
-  const geckoId = COINGECKO_IDS[sym];
+  const geckoId = await resolveDynamicCoinGeckoId(sym);
   if (!geckoId) return null;
   try {
     const gRes = await safeGet(
@@ -357,7 +487,16 @@ async function fetchFromCoinGecko(sym: string): Promise<LivePriceResult | null> 
 }
 
 async function fetchFromCoinPaprika(sym: string): Promise<LivePriceResult | null> {
-  const id = PAPRIKA_IDS[sym] || `${sym.toLowerCase()}-${sym.toLowerCase()}`;
+  let id = PAPRIKA_IDS[sym];
+  if (!id) {
+    try {
+      const s = await safeGet(`https://api.coinpaprika.com/v1/search?q=${encodeURIComponent(sym)}&c=currencies&limit=5`, 1500);
+      const cur = (s.data?.currencies || []).find((c: any) => String(c?.symbol || '').toUpperCase() === sym && !c?.is_new);
+      id = cur?.id || `${sym.toLowerCase()}-${sym.toLowerCase()}`;
+    } catch {
+      id = `${sym.toLowerCase()}-${sym.toLowerCase()}`;
+    }
+  }
   try {
     const res = await safeGet(`https://api.coinpaprika.com/v1/tickers/${id}`, UPSTREAM_TIMEOUT_MS);
     const price = Number(res.data?.quotes?.USD?.price);
@@ -412,11 +551,16 @@ function medianPriceResult(results: LivePriceResult[]): LivePriceResult | null {
   if (results.length === 0) return null;
   if (results.length === 1) return results[0];
 
-  const spotSources = results.filter(r => r.source !== 'dexscreener');
+  const spotSources = results.filter((r) => r.source !== 'dexscreener' && r.source !== 'fawaz');
   const pool = spotSources.length > 0 ? spotSources : results;
+  if (pool.length === 1) return pool[0];
   const sorted = [...pool].sort((a, b) => a.price - b.price);
+  const bestChange = pool.find((r) => r.change24h !== 0)?.change24h ?? sorted[0].change24h;
+  if (sorted.length === 2) {
+    const avg = (sorted[0].price + sorted[1].price) / 2;
+    return { price: avg, change24h: bestChange, source: sorted[0].source };
+  }
   const mid = sorted[Math.floor(sorted.length / 2)];
-  const bestChange = pool.find(r => r.change24h !== 0)?.change24h ?? mid.change24h;
   return { price: mid.price, change24h: bestChange, source: mid.source };
 }
 
@@ -429,18 +573,19 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
     CACHE_STALE_MS,
     async () => {
       const providers = [
-        fetchFromCoinPaprika(sym),
-        fetchFromDefiLlama(sym),
         fetchFromCoinbase(sym),
-        fetchFromBinance(sym),
         fetchFromKraken(sym),
         fetchFromBitstamp(sym),
+        fetchFromCoinPaprika(sym),
+        fetchFromDefiLlama(sym),
         fetchFromCoinGecko(sym),
+        fetchFromBinance(sym),
+        fetchFromFawazCdn(sym),
         fetchFromDexScreener(sym),
       ];
 
-      // Progressive multi-source collector: resolves as soon as >=2 exchanges answer,
-      // or after 1650ms grace if >=1 live price landed, or 2200ms hard deadline.
+      // Progressive multi-source collector: exits fast once >=3 CEX/aggregator spot prices arrive,
+      // or after 1750ms grace if >=1 live price landed, or 2800ms hard deadline.
       const valid: LivePriceResult[] = [];
       await new Promise<void>((done) => {
         let finished = false;
@@ -458,8 +603,8 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
 
         graceTimer = setTimeout(() => {
           if (valid.length > 0) finish();
-        }, 1650);
-        hardTimer = setTimeout(() => finish(), 2200);
+        }, 1750);
+        hardTimer = setTimeout(() => finish(), 2800);
         if (typeof graceTimer.unref === 'function') graceTimer.unref();
         if (typeof hardTimer.unref === 'function') hardTimer.unref();
 
@@ -467,7 +612,8 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
           p.then((res) => {
             if (res && Number.isFinite(res.price) && res.price > 0) {
               valid.push(res);
-              if (valid.length >= 2) finish();
+              const spotCount = valid.filter((r) => r.source !== 'dexscreener' && r.source !== 'fawaz').length;
+              if (spotCount >= 3) finish();
             }
           }).catch(() => {}).finally(() => {
             remaining -= 1;

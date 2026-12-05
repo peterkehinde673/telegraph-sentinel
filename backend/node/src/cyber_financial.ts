@@ -17,19 +17,17 @@ async function getLiveEthUsdc005Liquidity(): Promise<number> {
     async () => {
       try {
         const res = await Promise.any([
-          safeGet('https://api.dexscreener.com/latest/dex/pairs/ethereum/0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640', 1800)
+          safeGet('https://api.dexscreener.com/latest/dex/pairs/ethereum/0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640', 2400)
             .then((r) => {
               const liq = Number(r.data?.pair?.liquidity?.usd);
               if (Number.isFinite(liq) && liq > 100_000) return liq;
               throw new Error('bad dexscreener pair');
             }),
-          safeGet('https://yields.llama.fi/chart/747c1d2a-c668-4682-b9f9-296708a3dd90', 1800)
+          safeGet('https://api.geckoterminal.com/api/v2/networks/eth/pools/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640', 2400)
             .then((r) => {
-              const rows = Array.isArray(r.data?.data) ? r.data.data : [];
-              const last = rows[rows.length - 1];
-              const liq = Number(last?.tvlUsd);
+              const liq = Number(r.data?.data?.attributes?.reserve_in_usd);
               if (Number.isFinite(liq) && liq > 100_000) return liq;
-              throw new Error('bad llama chart');
+              throw new Error('bad geckoterminal pool');
             }),
         ]);
         return { pool: 'Uniswap V3 ETH/USDC 0.05%', chain: 'Ethereum', liquidity_usd: res, source: 'dexscreener-live' };
@@ -129,22 +127,90 @@ const DEXSCREENER_CHAIN_IDS: Record<string, string> = {
   avalanche: 'avalanche',
   optimism: 'optimism',
   polygon: 'polygon',
+  linea: 'linea',
+  scroll: 'scroll',
+  zksync: 'zksync',
+  blast: 'blast',
+  mantle: 'mantle',
+  fantom: 'fantom',
+  sui: 'sui',
+  hyperliquid: 'hyperliquid',
+};
+
+const GECKOTERMINAL_NETWORKS: Record<string, string> = {
+  ethereum: 'eth',
+  arbitrum: 'arbitrum',
+  base: 'base',
+  solana: 'solana',
+  bsc: 'bsc',
+  avalanche: 'avax',
+  optimism: 'optimism',
+  polygon: 'polygon_pos',
+  linea: 'linea',
+  scroll: 'scroll',
+  zksync: 'zksync',
+  blast: 'blast',
+  mantle: 'mantle',
+  fantom: 'ftm',
+  sui: 'sui-network',
 };
 
 function normalizeLiquiditySearch(poolDisplay: string): { queryTokens: string[]; dexHint: string | null; cleanPairQuery: string } {
   const low = poolDisplay.toLowerCase();
-  const dexNames = ['uniswap', 'curve', 'aerodrome', 'camelot', 'raydium', 'orca', 'pancakeswap', 'trader', 'sushiswap', 'balancer', 'quickswap', 'velodrome'];
+  const dexNames = ['uniswap', 'curve', 'aerodrome', 'camelot', 'raydium', 'orca', 'pancakeswap', 'trader', 'sushiswap', 'balancer', 'quickswap', 'velodrome', 'fluid', 'hyperliquid'];
   const dexHint = dexNames.find((d) => low.includes(d)) || null;
   const pairMatch = low.match(/([a-z0-9]{2,10})\s*[/\-]\s*([a-z0-9]{2,10})/i);
   const queryTokens = pairMatch
     ? [pairMatch[1].toLowerCase(), pairMatch[2].toLowerCase()]
     : low
-      .replace(/(?:uniswap|v2|v3|v4|curve|aerodrome|camelot|raydium|orca|pancakeswap|trader\s*joe|sushiswap|balancer|pool|volatile|concentrated|stable|classic|amm|dex|\d+(?:\.\d+)?%)/gi, ' ')
+      .replace(/(?:uniswap|v2|v3|v4|curve|aerodrome|camelot|raydium|orca|pancakeswap|trader\s*joe|sushiswap|balancer|velodrome|fluid|pool|volatile|concentrated|stable|classic|amm|dex|\d+(?:\.\d+)?%)/gi, ' ')
       .split(/[^a-z0-9]+/)
       .filter((w) => w.length >= 2 && w !== 'on' && w !== 'the' && w !== 'for');
 
   const cleanPairQuery = queryTokens.slice(0, 2).join(' ');
   return { queryTokens, dexHint, cleanPairQuery: cleanPairQuery || poolDisplay };
+}
+
+async function fetchLivePoolByAddress(addr: string, targetChainId: string): Promise<{ liquidityUsd: number; pool: string; chain: string; source: string } | null> {
+  const cleanAddr = addr.trim();
+  const isEvm = /^0x[a-fA-F0-9]{40}$/.test(cleanAddr);
+  const gtNet = GECKOTERMINAL_NETWORKS[targetChainId] || (isEvm ? 'eth' : 'solana');
+  const dexChain = isEvm ? targetChainId : 'solana';
+
+  const attempts: Promise<{ liquidityUsd: number; pool: string; chain: string; source: string }>[] = [
+    safeGet(`https://api.dexscreener.com/latest/dex/pairs/${dexChain}/${encodeURIComponent(cleanAddr)}`, 2400).then((r) => {
+      const p = r.data?.pair || (Array.isArray(r.data?.pairs) ? r.data.pairs[0] : null);
+      const liq = Number(p?.liquidity?.usd);
+      if (!Number.isFinite(liq) || liq <= 0) throw new Error('missing dexscreener pair');
+      const sym = p.baseToken?.symbol && p.quoteToken?.symbol ? `${p.dexId || 'DEX'} ${p.baseToken.symbol}/${p.quoteToken.symbol}` : cleanAddr;
+      return { liquidityUsd: liq, pool: sym, chain: p.chainId || dexChain, source: 'dexscreener-pair-live' };
+    }),
+    safeGet(`https://api.geckoterminal.com/api/v2/networks/${gtNet}/pools/${encodeURIComponent(cleanAddr)}`, 2400).then((r) => {
+      const attr = r.data?.data?.attributes;
+      const liq = Number(attr?.reserve_in_usd);
+      if (!Number.isFinite(liq) || liq <= 0) throw new Error('missing geckoterminal pool');
+      return {
+        liquidityUsd: liq,
+        pool: String(attr?.name || cleanAddr),
+        chain: targetChainId,
+        source: 'geckoterminal-pool-live',
+      };
+    }),
+    safeGet(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(cleanAddr)}`, 2400).then((r) => {
+      const pairs = Array.isArray(r.data?.pairs) ? r.data.pairs : [];
+      const exact = pairs.find((p: any) => String(p?.pairAddress || '').toLowerCase() === cleanAddr.toLowerCase()) || pairs[0];
+      const liq = Number(exact?.liquidity?.usd);
+      if (!Number.isFinite(liq) || liq <= 0) throw new Error('missing dexscreener search addr');
+      const sym = exact.baseToken?.symbol && exact.quoteToken?.symbol ? `${exact.dexId || 'DEX'} ${exact.baseToken.symbol}/${exact.quoteToken.symbol}` : cleanAddr;
+      return { liquidityUsd: liq, pool: sym, chain: exact.chainId || dexChain, source: 'dexscreener-live' };
+    }),
+  ];
+
+  try {
+    return await Promise.any(attempts);
+  } catch {
+    return null;
+  }
 }
 
 export async function handleMinerLiquidityDepth(req: Request, res: Response) {
@@ -155,7 +221,7 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
     || 'uniswap-v3-eth-usdc';
 
   const rawPool = rawPoolField || rawQuery;
-  let rawChain = ctx.getField('chain');
+  let rawChain = ctx.getField('chain', 'network');
 
   // If chain not explicitly passed, infer from query text
   if (!rawChain) {
@@ -167,6 +233,11 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
     else if (qLow.includes('avalanche') || qLow.includes('avax')) rawChain = 'Avalanche';
     else if (qLow.includes('optimism')) rawChain = 'Optimism';
     else if (qLow.includes('polygon')) rawChain = 'Polygon';
+    else if (qLow.includes('linea')) rawChain = 'Linea';
+    else if (qLow.includes('scroll')) rawChain = 'Scroll';
+    else if (qLow.includes('zksync')) rawChain = 'zkSync';
+    else if (qLow.includes('sui')) rawChain = 'Sui';
+    else if (qLow.includes('hyperliquid')) rawChain = 'Hyperliquid';
     else rawChain = 'Ethereum';
   }
 
@@ -220,18 +291,44 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
   let source = 'dexscreener-live';
   let poolDisplay = String(rawPool)
     .replace(/^(?:verify\s+(?:total\s+)?liquidity\s+depth\s+for|what\s+is\s+the\s+(?:total\s+)?liquidity\s+(?:depth\s+)?(?:of|for)|check\s+(?:total\s+)?liquidity\s+(?:depth\s+)?(?:of|for)|get\s+(?:total\s+)?liquidity\s+(?:depth\s+)?(?:of|for))\s+/i, '')
-    .replace(/\s+on\s+(?:ethereum(?:\s+mainnet)?|arbitrum(?:\s+one)?|base|solana|bnb(?:\s+chain)?|bsc|avalanche(?:\s+c-chain)?|optimism|polygon(?:\s+pos)?).*$/i, '')
+    .replace(/\s+on\s+(?:ethereum(?:\s+mainnet)?|arbitrum(?:\s+one)?|base|solana|bnb(?:\s+chain)?|bsc|avalanche(?:\s+c-chain)?|optimism|polygon(?:\s+pos)?|linea|scroll|zksync|sui|hyperliquid).*$/i, '')
     .replace(/[?.!]+$/, '')
     .trim() || 'Uniswap V3 ETH/USDC 0.05%';
   let chainDisplay = String(rawChain).trim() || 'Ethereum';
+  const targetChainId = DEXSCREENER_CHAIN_IDS[chainKey] || 'ethereum';
 
-  // 1. Check canonical ETH-WETH-USDC-005 code / pair
+  // 0. Direct EVM (0x40) or Solana base58 pool/pair address resolution via DexScreener pairs + GeckoTerminal
+  const evmAddrMatch = String(rawPool).match(/0x[a-fA-F0-9]{40}/) || String(rawQuery).match(/0x[a-fA-F0-9]{40}/);
+  const solPoolMatch = (!evmAddrMatch && chainKey === 'solana') ? String(rawPool).match(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/) : null;
+  const directPoolAddr = evmAddrMatch?.[0] || solPoolMatch?.[1] || '';
+
+  if (directPoolAddr) {
+    const addrCacheKey = `pooladdr:${targetChainId}:${directPoolAddr.toLowerCase()}`;
+    const cachedAddr = liquidityCache.getStale(addrCacheKey, 240_000);
+    if (cachedAddr && !cachedAddr.isStale) {
+      liquidityUsd = cachedAddr.value.liquidity_usd;
+      poolDisplay = cachedAddr.value.pool || directPoolAddr;
+      source = cachedAddr.value.source;
+    } else {
+      const liveAddr = await fetchLivePoolByAddress(directPoolAddr, targetChainId);
+      if (liveAddr) {
+        liquidityUsd = liveAddr.liquidityUsd;
+        poolDisplay = `${directPoolAddr} (${liveAddr.pool})`;
+        source = liveAddr.source;
+        liquidityCache.set(addrCacheKey, { pool: poolDisplay, chain: chainDisplay, liquidity_usd: liquidityUsd, source });
+      }
+    }
+  }
+
+  // 1. Canonical ETH/USDC Uniswap V3 0.05% pool shortcut
   const poolKeyMatch = String(rawQuery).match(/pool\s+([A-Za-z0-9-_.]+)/i)
     || String(rawPool).match(/\b([A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+)\b/i);
   const candidateSlug = poolKeyMatch?.[1]?.toLowerCase().replace(/[?.!]+$/, '') || '';
   if (
-    candidateSlug.includes('eth-weth-usdc') || candidateSlug.includes('weth-usdc') || candidateSlug === 'eth-weth-usdc-005'
-    || ((poolKey.includes('weth') || poolKey.includes('eth')) && poolKey.includes('usdc') && (poolKey.includes('005') || poolKey.includes('0.05')) && chainKey.includes('eth'))
+    liquidityUsd === null && (
+      candidateSlug.includes('eth-weth-usdc') || candidateSlug.includes('weth-usdc') || candidateSlug === 'eth-weth-usdc-005'
+      || ((poolKey.includes('weth') || poolKey.includes('eth')) && poolKey.includes('usdc') && chainKey.includes('eth') && !poolKey.includes('0.3') && !poolKey.includes('1%'))
+    )
   ) {
     liquidityUsd = await getLiveEthUsdc005Liquidity();
     poolDisplay = 'Uniswap V3 ETH/USDC 0.05%';
@@ -239,10 +336,9 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
     source = 'dexscreener-live';
   }
 
-  // 2. Live DexScreener search with strict chain + base/quote token + DEX filtering (cached 45s)
+  // 2. Live DexScreener + GeckoTerminal search with strict chain + base/quote token + DEX filtering (cached 45s)
   if (liquidityUsd === null) {
     const { queryTokens, dexHint, cleanPairQuery } = normalizeLiquiditySearch(poolDisplay);
-    const targetChainId = DEXSCREENER_CHAIN_IDS[chainKey] || 'ethereum';
     const cacheKey = `dex:${targetChainId}:${cleanPairQuery}:${dexHint || 'any'}`;
 
     const cached = liquidityCache.getStale(cacheKey, 240_000);
@@ -253,11 +349,15 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
     } else {
       try {
         const qTerm = cleanPairQuery.length >= 3 ? cleanPairQuery : poolDisplay;
-        const dexSearch = await safeGet(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(qTerm)}`, 1900);
-        const pairs = Array.isArray(dexSearch.data?.pairs) ? dexSearch.data.pairs : [];
+        const gtNet = GECKOTERMINAL_NETWORKS[targetChainId] || 'eth';
+        const [dexRes, gtRes] = await Promise.allSettled([
+          safeGet(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(qTerm)}`, 2400),
+          safeGet(`https://api.geckoterminal.com/api/v2/search/pools?query=${encodeURIComponent(qTerm)}&network=${gtNet}`, 2200),
+        ]);
 
+        const pairs = dexRes.status === 'fulfilled' && Array.isArray(dexRes.value.data?.pairs) ? dexRes.value.data.pairs : [];
         const scored = pairs
-          .filter((p: any) => Number(p?.liquidity?.usd) > 50_000)
+          .filter((p: any) => Number(p?.liquidity?.usd) > 5_000)
           .map((p: any) => {
             const pChain = String(p.chainId || '').toLowerCase();
             const baseSym = String(p.baseToken?.symbol || '').toLowerCase();
@@ -268,8 +368,8 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
             let matchScore = 0;
             if (pChain === targetChainId) matchScore += 10;
             if (dexHint && pDex.includes(dexHint)) matchScore += 8;
-            const tokHits = queryTokens.filter((t) => symSet.includes(t) || (t === 'eth' && symSet.includes('weth'))).length;
-            if (queryTokens.length >= 2 && tokHits >= 2) matchScore += 12;
+            const tokHits = queryTokens.filter((t) => symSet.includes(t) || (t === 'eth' && symSet.includes('weth')) || (t === 'btc' && symSet.includes('wbtc'))).length;
+            if (queryTokens.length >= 2 && tokHits >= 2) matchScore += 14;
             else if (tokHits >= 1) matchScore += 4;
 
             return { p, matchScore, liq: Number(p.liquidity.usd) };
@@ -287,6 +387,20 @@ export async function handleMinerLiquidityDepth(req: Request, res: Response) {
           }
           source = 'dexscreener-live';
           liquidityCache.set(cacheKey, { pool: poolDisplay, chain: chainDisplay, liquidity_usd: liquidityUsd!, source });
+        } else if (gtRes.status === 'fulfilled' && Array.isArray(gtRes.value.data?.data)) {
+          const gtPools = gtRes.value.data.data
+            .map((p: any) => ({
+              name: String(p?.attributes?.name || ''),
+              liq: Number(p?.attributes?.reserve_in_usd || 0),
+              dex: String(p?.relationships?.dex?.data?.id || ''),
+            }))
+            .filter((p: any) => p.liq > 5_000 && queryTokens.every((t) => p.name.toLowerCase().includes(t) || (t === 'eth' && p.name.toLowerCase().includes('weth'))))
+            .sort((a: any, b: any) => b.liq - a.liq);
+          if (gtPools.length > 0) {
+            liquidityUsd = gtPools[0].liq;
+            source = 'geckoterminal-live';
+            liquidityCache.set(cacheKey, { pool: poolDisplay, chain: chainDisplay, liquidity_usd: liquidityUsd!, source });
+          }
         }
       } catch {}
     }
@@ -1451,6 +1565,12 @@ const CURRENCY_ALIASES: Record<string, string> = {
   egp: 'EGP', 'egyptian pound': 'EGP',
   kes: 'KES', shilling: 'KES',
   qar: 'QAR', kwd: 'KWD', clp: 'CLP', cop: 'COP', pen: 'PEN', pkr: 'PKR', uah: 'UAH',
+  ars: 'ARS', 'argentine peso': 'ARS', bdt: 'BDT', bgn: 'BGN', bhd: 'BHD',
+  bob: 'BOB', crc: 'CRC', dop: 'DOP', dzd: 'DZD', gel: 'GEL', ghs: 'GHS',
+  isk: 'ISK', jod: 'JOD', kzt: 'KZT', lbp: 'LBP', lkr: 'LKR', mad: 'MAD',
+  omr: 'OMR', pab: 'PAB', pyg: 'PYG', rsd: 'RSD', rub: 'RUB', ruble: 'RUB', rubles: 'RUB',
+  tnd: 'TND', ttd: 'TTD', tzs: 'TZS', ugx: 'UGX', uyu: 'UYU', uzs: 'UZS',
+  xaf: 'XAF', xof: 'XOF', zmw: 'ZMW', cnh: 'CNH',
 };
 
 // Reference exchange table relative to USD (USD = 1.0)
@@ -1462,6 +1582,7 @@ const DEFAULT_FX_RATES: Record<string, number> = {
   THB: 34.250, IDR: 15650.0, PHP: 58.650, MYR: 4.3850, RON: 4.6050,
   AED: 3.6725, SAR: 3.7505, TWD: 32.15, VND: 25350, EGP: 49.20, NGN: 1620,
   KES: 129.0, QAR: 3.64, KWD: 0.307, CLP: 955.0, COP: 4410.0, PEN: 3.765, PKR: 278.0, UAH: 41.3,
+  ARS: 1005.0, BDT: 119.5, BGN: 1.81, BHD: 0.376, MAD: 9.85, OMR: 0.3845, RUB: 98.0,
 };
 
 const MULTIWORD_FX_ALIASES = Object.entries(CURRENCY_ALIASES)
@@ -1474,18 +1595,20 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
   let amount = 100;
   let fromCurr = 'USD';
   let toCurr = 'EUR';
+  let symbolCurr: string | null = null;
 
-  if (text.includes('$') && !/c\$|a\$|hk\$|s\$/i.test(text)) fromCurr = 'USD';
-  else if (/c\$/i.test(text)) fromCurr = 'CAD';
-  else if (/a\$/i.test(text)) fromCurr = 'AUD';
-  else if (/s\$/i.test(text)) fromCurr = 'SGD';
-  else if (/hk\$/i.test(text)) fromCurr = 'HKD';
-  else if (text.includes('€')) fromCurr = 'EUR';
-  else if (text.includes('£')) fromCurr = 'GBP';
-  else if (text.includes('¥')) fromCurr = 'JPY';
-  else if (text.includes('₹')) fromCurr = 'INR';
-  else if (text.includes('₩')) fromCurr = 'KRW';
-  else if (text.includes('₦')) fromCurr = 'NGN';
+  if (text.includes('$') && !/c\$|a\$|hk\$|s\$/i.test(text)) symbolCurr = 'USD';
+  else if (/c\$/i.test(text)) symbolCurr = 'CAD';
+  else if (/a\$/i.test(text)) symbolCurr = 'AUD';
+  else if (/s\$/i.test(text)) symbolCurr = 'SGD';
+  else if (/hk\$/i.test(text)) symbolCurr = 'HKD';
+  else if (text.includes('€')) symbolCurr = 'EUR';
+  else if (text.includes('£')) symbolCurr = 'GBP';
+  else if (text.includes('¥')) symbolCurr = 'JPY';
+  else if (text.includes('₹')) symbolCurr = 'INR';
+  else if (text.includes('₩')) symbolCurr = 'KRW';
+  else if (text.includes('₦')) symbolCurr = 'NGN';
+  if (symbolCurr) fromCurr = symbolCurr;
 
   const amtMatch = text.match(/(?:^|[^\w])(\d+(?:,\d{3})*(?:\.\d+)?)/);
   if (amtMatch) {
@@ -1493,7 +1616,6 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
     if (parsedAmt > 0) amount = parsedAmt;
   }
 
-  // First replace multi-word currency phrases with ISO codes to support "100 Canadian Dollars to Japanese Yen"
   let normPhrase = lower;
   for (const [phrase, iso] of MULTIWORD_FX_ALIASES) {
     if (normPhrase.includes(phrase)) {
@@ -1501,30 +1623,54 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
     }
   }
 
-  const pairMatch = normPhrase.match(/([a-z]{3,15})\s*(?:to|in|into|for|\/|->)\s*([a-z]{3,15})/i);
-  if (pairMatch && CURRENCY_ALIASES[pairMatch[1].toLowerCase()] && CURRENCY_ALIASES[pairMatch[2].toLowerCase()]) {
-    fromCurr = CURRENCY_ALIASES[pairMatch[1].toLowerCase()];
-    toCurr = CURRENCY_ALIASES[pairMatch[2].toLowerCase()];
+  const resolveIso = (token: string): string | null => {
+    const k = token.toLowerCase();
+    if (CURRENCY_ALIASES[k]) return CURRENCY_ALIASES[k];
+    const up = k.toUpperCase();
+    if (/^[A-Z]{3}$/.test(up) && (DEFAULT_FX_RATES[up] || ['ARS', 'BHD', 'OMR', 'JOD', 'MAD', 'GEL', 'GHS', 'ISK', 'KZT', 'LKR', 'TND', 'UYU', 'XAF', 'XOF', 'BTC', 'ETH', 'SOL'].includes(up))) {
+      return up;
+    }
+    return null;
+  };
+
+  const pairMatch = normPhrase.match(/([a-z]{3,15})\s*(?:to|in|into|for|\/|->|-|_)\s*([a-z]{3,15})/i);
+  const f1 = pairMatch ? resolveIso(pairMatch[1]) : null;
+  const f2 = pairMatch ? resolveIso(pairMatch[2]) : null;
+  if (f1 && f2) {
+    fromCurr = f1;
+    toCurr = f2;
   } else {
     const fromToMatch = normPhrase.match(/from\s+([a-z]{3,15})\s+to\s+([a-z]{3,15})/i);
-    if (fromToMatch && CURRENCY_ALIASES[fromToMatch[1].toLowerCase()] && CURRENCY_ALIASES[fromToMatch[2].toLowerCase()]) {
-      fromCurr = CURRENCY_ALIASES[fromToMatch[1].toLowerCase()];
-      toCurr = CURRENCY_ALIASES[fromToMatch[2].toLowerCase()];
+    const ft1 = fromToMatch ? resolveIso(fromToMatch[1]) : null;
+    const ft2 = fromToMatch ? resolveIso(fromToMatch[2]) : null;
+    if (ft1 && ft2) {
+      fromCurr = ft1;
+      toCurr = ft2;
     } else {
       const words = normPhrase.split(/[^a-z0-9]+/);
       const found: string[] = [];
       for (const w of words) {
-        if (w === 'us' || w === 'real') continue; // avoid matching "us" pronoun or "real" adjective unless explicit pair
-        if (CURRENCY_ALIASES[w] && !found.includes(CURRENCY_ALIASES[w])) {
-          found.push(CURRENCY_ALIASES[w]);
+        if (w === 'us' || w === 'real' || w === 'for' || w === 'can' || w === 'are' || w === 'per' || w === 'try' || w === 'pen' || w === 'ron' || w === 'all' || w === 'top') {
+          if (w !== 'try' && w !== 'pen' && w !== 'ron') continue;
+          // Only match ambig 3-letter words like TRY/PEN/RON if uppercase in original text
+          if (!text.includes(w.toUpperCase())) continue;
+        }
+        const resolved = resolveIso(w);
+        if (resolved && !found.includes(resolved)) {
+          found.push(resolved);
         }
       }
       if (found.length >= 2) {
         fromCurr = found[0];
         toCurr = found[1];
       } else if (found.length === 1) {
-        if (found[0] === 'USD') toCurr = 'EUR';
-        else {
+        if (symbolCurr && found[0] !== symbolCurr) {
+          fromCurr = symbolCurr;
+          toCurr = found[0];
+        } else if (found[0] === 'USD') {
+          fromCurr = 'USD';
+          toCurr = 'EUR';
+        } else {
           fromCurr = found[0];
           toCurr = 'USD';
         }
@@ -1535,32 +1681,63 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
   return { from: fromCurr, to: toCurr, amount };
 }
 
-const fxCache = new SWRMapCache<{ rates: Record<string, number>; live: boolean }>(4);
+const fxCache = new SWRMapCache<{ rates: Record<string, number>; live: boolean; source: string }>(4);
 
-async function getLiveEcbRates(): Promise<{ rates: Record<string, number>; live: boolean }> {
+async function getLiveEcbRates(): Promise<{ rates: Record<string, number>; live: boolean; source: string }> {
   const { value } = await fxCache.getOrLoad(
     'usd_fx_rates',
-    2_700_000,
+    1_800_000,
     21_600_000,
     async () => {
       try {
-        const rates = await Promise.any([
-          safeGet('https://api.frankfurter.dev/v1/latest?base=USD', 2600).then((r) => {
-            if (!r.data?.rates) throw new Error('missing rates');
-            return { ...DEFAULT_FX_RATES, ...r.data.rates, USD: 1.0 };
-          }),
-          safeGet('https://api.frankfurter.app/latest?from=USD', 2600).then((r) => {
-            if (!r.data?.rates) throw new Error('missing rates');
-            return { ...DEFAULT_FX_RATES, ...r.data.rates, USD: 1.0 };
-          }),
-          safeGet('https://open.er-api.com/v6/latest/USD', 2600).then((r) => {
-            if (!r.data?.rates) throw new Error('missing rates');
-            return { ...DEFAULT_FX_RATES, ...r.data.rates, USD: 1.0 };
-          }),
+        const work = Promise.allSettled([
+          safeGet('https://open.er-api.com/v6/latest/USD', 2100),
+          safeGet('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json', 2100),
+          safeGet('https://api.frankfurter.dev/v1/latest?base=USD', 2100),
+          safeGet('https://api.frankfurter.app/latest?from=USD', 2100),
         ]);
-        return { rates, live: true };
+
+        const settled = await withDeadline(work, 2300, [] as PromiseSettledResult<any>[]);
+        const [erRes, fawazRes, frankDevRes, frankAppRes] = settled;
+
+        const merged: Record<string, number> = { ...DEFAULT_FX_RATES };
+        let gotLive = false;
+        let source = 'ecb-reference-table';
+
+        if (fawazRes && fawazRes.status === 'fulfilled' && fawazRes.value.data?.usd) {
+          for (const [k, v] of Object.entries(fawazRes.value.data.usd)) {
+            const num = Number(v);
+            if (Number.isFinite(num) && num > 0) merged[k.toUpperCase()] = num;
+          }
+          gotLive = true;
+          source = 'fawaz-fx-live';
+        }
+        if (erRes && erRes.status === 'fulfilled' && erRes.value.data?.rates) {
+          for (const [k, v] of Object.entries(erRes.value.data.rates)) {
+            const num = Number(v);
+            if (Number.isFinite(num) && num > 0) merged[k.toUpperCase()] = num;
+          }
+          gotLive = true;
+          source = 'open-er-api-live';
+        }
+        const frank = (frankDevRes && frankDevRes.status === 'fulfilled' && frankDevRes.value.data?.rates)
+          ? frankDevRes.value.data.rates
+          : (frankAppRes && frankAppRes.status === 'fulfilled' && frankAppRes.value.data?.rates)
+            ? frankAppRes.value.data.rates
+            : null;
+        if (frank) {
+          for (const [k, v] of Object.entries(frank)) {
+            const num = Number(v);
+            if (Number.isFinite(num) && num > 0) merged[k.toUpperCase()] = num;
+          }
+          gotLive = true;
+          source = erRes?.status === 'fulfilled' ? 'ecb+open-er-api-live' : 'ecb-frankfurter-live';
+        }
+
+        merged.USD = 1.0;
+        return { rates: merged, live: gotLive, source };
       } catch {
-        return { rates: DEFAULT_FX_RATES, live: false };
+        return { rates: DEFAULT_FX_RATES, live: false, source: 'ecb-reference-table' };
       }
     },
     (val) => val.live,
@@ -1570,15 +1747,18 @@ async function getLiveEcbRates(): Promise<{ rates: Record<string, number>; live:
 
 export async function handleMinerCurrencyExchange(req: Request, res: Response) {
   const ctx = extractRequestPayload(req);
-  const directFrom = String(ctx.getField('from_currency', 'from', 'base') || '').toUpperCase().trim();
-  const directTo = String(ctx.getField('to_currency', 'to', 'quote', 'target', 'symbols') || '').toUpperCase().trim();
-  const directAmount = ctx.getField('amount');
-  const queryText = String(ctx.getField('query', 'question', 'prompt') || ctx.promptText || '');
+  const directPair = String(ctx.getField('pair') || '').trim();
+  const directFrom = String(ctx.getField('from_currency', 'from', 'base', 'source_currency') || '').toUpperCase().trim();
+  const directTo = String(ctx.getField('to_currency', 'to', 'quote', 'quote_currency', 'target', 'target_currency', 'symbols') || '').toUpperCase().trim();
+  const directAmountRaw = ctx.getField('amount');
+  const directAmount = directAmountRaw !== undefined ? Number(String(directAmountRaw).replace(/,/g, '').trim()) : NaN;
+  const queryText = String(ctx.getField('query', 'question', 'prompt') || directPair || ctx.promptText || '');
 
-  const extracted = extractCurrenciesAndAmount(queryText);
-  const fromCurr = (CURRENCY_ALIASES[directFrom.toLowerCase()] || directFrom) || extracted.from;
-  const toCurr = (CURRENCY_ALIASES[directTo.toLowerCase()] || directTo) || extracted.to;
-  const amount = Number(directAmount) > 0 ? Number(directAmount) : extracted.amount;
+  const extracted = extractCurrenciesAndAmount(directPair || queryText);
+  const pairParts = directPair.match(/([A-Za-z]{3,6})\s*[/\-_]\s*([A-Za-z]{3,6})/);
+  const fromCurr = (CURRENCY_ALIASES[directFrom.toLowerCase()] || directFrom) || (pairParts?.[1]?.toUpperCase()) || extracted.from;
+  const toCurr = (CURRENCY_ALIASES[directTo.toLowerCase()] || directTo) || (pairParts?.[2]?.toUpperCase()) || extracted.to;
+  const amount = Number.isFinite(directAmount) && directAmount > 0 ? directAmount : extracted.amount;
   const nowIso = new Date().toISOString();
 
   const context = {
@@ -1646,7 +1826,7 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
     rate = 1.0;
     convertedAmount = amount;
   } else {
-    const { rates: liveRates, live } = await getLiveEcbRates();
+    const { rates: liveRates, live, source: liveFxSource } = await getLiveEcbRates();
     const fromBase = liveRates[fromCurr] || DEFAULT_FX_RATES[fromCurr];
     const toBase = liveRates[toCurr] || DEFAULT_FX_RATES[toCurr];
     if (!fromBase || !toBase) {
@@ -1668,7 +1848,7 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
     }
     rate = toBase / fromBase;
     convertedAmount = Math.round(amount * rate * 1_000_000) / 1_000_000;
-    source = live ? 'ecb-frankfurter-live' : 'ecb-reference-table';
+    source = live ? liveFxSource : 'ecb-reference-table';
   }
 
   const inverseRate = rate > 0 ? 1 / rate : 1.0;
@@ -1705,8 +1885,8 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
     summary,
     signal,
     canonical: `currency-exchange:${fromCurr}:${toCurr}`,
-    confidence: source === 'ecb-frankfurter-live' ? 0.99 : 0.85,
-    confidence_score: source === 'ecb-frankfurter-live' ? 0.99 : 0.85,
+    confidence: source !== 'ecb-reference-table' ? 0.99 : 0.85,
+    confidence_score: source !== 'ecb-reference-table' ? 0.99 : 0.85,
     source,
     as_of: nowIso,
     timestamp: nowIso,

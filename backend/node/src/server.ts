@@ -16,7 +16,7 @@ import { handleMinerWebSearch } from './web_search';
 import { handleMinerFraudRisk } from './fraud_risk';
 import { handleMinerYieldRate, warmupYieldPools } from './yield_oracle';
 import { handleMinerTransactionRisk } from './transaction_risk';
-import { handleMinerSanctionsScreening } from './sanctions_screening';
+import { handleMinerSanctionsScreening, warmupSanctionsList } from './sanctions_screening';
 import { handleMinerGasPrice, handleMinerWalletBalance, handleMinerTotalSupply, handleMinerTokenHolders, handleMinerTxLookup } from './onchain_metrics';
 import { handleMinerFinancialData } from './financial_data';
 import { handleMinerLiquidityDepth, handleMinerThreatIntel, handleMinerCurrencyExchange, handleMinerCveLookup } from './cyber_financial';
@@ -396,6 +396,7 @@ function warmupOracleCaches(): void {
   Promise.allSettled([
     warmupTvlDirectory(),
     warmupYieldPools(),
+    warmupSanctionsList(),
     loadEspnTeamsDirectory(),
     fetchLiveCryptoPrice('BTC'),
     fetchLiveCryptoPrice('ETH'),

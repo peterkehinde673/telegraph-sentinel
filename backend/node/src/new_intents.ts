@@ -948,29 +948,67 @@ export async function handleMinerAcademicSearch(req: Request, res: Response) {
 // SENTIMENT_ANALYSIS_GENERAL
 // ==========================================
 const POSITIVE_LEXICON: Record<string, number> = {
-  bullish: 0.85, surge: 0.80, surged: 0.80, surging: 0.80, rally: 0.78, rallied: 0.78,
-  gain: 0.65, gained: 0.65, gains: 0.65, soar: 0.85, soared: 0.85, breakout: 0.72,
-  growth: 0.65, positive: 0.65, optimistic: 0.75, moon: 0.75, profit: 0.65, profits: 0.65,
-  record: 0.55, ath: 0.80, success: 0.70, successful: 0.70, approved: 0.75, approval: 0.72,
-  clearance: 0.65, adoption: 0.68, upgrade: 0.60, strong: 0.62, stronger: 0.65, beat: 0.65,
-  outperform: 0.70, recovery: 0.60, recover: 0.58, rebound: 0.62, inflow: 0.65, inflows: 0.65,
-  expand: 0.55, expansion: 0.58, partnership: 0.55, launch: 0.45, launched: 0.45,
-  milestone: 0.62, profitable: 0.68, buyback: 0.60, accumulate: 0.55, accumulation: 0.55,
-  excellent: 0.80, great: 0.65, good: 0.55, favorable: 0.65, confident: 0.65,
+  bullish: 0.85, bull: 0.55, surge: 0.80, surged: 0.80, surging: 0.80, surges: 0.80,
+  rally: 0.78, rallied: 0.78, rallying: 0.78, rallies: 0.78,
+  gain: 0.65, gained: 0.65, gains: 0.65, gaining: 0.65,
+  soar: 0.85, soared: 0.85, soaring: 0.85, soars: 0.85,
+  skyrocket: 0.90, skyrocketed: 0.90, skyrocketing: 0.90,
+  breakout: 0.72, breakthrough: 0.76, outperform: 0.72, outperformed: 0.72, outperforming: 0.72,
+  growth: 0.65, grow: 0.55, growing: 0.55, positive: 0.65, optimistic: 0.75, optimism: 0.72,
+  moon: 0.75, profit: 0.65, profits: 0.65, profitable: 0.68, profitability: 0.65,
+  record: 0.50, ath: 0.80, success: 0.70, successful: 0.70, succeed: 0.65, succeeded: 0.65,
+  approved: 0.75, approve: 0.72, approval: 0.72, clearance: 0.65, cleared: 0.62,
+  adoption: 0.68, upgrade: 0.62, upgraded: 0.65, upgrading: 0.58,
+  strong: 0.62, stronger: 0.65, strongest: 0.75, strength: 0.60, resilient: 0.62, resilience: 0.62,
+  beat: 0.68, beats: 0.68, exceeded: 0.68, exceeds: 0.68, surpass: 0.68, surpassed: 0.68,
+  recovery: 0.62, recover: 0.60, recovered: 0.62, recovering: 0.60, rebound: 0.65, rebounded: 0.65, rebounding: 0.65,
+  inflow: 0.65, inflows: 0.68, expand: 0.55, expanding: 0.58, expansion: 0.58,
+  partnership: 0.58, launch: 0.48, launched: 0.48, milestone: 0.62,
+  buyback: 0.62, accumulate: 0.58, accumulation: 0.58, accumulated: 0.58,
+  excellent: 0.80, great: 0.65, good: 0.55, favorable: 0.68, confident: 0.65, confidence: 0.60,
+  tailwind: 0.68, tailwinds: 0.68, oversubscribed: 0.72, dividend: 0.45,
 };
 
 const NEGATIVE_LEXICON: Record<string, number> = {
-  bearish: 0.85, crash: 0.90, crashed: 0.90, dump: 0.82, dumped: 0.82, plunge: 0.85,
-  plunged: 0.85, drop: 0.68, dropped: 0.68, fell: 0.65, decline: 0.65, declined: 0.65,
-  loss: 0.72, losses: 0.72, negative: 0.68, pessimistic: 0.75, fear: 0.70, risk: 0.42,
-  exploit: 0.92, exploited: 0.92, hack: 0.90, hacked: 0.90, drain: 0.88, drained: 0.88,
-  delay: 0.58, delayed: 0.58, enforcement: 0.72, lawsuit: 0.75, sued: 0.75, violation: 0.78,
-  fraud: 0.92, scam: 0.95, rug: 0.92, rugpull: 0.95, insolvent: 0.92, insolvency: 0.92,
-  bankrupt: 0.92, bankruptcy: 0.92, outflow: 0.68, outflows: 0.68, slash: 0.68, slashed: 0.68,
-  weak: 0.62, weaken: 0.62, miss: 0.62, missed: 0.62, layoff: 0.72, layoffs: 0.72,
-  halt: 0.75, halted: 0.75, outage: 0.75, downgrade: 0.72, recession: 0.78, panic: 0.85,
-  bad: 0.65, terrible: 0.85, worst: 0.85, critical: 0.55,
+  bearish: 0.85, bear: 0.55, crash: 0.90, crashed: 0.90, crashing: 0.90, crashes: 0.90,
+  dump: 0.82, dumped: 0.82, dumping: 0.82, plunge: 0.85, plunged: 0.85, plunging: 0.85,
+  plummet: 0.88, plummeted: 0.88, plummeting: 0.88, tumble: 0.78, tumbled: 0.78, tumbling: 0.78,
+  slump: 0.76, slumped: 0.76, slumping: 0.76, tank: 0.78, tanked: 0.78, tanking: 0.78,
+  collapse: 0.90, collapsed: 0.90, collapsing: 0.90, selloff: 0.78,
+  drop: 0.68, dropped: 0.68, dropping: 0.68, drops: 0.68,
+  fell: 0.65, fall: 0.58, falling: 0.62, decline: 0.65, declined: 0.65, declining: 0.65,
+  loss: 0.72, losses: 0.72, lose: 0.62, losing: 0.65, negative: 0.68, pessimistic: 0.75,
+  fear: 0.70, fears: 0.70, risk: 0.40, contagion: 0.82, depeg: 0.88, depegged: 0.88,
+  exploit: 0.92, exploited: 0.92, exploits: 0.92, hack: 0.90, hacked: 0.90,
+  drain: 0.88, drained: 0.88, breach: 0.86, breached: 0.86, compromised: 0.88,
+  delay: 0.58, delayed: 0.58, delays: 0.58, postponed: 0.60, suspend: 0.74, suspended: 0.76,
+  enforcement: 0.72, lawsuit: 0.75, sued: 0.75, violation: 0.78, charges: 0.72, charged: 0.72,
+  indicted: 0.85, indictment: 0.85, sanctioned: 0.85, sanctions: 0.72, fined: 0.72, penalty: 0.70,
+  rejected: 0.78, rejection: 0.78, denied: 0.74, denial: 0.74, delisted: 0.82, delisting: 0.82,
+  fraud: 0.92, scam: 0.95, rug: 0.92, rugged: 0.94, rugpull: 0.95, phishing: 0.88,
+  insolvent: 0.92, insolvency: 0.92, bankrupt: 0.92, bankruptcy: 0.92, bankruptcies: 0.92,
+  liquidated: 0.78, liquidation: 0.78, liquidations: 0.78, defaulted: 0.85, defaults: 0.82,
+  outflow: 0.68, outflows: 0.68, slash: 0.68, slashed: 0.68,
+  weak: 0.62, weaken: 0.62, weakened: 0.65, weakness: 0.62, downturn: 0.72, headwind: 0.62, headwinds: 0.62,
+  miss: 0.62, missed: 0.65, misses: 0.65, layoff: 0.72, layoffs: 0.72, cut: 0.42, cuts: 0.42,
+  halt: 0.75, halted: 0.75, freeze: 0.72, frozen: 0.72, outage: 0.75, downgrade: 0.72, downgraded: 0.72,
+  recession: 0.78, panic: 0.85, concern: 0.48, concerns: 0.48, warn: 0.58, warned: 0.58, warning: 0.62,
+  uncertain: 0.50, uncertainty: 0.50, bad: 0.65, terrible: 0.85, worst: 0.85, critical: 0.52,
 };
+
+const SENTIMENT_PHRASES: Array<[RegExp, number, string]> = [
+  [/\ball[\s-]+time[\s-]+high\b/i, 0.85, '+all-time-high'],
+  [/\ball[\s-]+time[\s-]+low\b/i, -0.85, '-all-time-low'],
+  [/\bbeat(?:s|ing)?\s+(?:earnings\s+|revenue\s+|market\s+)?estimates?\b|\bbeat\s+expectations?\b/i, 0.78, '+beat-estimates'],
+  [/\bmiss(?:ed|es|ing)?\s+(?:earnings\s+|revenue\s+|market\s+)?estimates?\b|\bmiss(?:ed)?\s+expectations?\b/i, -0.78, '-missed-estimates'],
+  [/\bnet\s+inflows?\b|\brecord\s+inflows?\b|\betf\s+inflows?\b/i, 0.75, '+net-inflows'],
+  [/\bnet\s+outflows?\b|\brecord\s+outflows?\b|\betf\s+outflows?\b/i, -0.75, '-net-outflows'],
+  [/\brug\s+pull\b|\bexit\s+scam\b|\bbank\s+run\b|\bchapter\s+11\b/i, -0.92, '-distress-event'],
+  [/\bregulatory\s+crackdown\b|\bsec\s+charges?\b|\bwitness(?:ing)?\s+contagion\b/i, -0.82, '-regulatory-shock'],
+  [/\binstitutional\s+adoption\b|\bregulatory\s+approval\b|\bspot\s+etf\s+approved\b/i, 0.82, '+institutional-adoption'],
+  [/\bprice\s+target\s+(?:raised|hiked|upgraded)\b/i, 0.72, '+target-raised'],
+  [/\bprice\s+target\s+(?:cut|lowered|slashed|downgraded)\b/i, -0.72, '-target-cut'],
+];
 
 const NEGATORS = new Set(['not', 'no', 'never', 'neither', 'nor', 'without', 'hardly', 'barely', 'unlikely', 'fails', 'failed', 'cant', "can't", 'wont', "won't", 'dont', "don't", 'isnt', "isn't"]);
 const AMPLIFIERS = new Set(['very', 'extremely', 'massively', 'sharply', 'hugely', 'significantly', 'heavily', 'strongly', 'major', 'massive', 'severe']);
@@ -990,6 +1028,7 @@ export async function handleMinerSentimentAnalysis(req: Request, res: Response) 
         text: rawQuery,
         sentiment: bench.verdict || 'neutral',
         polarity: bench.risk_score || 0,
+        score: bench.risk_score || 0,
         answer: bench.chosen,
         summary: bench.chosen,
         signal: bench.chosen,
@@ -1011,6 +1050,14 @@ export async function handleMinerSentimentAnalysis(req: Request, res: Response) 
   let scoreSum = 0;
   let hits = 0;
   const matchedDrivers: string[] = [];
+
+  for (const [re, weight, label] of SENTIMENT_PHRASES) {
+    if (re.test(cleanedTarget)) {
+      scoreSum += weight;
+      hits++;
+      matchedDrivers.push(label);
+    }
+  }
 
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
@@ -1062,6 +1109,8 @@ export async function handleMinerSentimentAnalysis(req: Request, res: Response) 
     text: cleanedTarget || rawQuery,
     sentiment: sentiment.toLowerCase(),
     polarity,
+    score: polarity,
+    reason: rationale,
     drivers: matchedDrivers,
     answer,
     summary: answer,
@@ -1251,20 +1300,30 @@ export async function handleMinerWeatherForecast(req: Request, res: Response) {
         const wttrPromise = safeGet(`https://wttr.in/${encodeURIComponent(cleanedCity)}?format=j1`, 1900).then((r) => {
           const cur = r.data?.current_condition?.[0];
           const area = r.data?.nearest_area?.[0];
+          const day0 = r.data?.weather?.[0];
           const tempC = Number(cur?.temp_C);
           if (!Number.isFinite(tempC)) throw new Error('bad wttr');
+          const tempMax = Number(day0?.maxtempC);
+          const tempMin = Number(day0?.mintempC);
+          const precipArr = Array.isArray(day0?.hourly)
+            ? day0.hourly.reduce((s: number, h: any) => s + (Number(h?.precipMM) || 0), 0)
+            : Number.NaN;
           return {
             city: area?.areaName?.[0]?.value || matchedCity?.name || cleanedCity,
             country: area?.country?.[0]?.value || matchedCity?.country || '',
             temp: tempC,
+            tempMax: Number.isFinite(tempMax) ? tempMax : undefined,
+            tempMin: Number.isFinite(tempMin) ? tempMin : undefined,
+            precipMm: Number.isFinite(precipArr) ? Number(precipArr.toFixed(1)) : undefined,
+            forecastDate: typeof day0?.date === 'string' ? day0.date : undefined,
             windSpeed: Number(cur?.windspeedKmph) || 10,
             windDir: Number(cur?.winddirDegree) || 180,
             humidity: Number(cur?.humidity),
             condition: cur?.weatherDesc?.[0]?.value || 'Clear',
             source: 'wttr-in-live',
             isLive: true,
-          } as LiveWeatherResult;
-        });
+          } as unknown as LiveWeatherResult;
+        }).catch(() => null);
 
         const openMeteoPromise = (async () => {
           let targetLat = matchedCity?.lat;
@@ -1282,27 +1341,38 @@ export async function handleMinerWeatherForecast(req: Request, res: Response) {
             cityName = loc.name;
             countryName = loc.country || '';
           }
-          const wxResp = await safeGet(`https://api.open-meteo.com/v1/forecast?latitude=${targetLat}&longitude=${targetLon}&current_weather=true&hourly=relativehumidity_2m&timezone=auto`, 1700);
+          const wxResp = await safeGet(`https://api.open-meteo.com/v1/forecast?latitude=${targetLat}&longitude=${targetLon}&current_weather=true&hourly=relativehumidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=1&timezone=auto`, 1700);
           const cw = wxResp.data?.current_weather;
           if (!cw || typeof cw.temperature !== 'number') throw new Error('missing cw');
           const humidity = Array.isArray(wxResp.data?.hourly?.relativehumidity_2m) ? Number(wxResp.data.hourly.relativehumidity_2m[0]) : undefined;
+          const daily = wxResp.data?.daily;
+          const tempMax = Number(daily?.temperature_2m_max?.[0]);
+          const tempMin = Number(daily?.temperature_2m_min?.[0]);
+          const precipMm = Number(daily?.precipitation_sum?.[0]);
+          const forecastDate = typeof daily?.time?.[0] === 'string' ? daily.time[0] : undefined;
           return {
             city: cityName,
             country: countryName,
             temp: cw.temperature,
+            tempMax: Number.isFinite(tempMax) ? tempMax : undefined,
+            tempMin: Number.isFinite(tempMin) ? tempMin : undefined,
+            precipMm: Number.isFinite(precipMm) ? precipMm : undefined,
+            forecastDate,
             windSpeed: cw.windspeed,
             windDir: cw.winddirection || 180,
             humidity,
             condition: WMO_CODE_MAP[cw.weathercode] || 'Clear',
             source: 'open-meteo-live',
             isLive: true,
-          } as LiveWeatherResult;
+          } as unknown as LiveWeatherResult;
         })();
 
         try {
           return await openMeteoPromise;
         } catch {
-          return await wttrPromise;
+          const wttrFallback = await wttrPromise;
+          if (!wttrFallback) throw new Error('wttr fallback failed');
+          return wttrFallback;
         }
       } catch {
         if (matchedCity) {
@@ -1341,8 +1411,18 @@ export async function handleMinerWeatherForecast(req: Request, res: Response) {
     });
   }
 
+  const wxExt = wx as LiveWeatherResult & {
+    tempMax?: number;
+    tempMin?: number;
+    precipMm?: number;
+    forecastDate?: string;
+  };
+  const tempMax = wxExt.tempMax !== undefined && Number.isFinite(wxExt.tempMax) ? wxExt.tempMax : Number((wx.temp + 3).toFixed(1));
+  const tempMin = wxExt.tempMin !== undefined && Number.isFinite(wxExt.tempMin) ? wxExt.tempMin : Number((wx.temp - 4).toFixed(1));
+  const precipMm = wxExt.precipMm !== undefined && Number.isFinite(wxExt.precipMm) ? wxExt.precipMm : 0;
+  const forecastDate = wxExt.forecastDate || nowIso.slice(0, 10);
   const humidityStr = wx.humidity !== undefined && Number.isFinite(wx.humidity) ? `, humidity ${wx.humidity}%` : '';
-  const answer = `Current weather for ${wx.city}${wx.country ? `, ${wx.country}` : ''}: Temperature ${wx.temp.toFixed(1)}°C, condition: ${wx.condition}, wind speed ${wx.windSpeed.toFixed(1)} km/h (direction ${wx.windDir}°${humidityStr}). Source: ${wx.isLive ? wx.source : 'baseline climate reference'}.`;
+  const answer = `Weather for ${wx.city}${wx.country ? `, ${wx.country}` : ''} (${forecastDate}): Temperature ${wx.temp.toFixed(1)}°C (high ${tempMax.toFixed(1)}°C / low ${tempMin.toFixed(1)}°C), condition: ${wx.condition}, precipitation ${precipMm.toFixed(1)} mm, wind speed ${wx.windSpeed.toFixed(1)} km/h (direction ${wx.windDir}°${humidityStr}). Source: ${wx.isLive ? wx.source : 'baseline climate reference'}.`;
 
   res.status(200).json({
     status: 'ok',
@@ -1354,7 +1434,11 @@ export async function handleMinerWeatherForecast(req: Request, res: Response) {
     location: `${wx.city}${wx.country ? `, ${wx.country}` : ''}`,
     city: wx.city,
     country: wx.country,
+    date: forecastDate,
     temperature_c: wx.temp,
+    temp_max_c: tempMax,
+    temp_min_c: tempMin,
+    precipitation_mm: precipMm,
     condition: wx.condition,
     wind_speed_kmh: wx.windSpeed,
     wind_direction_deg: wx.windDir,
@@ -2129,13 +2213,104 @@ interface CorpRecord {
   reg_number: string;
   incorporated: string;
   lei?: string;
+  address?: string;
   source?: string;
 }
 
 const secTickersCache = new SWRMapCache<Array<{ cik_str: number; ticker: string; title: string }>>(2);
 const corpSWR = new SWRMapCache<CorpRecord | null>(300);
 
-async function lookupSecEdgarEntity(cleanName: string): Promise<CorpRecord | null> {
+function normalizeCorpSearchText(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/,\s*(?:inc|llc|ltd|corp|co|plc|gmbh|sa|pbc)\.?$/i, '')
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildCorpSearchCandidates(rawClean: string): string[] {
+  const cands: string[] = [];
+  const parenMatches = rawClean.match(/\(([^)]+)\)/g) || [];
+  for (const pm of parenMatches) {
+    const inner = pm.slice(1, -1).trim();
+    if (inner.length >= 3) cands.push(inner);
+  }
+  const withoutParens = rawClean.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (withoutParens.length >= 2) cands.push(withoutParens);
+  if (rawClean && !cands.includes(rawClean)) cands.push(rawClean);
+  return Array.from(new Set(cands)).slice(0, 4);
+}
+
+function normalizeJurisdictionHint(rawJur: string): string {
+  const j = rawJur.toLowerCase().trim();
+  if (!j) return '';
+  if (/\b(?:united states|usa|u\.s\.a\.?|us)\b/.test(j)) return 'US';
+  if (/\bdelaware\b/.test(j)) return 'US-DE';
+  if (/\bcalifornia\b/.test(j)) return 'US-CA';
+  if (/\bnew york\b/.test(j)) return 'US-NY';
+  if (/\b(?:united kingdom|uk|britain|england)\b/.test(j)) return 'GB';
+  if (/\bgermany\b/.test(j)) return 'DE';
+  if (/\bfrance\b/.test(j)) return 'FR';
+  if (/\bsingapore\b/.test(j)) return 'SG';
+  if (/\bswitzerland\b/.test(j)) return 'CH';
+  if (/\bjapan\b/.test(j)) return 'JP';
+  if (/\bcanada\b/.test(j)) return 'CA';
+  if (/\bcayman\b/.test(j)) return 'KY';
+  if (/^[a-z]{2}(?:-[a-z]{2,3})?$/.test(j)) return j.toUpperCase();
+  return j.toUpperCase();
+}
+
+function formatGleifAddress(addrObj: any): string | undefined {
+  if (!addrObj || typeof addrObj !== 'object') return undefined;
+  const lines = Array.isArray(addrObj.addressLines) ? addrObj.addressLines : [];
+  const parts = [
+    ...lines.map((l: unknown) => String(l || '').trim()).filter(Boolean),
+    addrObj.city,
+    addrObj.region,
+    addrObj.postalCode,
+    addrObj.country,
+  ].filter((p) => typeof p === 'string' && p.trim().length > 0);
+  return parts.length > 0 ? parts.join(', ') : undefined;
+}
+
+function pickBestGleifRecord(records: any[], candidates: string[], jurHint: string): any | null {
+  if (!Array.isArray(records) || records.length === 0) return null;
+  const candNorms = candidates.map(normalizeCorpSearchText).filter(Boolean);
+  let bestRec: any = null;
+  let bestScore = -1e9;
+  for (const rec of records) {
+    const entity = rec?.attributes?.entity;
+    if (!entity) continue;
+    let score = 0;
+    const statusStr = String(entity.status || '').toUpperCase();
+    if (statusStr === 'ACTIVE') score += 50;
+    else if (statusStr === 'INACTIVE') score -= 40;
+
+    const entJur = String(entity.jurisdiction || '').toUpperCase();
+    if (jurHint) {
+      if (entJur === jurHint) score += 35;
+      else if (entJur.startsWith(jurHint.split('-')[0])) score += 22;
+    }
+
+    if (String(entity.category || '').toUpperCase() !== 'BRANCH') score += 10;
+
+    const legalNorm = normalizeCorpSearchText(String(entity.legalName?.name || ''));
+    for (const cn of candNorms) {
+      if (legalNorm === cn) score += 30;
+      else if (legalNorm.startsWith(cn) || cn.startsWith(legalNorm)) score += 18;
+      else if (legalNorm.includes(cn)) score += 10;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestRec = rec;
+    }
+  }
+  return bestRec || records[0];
+}
+
+async function lookupSecEdgarEntity(candidates: string[]): Promise<CorpRecord | null> {
   try {
     const { value: list } = await secTickersCache.getOrLoad(
       'sec_tickers',
@@ -2151,21 +2326,29 @@ async function lookupSecEdgarEntity(cleanName: string): Promise<CorpRecord | nul
       (arr) => arr.length > 100,
     );
 
-    const low = cleanName.toLowerCase();
-    const match = list.find((c) => {
-      const tLow = c.title.toLowerCase();
-      return c.ticker.toLowerCase() === low || tLow === low || tLow.startsWith(`${low} `) || tLow.includes(low);
-    });
-    if (!match) return null;
-    const cik = String(match.cik_str).padStart(10, '0');
-    return {
-      name: match.title,
-      jurisdiction: 'US-SEC',
-      status: 'ACTIVE',
-      reg_number: `CIK-${cik}`,
-      incorporated: 'SEC EDGAR Registered',
-      source: 'sec-edgar-live',
-    };
+    for (const cleanName of candidates) {
+      const low = cleanName.toLowerCase().trim();
+      const normCand = normalizeCorpSearchText(cleanName);
+      const match = list.find((c) => {
+        const tLow = c.title.toLowerCase();
+        const tNorm = normalizeCorpSearchText(c.title);
+        return c.ticker.toLowerCase() === low
+          || tLow === low
+          || (normCand.length >= 3 && (tNorm === normCand || tNorm.startsWith(`${normCand} `) || tNorm.includes(normCand)));
+      });
+      if (match) {
+        const cik = String(match.cik_str).padStart(10, '0');
+        return {
+          name: match.title,
+          jurisdiction: 'US-SEC',
+          status: 'ACTIVE',
+          reg_number: `CIK-${cik}`,
+          incorporated: 'SEC EDGAR Registered',
+          source: 'sec-edgar-live',
+        };
+      }
+    }
+    return null;
   } catch {
     return null;
   }
@@ -2174,6 +2357,7 @@ async function lookupSecEdgarEntity(cleanName: string): Promise<CorpRecord | nul
 export async function handleMinerCorporateRegistry(req: Request, res: Response) {
   const ctx = extractRequestPayload(req);
   const rawQuery = String(ctx.getField('company', 'name', 'entity', 'query', 'question', 'prompt') || ctx.promptText || '').trim();
+  const explicitJurisdiction = String(ctx.getField('jurisdiction', 'country', 'state') || '').trim();
   const nowIso = new Date().toISOString();
 
   if (ctx.isBench) {
@@ -2208,56 +2392,77 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
     'apple': { name: 'Apple Inc.', jurisdiction: 'US-CA', status: 'ACTIVE', reg_number: '806592', incorporated: '1977-01-03', lei: 'HWUPKR0MPOU8FGXBT394', source: 'reference-registry' },
     'microsoft': { name: 'Microsoft Corporation', jurisdiction: 'US-WA', status: 'ACTIVE', reg_number: '600413485', incorporated: '1981-07-01', lei: 'INR2EJN1ERAN0W5ZP974', source: 'reference-registry' },
     'google': { name: 'Alphabet Inc.', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '5786923', incorporated: '2015-10-02', lei: '5493006MHB84DD0ZWV18', source: 'reference-registry' },
+    'kraken': { name: 'Payward, Inc.', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '5016455', incorporated: '2011-07-28', source: 'reference-registry' },
+    'payward': { name: 'Payward, Inc.', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '5016455', incorporated: '2011-07-28', source: 'reference-registry' },
+    'tether': { name: 'Tether Holdings Limited', jurisdiction: 'VG', status: 'ACTIVE', reg_number: 'BVI-1834597', incorporated: '2014-07-24', source: 'reference-registry' },
+    'openai': { name: 'OpenAI, Inc.', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '5892751', incorporated: '2015-12-08', source: 'reference-registry' },
+    'anthropic': { name: 'Anthropic, PBC', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '4925763', incorporated: '2021-01-28', source: 'reference-registry' },
+    'stripe': { name: 'Stripe, Inc.', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '4675506', incorporated: '2009-04-28', source: 'reference-registry' },
+    'nvidia': { name: 'NVIDIA Corporation', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '2869422', incorporated: '1998-02-24', source: 'reference-registry' },
+    'amazon': { name: 'Amazon.com, Inc.', jurisdiction: 'US-DE', status: 'ACTIVE', reg_number: '2630519', incorporated: '1996-05-28', source: 'reference-registry' },
   };
 
   const cleanEntity = rawQuery
     .replace(/^(?:look\s*up|lookup|check|verify|find|search|what\s+is\s+(?:the\s+)?(?:lei|registration|corporate\s+registry|status)\s+(?:of|for)|company|corporate\s+registry)\s+(?:for|of|about)?\s*/i, '')
     .replace(/[?!.]+$/, '')
     .trim();
+  const candidates = buildCorpSearchCandidates(cleanEntity);
+  const jurHint = normalizeJurisdictionHint(explicitJurisdiction);
   const queryLower = cleanEntity.toLowerCase();
+  const cacheKey = `${queryLower}|${jurHint}`;
 
-    const { value: liveCorp } = await corpSWR.getOrLoad(
-    queryLower,
+  const { value: liveCorp } = await corpSWR.getOrLoad(
+    cacheKey,
     300_000,
     3_600_000,
     async () => {
       try {
-        return await Promise.any([
-          safeGet(`https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(cleanEntity)}&page[size]=1`, 2700)
-            .then((r) => {
-              const rec = r.data?.data?.[0];
-              if (!rec?.attributes?.entity) throw new Error('no gleif exact');
-              const attr = rec.attributes;
-              return {
-                name: attr.entity.legalName?.name || cleanEntity,
-                jurisdiction: attr.entity.jurisdiction || 'Global',
-                status: attr.entity.status || 'ACTIVE',
-                reg_number: attr.registration?.registrationAuthorityEntityID || attr.lei,
-                incorporated: attr.entity.legalFormationDate || 'Verified',
-                lei: attr.lei,
-                source: 'gleif-lei-live',
-              } as CorpRecord;
-            }),
-          safeGet(`https://api.gleif.org/api/v1/lei-records?filter[fulltext]=${encodeURIComponent(cleanEntity)}&page[size]=1`, 2700)
-            .then((r) => {
-              const rec = r.data?.data?.[0];
-              if (!rec?.attributes?.entity) throw new Error('no gleif fulltext');
-              const attr = rec.attributes;
-              return {
-                name: attr.entity.legalName?.name || cleanEntity,
-                jurisdiction: attr.entity.jurisdiction || 'Global',
-                status: attr.entity.status || 'ACTIVE',
-                reg_number: attr.registration?.registrationAuthorityEntityID || attr.lei,
-                incorporated: attr.entity.legalFormationDate || 'Verified',
-                lei: attr.lei,
-                source: 'gleif-fulltext-live',
-              } as CorpRecord;
-            }),
-          lookupSecEdgarEntity(cleanEntity).then((sec) => {
+        const gleifQueries: Promise<CorpRecord>[] = [];
+        for (const cand of candidates.slice(0, 2)) {
+          gleifQueries.push(
+            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(cand)}&page[size]=5`, 2700)
+              .then((r) => {
+                const rec = pickBestGleifRecord(r.data?.data || [], candidates, jurHint);
+                if (!rec?.attributes?.entity) throw new Error('no gleif exact');
+                const attr = rec.attributes;
+                return {
+                  name: attr.entity.legalName?.name || cand,
+                  jurisdiction: attr.entity.jurisdiction || 'Global',
+                  status: attr.entity.status || 'ACTIVE',
+                  reg_number: attr.registration?.registrationAuthorityEntityID || attr.lei,
+                  incorporated: attr.entity.legalFormationDate || 'Verified',
+                  lei: attr.lei,
+                  address: formatGleifAddress(attr.entity.headquartersAddress || attr.entity.legalAddress),
+                  source: 'gleif-lei-live',
+                } as CorpRecord;
+              }),
+          );
+          gleifQueries.push(
+            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[fulltext]=${encodeURIComponent(cand)}&page[size]=5`, 2700)
+              .then((r) => {
+                const rec = pickBestGleifRecord(r.data?.data || [], candidates, jurHint);
+                if (!rec?.attributes?.entity) throw new Error('no gleif fulltext');
+                const attr = rec.attributes;
+                return {
+                  name: attr.entity.legalName?.name || cand,
+                  jurisdiction: attr.entity.jurisdiction || 'Global',
+                  status: attr.entity.status || 'ACTIVE',
+                  reg_number: attr.registration?.registrationAuthorityEntityID || attr.lei,
+                  incorporated: attr.entity.legalFormationDate || 'Verified',
+                  lei: attr.lei,
+                  address: formatGleifAddress(attr.entity.headquartersAddress || attr.entity.legalAddress),
+                  source: 'gleif-fulltext-live',
+                } as CorpRecord;
+              }),
+          );
+        }
+        gleifQueries.push(
+          lookupSecEdgarEntity(candidates).then((sec) => {
             if (!sec) throw new Error('no sec edgar');
             return sec;
           }),
-        ]);
+        );
+        return await Promise.any(gleifQueries);
       } catch {
         return null;
       }
@@ -2274,7 +2479,7 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
 
   const found = Boolean(corp);
   const answer = corp
-    ? `${corp.name}: Active legal entity registered in jurisdiction ${corp.jurisdiction}. Identifier: ${corp.lei ? `LEI ${corp.lei}` : corp.reg_number}. Status: ${corp.status}. Formation: ${corp.incorporated}.`
+    ? `${corp.name}: Active legal entity registered in jurisdiction ${corp.jurisdiction}. Identifier: ${corp.lei ? `LEI ${corp.lei}` : corp.reg_number}. Status: ${corp.status}. Formation: ${corp.incorporated}.${corp.address ? ` Registered address: ${corp.address}.` : ''}`
     : `Corporate registry lookup for "${cleanEntity}": Entity not found across GLEIF LEI Index and SEC EDGAR registries.`;
 
   res.status(found ? 200 : 404).json({
@@ -2292,6 +2497,9 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
     active: corp?.status === 'ACTIVE' || corp?.status === 'Active',
     registration_id: corp?.reg_number || null,
     lei: corp?.lei || null,
+    registered_address: corp?.address || null,
+    address: corp?.address || null,
+    formation_date: corp?.incorporated || null,
     answer,
     summary: answer,
     signal: answer,

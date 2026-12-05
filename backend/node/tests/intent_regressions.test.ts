@@ -1,0 +1,328 @@
+import assert from 'assert';
+import axios from 'axios';
+import { extractAsset } from '../src/miner_endpoint';
+import { handleMinerCurrencyExchange, handleMinerLiquidityDepth } from '../src/cyber_financial';
+import { screenSanctions } from '../src/sanctions_screening';
+import { findMatchingPool, normalizeYieldQuery, SEEDED_BENCHMARK_POOLS } from '../src/yield_oracle';
+import { handleMinerTxLookup, handleMinerTotalSupply, handleMinerWalletBalance } from '../src/onchain_metrics';
+import { handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerCorporateRegistry } from '../src/new_intents';
+import { handleMinerFinancialData } from '../src/financial_data';
+
+function createMockRes() {
+  return {
+    statusCode: 200,
+    body: undefined as any,
+    status(code: number) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload: any) {
+      this.body = payload;
+      return this;
+    },
+  };
+}
+
+function createMockReq(body: any = {}, query: any = {}, headers: any = {}) {
+  return { body, query, headers } as any;
+}
+
+async function runIntentRegressions() {
+  console.log('\n--- Running Weak-Intent Hardening & Regression Tests ---');
+
+  // 1. CRYPTO_PRICE_USD asset parsing regressions
+  const assetCases: Array<[string, string]> = [
+    ['PYUSD', 'PYUSD'],
+    ['FDUSD', 'FDUSD'],
+    ['CRVUSD', 'CRVUSD'],
+    ['USDE', 'USDE'],
+    ['USDS', 'USDS'],
+    ['USD Coin', 'USDC'],
+    ['usd-coin', 'USDC'],
+    ['What is the price of Pyth Network?', 'PYTH'],
+    ['Chainlink spot price', 'LINK'],
+    ['Render token USD', 'RENDER'],
+    ['ETH/USDT', 'ETH'],
+  ];
+  for (const [input, expected] of assetCases) {
+    assert.strictEqual(extractAsset(input), expected, `extractAsset("${input}")`);
+  }
+  console.log(`   ✓ Verified ${assetCases.length} CRYPTO_PRICE asset parser regressions.`);
+
+  // 2. SANCTIONS_SCREENING word-boundary & false-positive checks
+  assert.strictEqual(screenSanctions('Mahan Air').matched, true);
+  assert.strictEqual(screenSanctions('Sberbank').matched, true);
+  assert.strictEqual(screenSanctions('IRGC').matched, true);
+  assert.strictEqual(screenSanctions('Bank of America Corporation').matched, false);
+  assert.strictEqual(screenSanctions('Russian doll museum limited').matched, false);
+  assert.strictEqual(screenSanctions('Airbnb Inc').matched, false);
+  console.log('   ✓ Verified sanctions screening match + zero substring false positives.');
+
+  // 3. CRYPTO_YIELD_RATE venue normalization & positive-APY ranking
+  const sparkNorm = normalizeYieldQuery('What is SparkLend USDC APY?');
+  assert.strictEqual(sparkNorm.venue, 'spark');
+  assert.strictEqual(sparkNorm.asset, 'usdc');
+  const sparkMatch = findMatchingPool(SEEDED_BENCHMARK_POOLS, 'What is SparkLend USDC APY?');
+  assert.ok(sparkMatch && sparkMatch.pool.project.includes('spark') && sparkMatch.pool.symbol === 'USDC');
+  const skyMatch = findMatchingPool(SEEDED_BENCHMARK_POOLS, 'Sky sUSDS APY');
+  assert.ok(skyMatch && skyMatch.pool.project === 'sky-lending' && skyMatch.pool.apy > 0);
+  const rankPools = [
+    { chain: 'Ethereum', project: 'morpho-blue', symbol: 'WBTC', tvlUsd: 500_000_000, apy: 0, pool: 'p0' },
+    { chain: 'Ethereum', project: 'morpho-blue', symbol: 'USDC', tvlUsd: 120_000_000, apy: 5.4, pool: 'p1' },
+  ];
+  const morphoMatch = findMatchingPool(rankPools, 'Morpho APY');
+  assert.ok(morphoMatch && morphoMatch.pool.pool === 'p1' && morphoMatch.pool.apy > 0);
+  console.log('   ✓ Verified yield venue matching (SparkLend/Sky/Morpho) and positive-APY ranking.');
+
+  // 4. SENTIMENT_ANALYSIS phrase & lexicon regressions
+  const posRes = createMockRes();
+  await handleMinerSentimentAnalysis(
+    createMockReq({ text: 'Bitcoin skyrocketed to an all-time high following record institutional inflows' }),
+    posRes as any,
+  );
+  assert.strictEqual(posRes.body.sentiment, 'positive');
+  assert.ok(posRes.body.polarity > 0.4 && posRes.body.score === posRes.body.polarity);
+
+  const negRes = createMockRes();
+  await handleMinerSentimentAnalysis(
+    createMockReq({ text: 'Exchange halted withdrawals amid contagion fears and SEC charges' }),
+    negRes as any,
+  );
+  assert.strictEqual(negRes.body.sentiment, 'negative');
+  assert.ok(negRes.body.polarity < -0.4 && negRes.body.score === negRes.body.polarity);
+  console.log('   ✓ Verified sentiment phrase scoring and score/reason fields.');
+
+  // 5-11. Mocked live-upstream handler regressions
+  const origGet = axios.get;
+  const origPost = axios.post;
+  try {
+    (axios as any).get = async (url: string) => {
+      if (url.includes('open.er-api.com') || url.includes('currency-api')) {
+        return { data: { result: 'success', base_code: 'USD', rates: { USD: 1, EUR: 0.92, GBP: 0.79, NGN: 1550, JPY: 151.2, CHF: 0.88 } } };
+      }
+      if (url.includes('api.dexscreener.com/latest/dex/pairs/ethereum/0x88e6')) {
+        return {
+          data: {
+            pair: {
+              chainId: 'ethereum',
+              dexId: 'uniswap',
+              pairAddress: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640',
+              baseToken: { symbol: 'USDC' },
+              quoteToken: { symbol: 'WETH' },
+              liquidity: { usd: 56580000 },
+              volume: { h24: 180000000 },
+              feeTier: 500,
+            },
+          },
+        };
+      }
+      if (url.includes('stablecoins.llama.fi/stablecoins')) {
+        return {
+          data: {
+            peggedAssets: [
+              { symbol: 'USDC', circulating: { peggedUSD: 71_500_000_000 } },
+            ],
+          },
+        };
+      }
+      if (url.includes('blockscout.com/api/v2/tokens/')) {
+        throw new Error('use rpc');
+      }
+      if (url.includes('api.open-meteo.com/v1/forecast')) {
+        return {
+          data: {
+            current_weather: { temperature: 16.4, windspeed: 14.2, winddirection: 230, weathercode: 2 },
+            hourly: { relativehumidity_2m: [68] },
+            daily: { time: ['2026-12-05'], temperature_2m_max: [19.1], temperature_2m_min: [11.2], precipitation_sum: [0.4] },
+          },
+        };
+      }
+      if (url.includes('api.gleif.org')) {
+        return {
+          data: {
+            data: [
+              {
+                attributes: {
+                  lei: '00000000000000000099',
+                  entity: { legalName: { name: 'Kraken Inactive Branch' }, jurisdiction: 'GB', status: 'INACTIVE', category: 'BRANCH' },
+                },
+              },
+              {
+                attributes: {
+                  lei: '549300ABCDEF12345678',
+                  entity: {
+                    legalName: { name: 'Payward, Inc.' },
+                    jurisdiction: 'US-DE',
+                    status: 'ACTIVE',
+                    category: 'GENERAL',
+                    legalFormationDate: '2011-07-28T00:00:00Z',
+                    headquartersAddress: { addressLines: ['100 Pine St'], city: 'San Francisco', region: 'CA', postalCode: '94111', country: 'US' },
+                  },
+                  registration: { registrationAuthorityEntityID: '5016455' },
+                },
+              },
+            ],
+          },
+        };
+      }
+      if (url.includes('query1.finance.yahoo.com/v8/finance/chart/AAPL')) {
+        return {
+          data: {
+            chart: {
+              result: [{
+                meta: {
+                  symbol: 'AAPL',
+                  shortName: 'Apple Inc.',
+                  regularMarketPrice: 229.5,
+                  chartPreviousClose: 225.0,
+                  regularMarketVolume: 48_000_000,
+                },
+              }],
+            },
+          },
+        };
+      }
+      throw new Error(`unexpected mock GET: ${url}`);
+    };
+
+    (axios as any).post = async (url: string, data: any) => {
+      if (url.includes('solana')) {
+        return { data: { jsonrpc: '2.0', id: 1, result: { value: 2_500_000_000 } } };
+      }
+      if (data?.method === 'eth_call' && data?.params?.[0]?.to === '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913') {
+        if (data?.params?.[0]?.data === '0x313ce567') {
+          return { data: { jsonrpc: '2.0', id: 2, result: '0x0000000000000000000000000000000000000000000000000000000000000006' } };
+        }
+        return { data: { jsonrpc: '2.0', id: 1, result: '0x' + (4_200_000_000n * 1_000_000n).toString(16).padStart(64, '0') } };
+      }
+      if (data?.method === 'eth_getTransactionReceipt') {
+        return {
+          data: {
+            jsonrpc: '2.0',
+            id: 1,
+            result: { status: '0x1', blockNumber: '0x1312d00', from: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', to: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
+          },
+        };
+      }
+      if (data?.method === 'eth_getTransactionByHash') {
+        return {
+          data: {
+            jsonrpc: '2.0',
+            id: 2,
+            result: { from: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', to: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', value: '0xde0b6b3a7640000' },
+          },
+        };
+      }
+      throw new Error(`unexpected mock POST: ${url}`);
+    };
+
+    // FX regressions
+    const fxNgn = createMockRes();
+    await handleMinerCurrencyExchange(createMockReq({ pair: 'USD/NGN', amount: 100 }), fxNgn as any);
+    assert.strictEqual(fxNgn.statusCode, 200);
+    assert.strictEqual(fxNgn.body.from, 'USD');
+    assert.strictEqual(fxNgn.body.to, 'NGN');
+    assert.strictEqual(fxNgn.body.rate, 1550);
+    assert.strictEqual(fxNgn.body.converted_amount, 155000);
+
+    const fxDollar = createMockRes();
+    await handleMinerCurrencyExchange(createMockReq({ query: 'Convert $100 to EUR' }), fxDollar as any);
+    assert.strictEqual(fxDollar.body.from, 'USD');
+    assert.strictEqual(fxDollar.body.to, 'EUR');
+    assert.strictEqual(fxDollar.body.converted_amount, 92);
+
+    const fxComma = createMockRes();
+    await handleMinerCurrencyExchange(createMockReq({ query: '1,250.50 USD in CHF' }), fxComma as any);
+    assert.strictEqual(fxComma.body.amount, 1250.5);
+    assert.strictEqual(fxComma.body.to, 'CHF');
+    console.log('   ✓ Verified FX non-ECB pair, $100 direction, and comma-amount regressions.');
+
+    // Direct 0x pool liquidity depth
+    const liqRes = createMockRes();
+    await handleMinerLiquidityDepth(
+      createMockReq({ chain: 'ethereum', pool: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640' }),
+      liqRes as any,
+    );
+    assert.strictEqual(liqRes.statusCode, 200);
+    assert.strictEqual(liqRes.body.liquidity_usd, 56580000);
+    console.log('   ✓ Verified direct pool address lookup for LIQUIDITY_DEPTH_VERIFY_GENERAL.');
+
+    // ONCHAIN_TX_LOOKUP explicit hash must never be overwritten by landmark description words
+    const txHash = '0x1111111111111111111111111111111111111111111111111111111111111111';
+    const txRes = createMockRes();
+    await handleMinerTxLookup(
+      createMockReq({ hash: txHash, query: `Check Uniswap Ethereum swap transaction ${txHash}` }),
+      txRes as any,
+    );
+    assert.strictEqual(txRes.body.tx_hash, txHash);
+    assert.strictEqual(txRes.body.found, true);
+    assert.strictEqual(txRes.body.tx_status, 'confirmed');
+    assert.strictEqual(txRes.body.verdict, 'confirmed');
+    console.log('   ✓ Verified explicit tx_hash is preserved against landmark keyword collision.');
+
+    // TOKEN_TOTAL_SUPPLY multi-chain + L2 Base
+    const supAll = createMockRes();
+    await handleMinerTotalSupply(createMockReq({ token: 'USDC total supply across all chains' }), supAll as any);
+    assert.strictEqual(supAll.statusCode, 200);
+    assert.strictEqual(supAll.body.total_supply, 71_500_000_000);
+    assert.strictEqual(supAll.body.chain, 'All Chains');
+
+    const supBase = createMockRes();
+    await handleMinerTotalSupply(createMockReq({ token: 'USDC', chain: 'base' }), supBase as any);
+    assert.strictEqual(supBase.statusCode, 200);
+    assert.strictEqual(supBase.body.contract, '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913');
+    assert.strictEqual(supBase.body.total_supply, 4_200_000_000);
+    console.log('   ✓ Verified multi-chain and L2 Base contract total supply.');
+
+    // WALLET_BALANCE Solana auto-detection
+    const solBal = createMockRes();
+    await handleMinerWalletBalance(createMockReq({ address: 'vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg' }), solBal as any);
+    assert.strictEqual(solBal.statusCode, 200);
+    assert.strictEqual(solBal.body.chain, 'solana');
+    assert.strictEqual(solBal.body.token, 'SOL');
+    assert.strictEqual(solBal.body.balance, 2.5);
+    console.log('   ✓ Verified Solana bare base58 address balance auto-detection.');
+
+    // WEATHER_FORECAST temp_max_c & daily fields
+    const wxRes = createMockRes();
+    await handleMinerWeatherForecast(createMockReq({ city: 'London' }), wxRes as any);
+    assert.strictEqual(wxRes.statusCode, 200);
+    assert.strictEqual(typeof wxRes.body.temp_max_c, 'number');
+    assert.strictEqual(typeof wxRes.body.temp_min_c, 'number');
+    assert.strictEqual(typeof wxRes.body.precipitation_mm, 'number');
+    assert.ok(wxRes.body.date);
+    console.log('   ✓ Verified weather forecast daily temp_max_c / temp_min_c / precipitation_mm fields.');
+
+    // CORPORATE_REGISTRY parenthetical split & GLEIF active/jurisdiction ranking
+    const corpRes = createMockRes();
+    await handleMinerCorporateRegistry(
+      createMockReq({ company: 'Kraken (Payward, Inc.)', jurisdiction: 'United States' }),
+      corpRes as any,
+    );
+    assert.strictEqual(corpRes.statusCode, 200);
+    assert.strictEqual(corpRes.body.legal_name, 'Payward, Inc.');
+    assert.strictEqual(corpRes.body.active, true);
+    assert.strictEqual(corpRes.body.jurisdiction, 'US-DE');
+    assert.ok(String(corpRes.body.registered_address).includes('San Francisco'));
+    console.log('   ✓ Verified corporate registry parenthetical splitting and ACTIVE/jurisdiction ranking.');
+
+    // FINANCIAL_DATA equity ticker support (AAPL)
+    const finRes = createMockRes();
+    await handleMinerFinancialData(createMockReq({ ticker: 'AAPL' }), finRes as any);
+    assert.strictEqual(finRes.statusCode, 200);
+    assert.strictEqual(finRes.body.asset, 'AAPL');
+    assert.strictEqual(finRes.body.price_usd, 229.5);
+    assert.strictEqual(finRes.body.source, 'yahoo-finance-live');
+    console.log('   ✓ Verified FINANCIAL_DATA_GENERAL equity quote lookup.');
+  } finally {
+    (axios as any).get = origGet;
+    (axios as any).post = origPost;
+  }
+
+  console.log('--- All Weak-Intent Regression Tests Passed! ---\n');
+}
+
+runIntentRegressions().catch((err) => {
+  console.error('✗ Regression Test Failed:', err);
+  process.exit(1);
+});

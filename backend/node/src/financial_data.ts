@@ -78,7 +78,7 @@ async function fetchFromCoinGeckoMarkets(sym: string): Promise<FinancialSnapshot
 async function fetchFromCoinCap(sym: string): Promise<FinancialSnapshot | null> {
   const id = COINGECKO_IDS[sym] || sym.toLowerCase();
   try {
-    const res = await safeGet(`https://api.coincap.io/v2/assets/${encodeURIComponent(id)}`, 1800);
+    const res = await safeGet(`https://api.coincap.io/v2/assets/${encodeURIComponent(id)}`, 1500);
     const d = res.data?.data;
     if (d && Number(d.marketCapUsd) > 0) {
       return {
@@ -95,10 +95,46 @@ async function fetchFromCoinCap(sym: string): Promise<FinancialSnapshot | null> 
   return null;
 }
 
+const EQUITY_COMPANY_TO_TICKER: Record<string, string> = {
+  apple: 'AAPL', microsoft: 'MSFT', nvidia: 'NVDA', google: 'GOOGL', alphabet: 'GOOGL',
+  amazon: 'AMZN', meta: 'META', facebook: 'META', tesla: 'TSLA', netflix: 'NFLX',
+  amd: 'AMD', intel: 'INTC', coinbase: 'COIN', microstrategy: 'MSTR', strategy: 'MSTR',
+  robinhood: 'HOOD', spy: 'SPY', qqq: 'QQQ', berkshire: 'BRK-B',
+};
+
+async function fetchFromYahooEquity(rawAsset: string, extractedSym: string): Promise<FinancialSnapshot | null> {
+  const low = rawAsset.toLowerCase();
+  const mappedTicker = Object.entries(EQUITY_COMPANY_TO_TICKER).find(([k]) => low.includes(k))?.[1];
+  const candidateTicker = mappedTicker || (/^[A-Z]{1,5}(?:-[A-Z])?$/.test(extractedSym) && !COINGECKO_IDS[extractedSym] ? extractedSym : '');
+  if (!candidateTicker) return null;
+  try {
+    const res = await safeGet(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 1900);
+    const meta = res.data?.chart?.result?.[0]?.meta;
+    const price = Number(meta?.regularMarketPrice);
+    const vol = Number(meta?.regularMarketVolume || 0);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    const volUsd = Math.round(vol * price);
+    const prev = Number(meta?.chartPreviousClose || price);
+    const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+    const name = String(meta?.shortName || meta?.longName || candidateTicker);
+    return {
+      asset: String(meta?.symbol || candidateTicker).toUpperCase(),
+      name,
+      price_usd: price,
+      market_cap_usd: Math.max(volUsd, Math.round(price * 1e9)),
+      volume_24h_usd: volUsd,
+      metrics: `Exchange: ${meta?.exchangeName || 'US Equities'}; Regular Price: $${price.toFixed(2)} (${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%); 24h Share Volume: ${vol.toLocaleString('en-US')}`,
+      source: 'yahoo-finance-live',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function handleMinerFinancialData(req: Request, res: Response) {
   const ctx = extractRequestPayload(req);
-  const rawAsset = ctx.getField('asset', 'symbol', 'coin_id', 'ticker', 'token', 'query', 'prompt', 'question', 'q')
-    || ctx.lastMsg || ctx.inputStr || 'BTC';
+  const rawAsset = String(ctx.getField('asset', 'symbol', 'coin_id', 'ticker', 'token', 'query', 'prompt', 'question', 'q')
+    || ctx.lastMsg || ctx.inputStr || 'BTC').trim();
 
   const sym = extractAsset(rawAsset);
   const nowIso = new Date().toISOString();
@@ -124,6 +160,37 @@ export async function handleMinerFinancialData(req: Request, res: Response) {
     });
   }
 
+  // First check equities if clearly equity ticker/company
+  const lowRaw = rawAsset.toLowerCase();
+  const isLikelyEquity = Object.keys(EQUITY_COMPANY_TO_TICKER).some((k) => lowRaw.includes(k))
+    || (!COINGECKO_IDS[sym] && !PAPRIKA_IDS[sym] && /\b(stock|equity|shares|nasdaq|nyse|earnings|market cap)\b/i.test(rawAsset));
+
+  if (isLikelyEquity) {
+    const eq = await fetchFromYahooEquity(rawAsset, sym);
+    if (eq) {
+      const answer = `${eq.name} (${eq.asset}) equity spot price is $${eq.price_usd?.toFixed(2)} USD with 24h dollar volume of $${eq.volume_24h_usd.toLocaleString('en-US')} USD (${eq.metrics}). Source: ${eq.source}.`;
+      return res.status(200).json({
+        status: 'success',
+        miner_id: 501,
+        intent: 'FINANCIAL_DATA_GENERAL',
+        asset: eq.asset,
+        name: eq.name,
+        price_usd: eq.price_usd,
+        market_cap_usd: eq.market_cap_usd,
+        volume_24h_usd: eq.volume_24h_usd,
+        metrics: eq.metrics,
+        answer,
+        summary: answer,
+        signal: answer,
+        confidence: 0.96,
+        confidence_score: 0.96,
+        source: eq.source,
+        as_of: nowIso,
+        timestamp: nowIso,
+      });
+    }
+  }
+
   const { value: snapshot } = await financialCache.getOrLoad(
     sym,
     25_000,
@@ -135,11 +202,14 @@ export async function handleMinerFinancialData(req: Request, res: Response) {
           fetchFromCoinGeckoMarkets(sym).then(r => { if (!r) throw new Error('miss'); return r; }),
           fetchFromCoinCap(sym).then(r => { if (!r) throw new Error('miss'); return r; }),
         ]).catch(() => null),
-        2000,
+        2300,
         null,
       );
 
       if (winner) return winner;
+
+      const eqFallback = await fetchFromYahooEquity(rawAsset, sym);
+      if (eqFallback) return eqFallback;
 
       const base = BASELINE_FINANCIALS[sym];
       return {

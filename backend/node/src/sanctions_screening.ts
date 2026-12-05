@@ -29,10 +29,41 @@ const SANCTIONED_ENTITIES: Record<string, { list: string; reason: string }> = {
   'garantex': { list: 'OFAC SDN', reason: 'Sanctioned virtual currency exchange operating in Russia' },
   'chatex': { list: 'OFAC SDN', reason: 'Sanctioned financial facilitation exchange' },
   'suex': { list: 'OFAC SDN', reason: 'Sanctioned illicit virtual currency broker' },
+  'bitzlato': { list: 'FinCEN / OFAC', reason: 'Designated illicit cryptocurrency exchange facilitating ransomware laundering' },
+  'nobitex': { list: 'OFAC SDN', reason: 'Iranian cryptocurrency exchange linked to sanctioned financial networks' },
+  'bitriver': { list: 'OFAC SDN', reason: 'Sanctioned Russian virtual currency mining company' },
   'hydra market': { list: 'OFAC SDN', reason: 'Sanctioned darknet marketplace' },
   'pm2btc': { list: 'OFAC SDN / FinCEN', reason: 'Sanctioned Russian virtual currency exchanger' },
   'wagner group': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Designated transnational paramilitary organization' },
   'rosoboronexport': { list: 'OFAC SDN / EU', reason: 'Designated Russian state defense enterprise' },
+  'mahan air': { list: 'OFAC SDN / EU', reason: 'Sanctioned Iranian airline providing material support to IRGC-Quds Force' },
+  'islamic revolutionary guard corps': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Designated foreign terrorist organization / sanctioned military entity (IRGC)' },
+  'irgc': { list: 'OFAC SDN', reason: 'Islamic Revolutionary Guard Corps (sanctioned Iranian military entity)' },
+  'hezbollah': { list: 'OFAC SDN / UN / EU / UK OFSI', reason: 'Designated Foreign Terrorist Organization (SDGT)' },
+  'hamas': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Designated Foreign Terrorist Organization (SDGT)' },
+  'al-qaeda': { list: 'OFAC SDN / UN / EU / UK OFSI', reason: 'Designated global terrorist organization' },
+  'bank mellat': { list: 'OFAC SDN / UK OFSI', reason: 'Sanctioned Iranian financial institution supporting proliferation financing' },
+  'bank melli': { list: 'OFAC SDN / EU', reason: 'Sanctioned Iranian state-owned commercial bank' },
+  'bank saderat': { list: 'OFAC SDN / EU', reason: 'Sanctioned Iranian bank designated under SDGT and Iran sanctions' },
+  'central bank of iran': { list: 'OFAC SDN', reason: 'Designated Iranian central bank subject to blocking sanctions' },
+  'national iranian oil company': { list: 'OFAC SDN', reason: 'NIOC designated under Iran/IRGC sanctions authorities' },
+  'sberbank': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Major Russian state bank under US full blocking and EU asset freeze sanctions' },
+  'vtb bank': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Designated Russian state-owned financial institution under blocking sanctions' },
+  'gazprombank': { list: 'OFAC SDN / UK OFSI', reason: 'Designated Russian financial institution under OFAC sanctions' },
+  'alfa-bank': { list: 'OFAC SDN / EU', reason: 'Designated Russian private financial institution under blocking sanctions' },
+  'promsvyazbank': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Designated Russian defense-sector state bank' },
+  'rosneft': { list: 'OFAC / EU Sectoral', reason: 'Sanctioned Russian state oil company subject to US/EU restrictions' },
+  'sovcomflot': { list: 'OFAC SDN / EU', reason: 'Designated Russian state-owned shipping conglomerate' },
+  'pdvsa': { list: 'OFAC SDN', reason: 'Petroleos de Venezuela, S.A. designated Venezuelan state oil company' },
+  'kalashnikov concern': { list: 'OFAC SDN / EU', reason: 'Sanctioned Russian defense manufacturer' },
+  'united aircraft corporation': { list: 'OFAC SDN / EU', reason: 'Sanctioned Russian aerospace and military manufacturer' },
+  'almaz-antey': { list: 'OFAC SDN / EU', reason: 'Sanctioned Russian air-defense arms conglomerate' },
+  'viktor bout': { list: 'OFAC SDN / UN', reason: 'Designated international arms trafficker' },
+  'oleg deripaska': { list: 'OFAC SDN / UK OFSI / EU', reason: 'Sanctioned Russian oligarch designated under Ukraine/Russia authorities' },
+  'alisher usmanov': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Designated Russian oligarch under blocking sanctions' },
+  'roman abramovich': { list: 'EU / UK OFSI', reason: 'Sanctioned oligarch under UK OFSI and EU asset freezes' },
+  'alexander lukashenko': { list: 'OFAC SDN / EU / UK OFSI', reason: 'Designated Belarusian head of state under Belarus sanctions' },
+  'nicolas maduro': { list: 'OFAC SDN', reason: 'Designated Venezuelan official under E.O. 13692' },
   '0xd90e2f925da726b50c4ed8d0fb90ad053324f31b': { list: 'OFAC SDN', reason: 'Tornado Cash Router' },
   '0x722122df12d45040e09324b56fbc7aac8a15e5d0': { list: 'OFAC SDN', reason: 'Tornado Cash Proxy' },
   '0x8589427373d6d84e98730d7795d8f6f8731fda16': { list: 'OFAC SDN', reason: 'Tornado Cash 0.1 ETH Pool' },
@@ -56,6 +87,93 @@ const CHECKED_LISTS = [
 ];
 
 const sanctionsLiveCache = new SWRMapCache<{ sanctioned: boolean; reason?: string } | null>(400);
+
+// Live in-memory official OFAC SDN directory (~15,000+ entities) loaded cleanly in background
+interface OfacLiveEntry {
+  displayName: string;
+  program: string;
+}
+let ofacLiveIndex: Map<string, OfacLiveEntry> | null = null;
+let ofacFetchedAt = 0;
+let ofacInflight: Promise<void> | null = null;
+const OFAC_TTL_MS = 12 * 3_600_000;
+
+function normalizeSanctionName(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/['"`]/g, '')
+    .replace(/,\s*(?:llc|inc|ltd|corp|co|sa|jsc|ojsc|pao|ao|gmbh|plc|s\.a\.?)\.?$/i, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function parseCsvLineFirstCols(line: string): string[] {
+  const cols: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length && cols.length < 5; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      cols.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cols.length < 5) cols.push(cur.trim());
+  return cols;
+}
+
+export async function warmupSanctionsList(): Promise<void> {
+  const now = Date.now();
+  if (ofacLiveIndex && now - ofacFetchedAt < OFAC_TTL_MS) return;
+  if (ofacInflight) return ofacInflight;
+
+  ofacInflight = (async () => {
+    try {
+      const res = await safeGet('https://www.treasury.gov/ofac/downloads/sdn.csv', 28_000, {
+        responseType: 'text',
+        maxContentLength: 20_000_000,
+      });
+      if (typeof res.data !== 'string' || !res.data.includes(',')) return;
+      const nextMap = new Map<string, OfacLiveEntry>();
+      const lines = res.data.split(/\r?\n/);
+      for (const line of lines) {
+        if (!line) continue;
+        const cols = parseCsvLineFirstCols(line);
+        const rawName = (cols[1] || '').trim();
+        const program = (cols[3] || 'OFAC SDN').trim();
+        if (!rawName || rawName === '-0-') continue;
+        const norm = normalizeSanctionName(rawName);
+        if (norm.length >= 4 && !nextMap.has(norm)) {
+          nextMap.set(norm, { displayName: rawName, program: program && program !== '-0-' ? program : 'OFAC SDN' });
+        }
+        // Also index "First Last" when OFAC uses "LAST, First" individual formatting
+        if (rawName.includes(',') && !/\b(?:llc|inc|ltd|corp|co\.?|bank|airlines|air)\b/i.test(rawName)) {
+          const [last, first] = rawName.split(',').map((p) => p.trim());
+          if (last && first && first.length >= 2) {
+            const swapped = normalizeSanctionName(`${first} ${last}`);
+            if (swapped.length >= 6 && !nextMap.has(swapped)) {
+              nextMap.set(swapped, { displayName: rawName, program: program && program !== '-0-' ? program : 'OFAC SDN' });
+            }
+          }
+        }
+      }
+      if (nextMap.size > 1000) {
+        ofacLiveIndex = nextMap;
+        ofacFetchedAt = Date.now();
+      }
+    } catch {
+      // Non-fatal: curated SDN index + GoPlus still operate immediately
+    } finally {
+      ofacInflight = null;
+    }
+  })();
+
+  return ofacInflight;
+}
 
 async function checkLiveSanctionsAddress(addr: string): Promise<{ sanctioned: boolean; reason?: string } | null> {
   const { value } = await sanctionsLiveCache.getOrLoad(
@@ -101,9 +219,15 @@ export function screenSanctions(rawInput: string): {
   let bestScore = 0.0;
 
   for (const [target, info] of Object.entries(SANCTIONED_ENTITIES)) {
-    const exactOrSub = normalized.includes(target)
-      || (!target.startsWith('0x') && normalized.length >= 6 && target.includes(normalized));
-    if (exactOrSub) {
+    let matchedTarget = false;
+    if (target.startsWith('0x')) {
+      matchedTarget = normalized === target || normalized.includes(target);
+    } else {
+      const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const boundaryRe = new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i');
+      matchedTarget = normalized === target || boundaryRe.test(normalized);
+    }
+    if (matchedTarget) {
       matches.push(`${target.toUpperCase()} - ${info.list}: ${info.reason}`);
       bestScore = Math.max(bestScore, 1.0);
     }
@@ -176,6 +300,28 @@ export async function handleMinerSanctionsScreening(req: Request, res: Response)
   const queryToScreen = extractedAddr || name;
   const screening = screenSanctions(queryToScreen);
   let liveSource = 'ofac-sdn-consolidated';
+
+  if (!screening.matched && !extractedAddr && ofacLiveIndex) {
+    const candidates = [
+      queryToScreen,
+      queryToScreen.replace(/\([^)]*\)/g, ' ').trim(),
+    ];
+    for (const cand of candidates) {
+      const normQuery = normalizeSanctionName(cand);
+      if (normQuery.length < 4) continue;
+      const liveHit = ofacLiveIndex.get(normQuery);
+      if (liveHit) {
+        screening.matched = true;
+        screening.match_score = 1.0;
+        screening.matches.push(`${liveHit.displayName} - OFAC SDN (${liveHit.program})`);
+        liveSource = 'ofac-sdn-treasury-live';
+        break;
+      }
+    }
+  } else if (!screening.matched && !extractedAddr && !ofacLiveIndex) {
+    // Trigger non-blocking background warm-up if server cold-started without calling warmup
+    void warmupSanctionsList();
+  }
 
   if (!screening.matched && extractedAddr) {
     const liveCheck = await checkLiveSanctionsAddress(extractedAddr);
