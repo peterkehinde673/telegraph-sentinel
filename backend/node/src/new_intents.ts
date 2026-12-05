@@ -2296,10 +2296,12 @@ function pickBestGleifRecord(records: any[], candidates: string[], jurHint: stri
     if (String(entity.category || '').toUpperCase() !== 'BRANCH') score += 10;
 
     const legalNorm = normalizeCorpSearchText(String(entity.legalName?.name || ''));
-    for (const cn of candNorms) {
-      if (legalNorm === cn) score += 30;
-      else if (legalNorm.startsWith(cn) || cn.startsWith(legalNorm)) score += 18;
-      else if (legalNorm.includes(cn)) score += 10;
+    if (legalNorm.length >= 2) {
+      for (const cn of candNorms) {
+        if (legalNorm === cn) score += 30;
+        else if (legalNorm.startsWith(cn) || cn.startsWith(legalNorm)) score += 18;
+        else if (legalNorm.includes(cn)) score += 10;
+      }
     }
 
     if (score > bestScore) {
@@ -2469,6 +2471,14 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
   );
 
   let corp: CorpRecord | null = liveCorp;
+  if (jurHint && corp && !corp.jurisdiction.toUpperCase().startsWith(jurHint.split('-')[0])) {
+    for (const [key, val] of Object.entries(KNOWN_CORPS)) {
+      if (queryLower.includes(key) && val.jurisdiction.toUpperCase().startsWith(jurHint.split('-')[0])) {
+        corp = val;
+        break;
+      }
+    }
+  }
   if (!corp) {
     for (const [key, val] of Object.entries(KNOWN_CORPS)) {
       if (queryLower.includes(key)) { corp = val; break; }

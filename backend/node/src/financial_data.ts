@@ -132,7 +132,7 @@ function parseNasdaqEquityPayload(res: any, candidateTicker: string): FinancialS
   const p = d?.primaryData;
   const price = parseFloat(String(p?.lastSalePrice || '').replace(/[^0-9.-]/g, ''));
   if (!Number.isFinite(price) || price <= 0) throw new Error('bad nasdaq quote');
-  const vol = parseInt(String(p?.volume || '0').replace(/[^0-9]/g, ''), 10) || 0;
+  const vol = Math.round(parseFloat(String(p?.volume || '0').replace(/[^0-9.]/g, '')) || 0);
   const volUsd = Math.round(vol * price);
   const pctStr = String(p?.percentageChange || '0%').trim();
   const name = String(d?.companyName || candidateTicker);
