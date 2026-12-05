@@ -2011,10 +2011,13 @@ export async function handleMinerTxLookup(req: Request, res: Response) {
                   safeGet(`${bsHost}/api/v2/transactions/${txHash}`, 2200).then((bsRes) => {
                     const d = bsRes.data;
                     if (!d || !d.hash) throw new Error('not on blockscout');
-                    const st: 'confirmed' | 'reverted' | 'pending' = d.status === 'error'
+                    const rawBlk = d.block_number ?? d.block;
+                    const blk = typeof rawBlk === 'number'
+                      ? rawBlk
+                      : (typeof rawBlk === 'string' && /^\d+$/.test(rawBlk) ? parseInt(rawBlk, 10) : null);
+                    const st: 'confirmed' | 'reverted' | 'pending' = (d.status === 'error' || d.result === 'error')
                       ? 'reverted'
-                      : (d.block !== null && d.block !== undefined ? 'confirmed' : 'pending');
-                    const blk = typeof d.block === 'number' ? d.block : null;
+                      : (blk !== null ? 'confirmed' : 'pending');
                     const valWei = d.value ? BigInt(String(d.value).split('.')[0] || '0') : 0n;
                     const valEthNum = Math.round((Number(valWei) / 1e18) * 1e6) / 1e6;
                     return {

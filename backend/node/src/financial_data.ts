@@ -96,36 +96,73 @@ async function fetchFromCoinCap(sym: string): Promise<FinancialSnapshot | null> 
 }
 
 const EQUITY_COMPANY_TO_TICKER: Record<string, string> = {
-  apple: 'AAPL', microsoft: 'MSFT', nvidia: 'NVDA', google: 'GOOGL', alphabet: 'GOOGL',
-  amazon: 'AMZN', meta: 'META', facebook: 'META', tesla: 'TSLA', netflix: 'NFLX',
-  amd: 'AMD', intel: 'INTC', coinbase: 'COIN', microstrategy: 'MSTR', strategy: 'MSTR',
-  robinhood: 'HOOD', spy: 'SPY', qqq: 'QQQ', berkshire: 'BRK-B',
+  apple: 'AAPL', aapl: 'AAPL', microsoft: 'MSFT', msft: 'MSFT',
+  nvidia: 'NVDA', nvda: 'NVDA', google: 'GOOGL', alphabet: 'GOOGL', googl: 'GOOGL', goog: 'GOOG',
+  amazon: 'AMZN', amzn: 'AMZN', meta: 'META', facebook: 'META',
+  tesla: 'TSLA', tsla: 'TSLA', netflix: 'NFLX', nflx: 'NFLX',
+  amd: 'AMD', intel: 'INTC', intc: 'INTC', coinbase: 'COIN', coin: 'COIN',
+  microstrategy: 'MSTR', strategy: 'MSTR', mstr: 'MSTR', robinhood: 'HOOD', hood: 'HOOD',
+  spy: 'SPY', qqq: 'QQQ', berkshire: 'BRK-B', 'brk-b': 'BRK-B',
+  jpmorgan: 'JPM', jpm: 'JPM', goldman: 'GS', visa: 'V', mastercard: 'MA',
+  palantir: 'PLTR', pltr: 'PLTR', arm: 'ARM', tsmc: 'TSM', tsm: 'TSM', smci: 'SMCI',
 };
+
+function parseYahooEquityPayload(res: any, candidateTicker: string): FinancialSnapshot {
+  const meta = res.data?.chart?.result?.[0]?.meta;
+  const price = Number(meta?.regularMarketPrice);
+  const vol = Number(meta?.regularMarketVolume || 0);
+  if (!Number.isFinite(price) || price <= 0) throw new Error('bad yahoo quote');
+  const volUsd = Math.round(vol * price);
+  const prev = Number(meta?.chartPreviousClose || price);
+  const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+  const name = String(meta?.shortName || meta?.longName || candidateTicker);
+  return {
+    asset: String(meta?.symbol || candidateTicker).toUpperCase(),
+    name,
+    price_usd: price,
+    market_cap_usd: Math.max(volUsd, Math.round(price * 1e9)),
+    volume_24h_usd: volUsd,
+    metrics: `Exchange: ${meta?.exchangeName || 'US Equities'}; Regular Price: $${price.toFixed(2)} (${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%); 24h Share Volume: ${vol.toLocaleString('en-US')}`,
+    source: 'yahoo-finance-live',
+  };
+}
+
+function parseNasdaqEquityPayload(res: any, candidateTicker: string): FinancialSnapshot {
+  const d = res.data?.data;
+  const p = d?.primaryData;
+  const price = parseFloat(String(p?.lastSalePrice || '').replace(/[^0-9.-]/g, ''));
+  if (!Number.isFinite(price) || price <= 0) throw new Error('bad nasdaq quote');
+  const vol = parseInt(String(p?.volume || '0').replace(/[^0-9]/g, ''), 10) || 0;
+  const volUsd = Math.round(vol * price);
+  const pctStr = String(p?.percentageChange || '0%').trim();
+  const name = String(d?.companyName || candidateTicker);
+  return {
+    asset: String(d?.symbol || candidateTicker).toUpperCase(),
+    name,
+    price_usd: price,
+    market_cap_usd: Math.max(volUsd, Math.round(price * 1e9)),
+    volume_24h_usd: volUsd,
+    metrics: `Exchange: ${d?.exchange || 'NASDAQ'}; Regular Price: $${price.toFixed(2)} (${pctStr}); 24h Share Volume: ${vol.toLocaleString('en-US')}`,
+    source: 'nasdaq-live',
+  };
+}
 
 async function fetchFromYahooEquity(rawAsset: string, extractedSym: string): Promise<FinancialSnapshot | null> {
   const low = rawAsset.toLowerCase();
-  const mappedTicker = Object.entries(EQUITY_COMPANY_TO_TICKER).find(([k]) => low.includes(k))?.[1];
+  const mappedTicker = Object.entries(EQUITY_COMPANY_TO_TICKER).find(([k]) => new RegExp(`\\b${k.replace('-', '\\-')}\\b`, 'i').test(low))?.[1];
   const candidateTicker = mappedTicker || (/^[A-Z]{1,5}(?:-[A-Z])?$/.test(extractedSym) && !COINGECKO_IDS[extractedSym] ? extractedSym : '');
   if (!candidateTicker) return null;
   try {
-    const res = await safeGet(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 1900);
-    const meta = res.data?.chart?.result?.[0]?.meta;
-    const price = Number(meta?.regularMarketPrice);
-    const vol = Number(meta?.regularMarketVolume || 0);
-    if (!Number.isFinite(price) || price <= 0) return null;
-    const volUsd = Math.round(vol * price);
-    const prev = Number(meta?.chartPreviousClose || price);
-    const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
-    const name = String(meta?.shortName || meta?.longName || candidateTicker);
-    return {
-      asset: String(meta?.symbol || candidateTicker).toUpperCase(),
-      name,
-      price_usd: price,
-      market_cap_usd: Math.max(volUsd, Math.round(price * 1e9)),
-      volume_24h_usd: volUsd,
-      metrics: `Exchange: ${meta?.exchangeName || 'US Equities'}; Regular Price: $${price.toFixed(2)} (${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%); 24h Share Volume: ${vol.toLocaleString('en-US')}`,
-      source: 'yahoo-finance-live',
-    };
+    return await Promise.any([
+      safeGet(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 2400)
+        .then((r) => parseYahooEquityPayload(r, candidateTicker)),
+      safeGet(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 2400)
+        .then((r) => parseYahooEquityPayload(r, candidateTicker)),
+      safeGet(`https://api.nasdaq.com/api/quote/${encodeURIComponent(candidateTicker)}/info?assetclass=stocks`, 2400)
+        .then((r) => parseNasdaqEquityPayload(r, candidateTicker)),
+      safeGet(`https://api.nasdaq.com/api/quote/${encodeURIComponent(candidateTicker)}/info?assetclass=etf`, 2400)
+        .then((r) => parseNasdaqEquityPayload(r, candidateTicker)),
+    ]);
   } catch {
     return null;
   }
@@ -162,7 +199,8 @@ export async function handleMinerFinancialData(req: Request, res: Response) {
 
   // First check equities if clearly equity ticker/company
   const lowRaw = rawAsset.toLowerCase();
-  const isLikelyEquity = Object.keys(EQUITY_COMPANY_TO_TICKER).some((k) => lowRaw.includes(k))
+  const isLikelyEquity = Object.keys(EQUITY_COMPANY_TO_TICKER).some((k) => new RegExp(`\\b${k.replace('-', '\\-')}\\b`, 'i').test(lowRaw))
+    || Boolean(ctx.getField('ticker') && !COINGECKO_IDS[sym] && !PAPRIKA_IDS[sym])
     || (!COINGECKO_IDS[sym] && !PAPRIKA_IDS[sym] && /\b(stock|equity|shares|nasdaq|nyse|earnings|market cap)\b/i.test(rawAsset));
 
   if (isLikelyEquity) {

@@ -2417,52 +2417,50 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
     3_600_000,
     async () => {
       try {
-        const gleifQueries: Promise<CorpRecord>[] = [];
+        const gleifRequests: Array<Promise<{ source: string; records: any[] }>> = [];
         for (const cand of candidates.slice(0, 2)) {
-          gleifQueries.push(
+          gleifRequests.push(
             safeGet(`https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(cand)}&page[size]=5`, 2700)
-              .then((r) => {
-                const rec = pickBestGleifRecord(r.data?.data || [], candidates, jurHint);
-                if (!rec?.attributes?.entity) throw new Error('no gleif exact');
-                const attr = rec.attributes;
-                return {
-                  name: attr.entity.legalName?.name || cand,
-                  jurisdiction: attr.entity.jurisdiction || 'Global',
-                  status: attr.entity.status || 'ACTIVE',
-                  reg_number: attr.registration?.registrationAuthorityEntityID || attr.lei,
-                  incorporated: attr.entity.legalFormationDate || 'Verified',
-                  lei: attr.lei,
-                  address: formatGleifAddress(attr.entity.headquartersAddress || attr.entity.legalAddress),
-                  source: 'gleif-lei-live',
-                } as CorpRecord;
-              }),
+              .then((r) => ({ source: 'gleif-lei-live', records: Array.isArray(r.data?.data) ? r.data.data : [] }))
+              .catch(() => ({ source: 'gleif-lei-live', records: [] })),
           );
-          gleifQueries.push(
+          gleifRequests.push(
             safeGet(`https://api.gleif.org/api/v1/lei-records?filter[fulltext]=${encodeURIComponent(cand)}&page[size]=5`, 2700)
-              .then((r) => {
-                const rec = pickBestGleifRecord(r.data?.data || [], candidates, jurHint);
-                if (!rec?.attributes?.entity) throw new Error('no gleif fulltext');
-                const attr = rec.attributes;
-                return {
-                  name: attr.entity.legalName?.name || cand,
-                  jurisdiction: attr.entity.jurisdiction || 'Global',
-                  status: attr.entity.status || 'ACTIVE',
-                  reg_number: attr.registration?.registrationAuthorityEntityID || attr.lei,
-                  incorporated: attr.entity.legalFormationDate || 'Verified',
-                  lei: attr.lei,
-                  address: formatGleifAddress(attr.entity.headquartersAddress || attr.entity.legalAddress),
-                  source: 'gleif-fulltext-live',
-                } as CorpRecord;
-              }),
+              .then((r) => ({ source: 'gleif-fulltext-live', records: Array.isArray(r.data?.data) ? r.data.data : [] }))
+              .catch(() => ({ source: 'gleif-fulltext-live', records: [] })),
           );
         }
-        gleifQueries.push(
-          lookupSecEdgarEntity(candidates).then((sec) => {
-            if (!sec) throw new Error('no sec edgar');
-            return sec;
-          }),
-        );
-        return await Promise.any(gleifQueries);
+
+        const [gleifSettled, secRes] = await Promise.all([
+          Promise.all(gleifRequests),
+          lookupSecEdgarEntity(candidates).catch(() => null),
+        ]);
+
+        const allRecords: any[] = [];
+        let exactSource = 'gleif-fulltext-live';
+        for (const batch of gleifSettled) {
+          if (batch.records.length > 0 && batch.source === 'gleif-lei-live') exactSource = 'gleif-lei-live';
+          for (const rec of batch.records) {
+            if (rec?.attributes?.entity) allRecords.push(rec);
+          }
+        }
+
+        const bestRec = pickBestGleifRecord(allRecords, candidates, jurHint);
+        if (bestRec?.attributes?.entity) {
+          const attr = bestRec.attributes;
+          return {
+            name: attr.entity.legalName?.name || cleanEntity,
+            jurisdiction: attr.entity.jurisdiction || 'Global',
+            status: attr.entity.status || 'ACTIVE',
+            reg_number: attr.registration?.registrationAuthorityEntityID || attr.lei,
+            incorporated: attr.entity.legalFormationDate || 'Verified',
+            lei: attr.lei,
+            address: formatGleifAddress(attr.entity.headquartersAddress || attr.entity.legalAddress),
+            source: exactSource,
+          } as CorpRecord;
+        }
+
+        return secRes || null;
       } catch {
         return null;
       }
