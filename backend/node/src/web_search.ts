@@ -333,8 +333,8 @@ export async function searchWeb(queryInput: unknown): Promise<WebSearchResult | 
   if (existingInflight) return existingInflight;
 
   const run = (async (): Promise<WebSearchResult | null> => {
-    // 1. Primary configured providers: Gemini Google Search grounding, then Tavily
-    let result = await searchWithGemini(query) || await searchWithTavily(query, { timeoutMs: 2800 });
+    // 1. Primary configured providers: Gemini Google Search grounding, then fast Tavily search
+    let result = await searchWithGemini(query) || await searchWithTavily(query, { searchDepth: 'basic', timeoutMs: 3000 });
 
     // 2. Live keyless fallback (Wikipedia, DuckDuckGo, Google News RSS, HackerNews)
     if (!result) {

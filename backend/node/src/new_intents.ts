@@ -2360,6 +2360,10 @@ function buildCorpSearchCandidates(rawClean: string): string[] {
   }
   const withoutParens = rawClean.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   if (withoutParens.length >= 2) cands.push(withoutParens);
+  const withoutLegalSuffix = withoutParens
+    .replace(/[\s,]+(?:a\/s|p\/s|aps|llc|inc|ltd|corp|co|sa|plc|gmbh|ag|nv|bv|oyj|ab|asa|s\.a\.?)\.?$/i, '')
+    .trim();
+  if (withoutLegalSuffix.length >= 2) cands.push(withoutLegalSuffix);
   if (rawClean && !cands.includes(rawClean)) cands.push(rawClean);
   return Array.from(new Set(cands)).slice(0, 4);
 }
@@ -2568,14 +2572,14 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
     async () => {
       try {
         const gleifRequests: Array<Promise<{ source: string; records: any[] }>> = [];
-        for (const cand of candidates.slice(0, 2)) {
+        for (const cand of candidates.slice(0, 3)) {
           gleifRequests.push(
-            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(cand)}&page[size]=5`, 2700)
+            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(cand)}&page[size]=5`, 4800)
               .then((r) => ({ source: 'gleif-lei-live', records: Array.isArray(r.data?.data) ? r.data.data : [] }))
               .catch(() => ({ source: 'gleif-lei-live', records: [] })),
           );
           gleifRequests.push(
-            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[fulltext]=${encodeURIComponent(cand)}&page[size]=5`, 2700)
+            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[fulltext]=${encodeURIComponent(cand)}&page[size]=8`, 4800)
               .then((r) => ({ source: 'gleif-fulltext-live', records: Array.isArray(r.data?.data) ? r.data.data : [] }))
               .catch(() => ({ source: 'gleif-fulltext-live', records: [] })),
           );

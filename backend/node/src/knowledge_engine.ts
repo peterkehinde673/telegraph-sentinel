@@ -105,11 +105,19 @@ function extractSearchKeywords(topic: string): string {
 async function fetchWikipediaExtract(topic: string): Promise<KnowledgeSourceHit | null> {
   try {
     const queryStr = extractSearchKeywords(topic);
-    const resp = await safeGet(
+    let resp = await safeGet(
       `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(queryStr)}&gsrlimit=2&prop=extracts|info&exintro=1&explaintext=1&inprop=url&format=json&utf8=1`,
       2500,
     );
-    const pages = resp.data?.query?.pages;
+    let pages = resp.data?.query?.pages;
+    if ((!pages || typeof pages !== 'object') && queryStr.includes(' ')) {
+      const shortTopic = queryStr.split(/\s+/).slice(0, 2).join(' ');
+      resp = await safeGet(
+        `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(shortTopic)}&gsrlimit=2&prop=extracts|info&exintro=1&explaintext=1&inprop=url&format=json&utf8=1`,
+        2500,
+      );
+      pages = resp.data?.query?.pages;
+    }
     if (!pages || typeof pages !== 'object') return null;
     const sorted = Object.values(pages).sort((a: any, b: any) => (a.index ?? 99) - (b.index ?? 99)) as any[];
     const best = sorted.find((p) => typeof p?.extract === 'string' && p.extract.trim().length > 20);
@@ -373,9 +381,10 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
     };
   }
 
+  const wantsAcademic = /\b(?:paper|study|journal|doi|trial|clinical|published\s+in|research|authors?)\b/i.test(cleanClaim);
   const [grounded, tavily] = await Promise.all([
-    fetchGroundedKnowledge(cleanClaim, { includeAcademic: true, preferGemini: false, deadlineMs: 2600 }),
-    fetchTavilyEvidence(cleanClaim, { timeoutMs: 2600, maxResults: 4 }),
+    fetchGroundedKnowledge(cleanClaim, { includeAcademic: wantsAcademic, preferGemini: false, deadlineMs: 3000 }),
+    fetchTavilyEvidence(cleanClaim, { timeoutMs: 3200, maxResults: 4 }),
   ]);
 
   // If search grounding tool was restricted on free tier, synthesize verdict with standard Gemini over live retrieved evidence
@@ -429,10 +438,15 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
   const evLow = evidence.toLowerCase();
   const claimLow = cleanClaim.toLowerCase();
 
-  // Check year contradictions (e.g. claim says "launched in 2019", Wikipedia says "2015")
+  // Check year contradictions using narrative evidence (never mistake OpenAlex publication-year metadata for event year)
+  const narrativeHits = combinedHits.filter((h) => h.provider !== 'openalex');
+  const narrativeEvidence = [tavily?.answer, (grounded.provider !== 'openalex' ? grounded.answer : ''), narrativeHits[0]?.content]
+    .filter((x) => typeof x === 'string' && x.trim().length > 0)
+    .join(' ');
+  const currentYr = String(new Date().getUTCFullYear());
   const claimYears: string[] = cleanClaim.match(/\b(?:19|20)\d{2}\b/g) || [];
-  const evYears: string[] = evidence.match(/\b(?:19|20)\d{2}\b/g) || [];
-  const yearMismatch = claimYears.length > 0 && evYears.length > 0 && !claimYears.some((y) => evYears.includes(y));
+  const evYears: string[] = (narrativeEvidence.match(/\b(?:19|20)\d{2}\b/g) || []).filter((y) => y !== currentYr || claimYears.includes(currentYr));
+  const yearMismatch = narrativeEvidence.length > 0 && claimYears.length > 0 && evYears.length > 0 && !claimYears.some((y) => evYears.includes(y));
 
   // Check explicit negation contradictions or explicit refutation in retrieved evidence
   const claimHasNegation = /\b(never|not|no|cannot|impossible|zero|false)\b/i.test(claimLow);
