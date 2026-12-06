@@ -5,7 +5,7 @@ import { extractRequestPayload, httpConfig } from './oracle_utils';
 
 const TVL_API_BASE = 'https://api.llama.fi';
 const TVL_CURRENT_TIMEOUT_MS = 3500;
-const TVL_HISTORY_TIMEOUT_MS = 3500;
+const TVL_HISTORY_TIMEOUT_MS = 1800;
 const TVL_CACHE_TTL_MS = 30_000;
 
 interface TvlPoint {
@@ -35,17 +35,20 @@ interface CompactProtocolEntry {
   name: string;
   slug: string;
   tvl: number;
+  change_1d: number | null;
   change_7d: number | null;
+  category: string | null;
 }
 
 let protocolsDirectory: Map<string, CompactProtocolEntry> | null = null;
 let protocolsDirectoryFetchedAt = 0;
 let protocolsDirectoryInflight: Promise<void> | null = null;
-const PROTOCOLS_DIR_TTL_MS = 600_000;
+const PROTOCOLS_DIR_FRESH_MS = 300_000;
+const PROTOCOLS_DIR_MAX_STALE_MS = 6 * 3_600_000;
 
 export async function warmupTvlDirectory(): Promise<void> {
   const now = Date.now();
-  if (protocolsDirectory && now - protocolsDirectoryFetchedAt < PROTOCOLS_DIR_TTL_MS) return;
+  if (protocolsDirectory && now - protocolsDirectoryFetchedAt < PROTOCOLS_DIR_FRESH_MS) return;
   if (protocolsDirectoryInflight) return protocolsDirectoryInflight;
 
   protocolsDirectoryInflight = (async () => {
@@ -59,7 +62,9 @@ export async function warmupTvlDirectory(): Promise<void> {
             name: String(p.name || p.slug),
             slug: String(p.slug).toLowerCase(),
             tvl: Number(p.tvl),
+            change_1d: Number.isFinite(Number(p.change_1d)) ? Number(p.change_1d) : null,
             change_7d: Number.isFinite(Number(p.change_7d)) ? Number(p.change_7d) : null,
+            category: typeof p.category === 'string' ? p.category : null,
           };
           nextMap.set(entry.slug, entry);
           const nameKey = entry.name.toLowerCase().trim();
@@ -303,6 +308,7 @@ export interface ChainTvlResult {
 
 let chainsCache: { data: any[]; cachedAt: number } | null = null;
 const CHAINS_CACHE_TTL_MS = 300_000;
+const CHAINS_CACHE_MAX_STALE_MS = 6 * 3_600_000;
 
 export async function fetchChainTvl(chainInput: string): Promise<ChainTvlResult | null> {
   const norm = chainInput.toLowerCase().trim();
@@ -310,7 +316,13 @@ export async function fetchChainTvl(chainInput: string): Promise<ChainTvlResult 
   const now = Date.now();
 
   try {
-    let chains = chainsCache && (now - chainsCache.cachedAt < CHAINS_CACHE_TTL_MS) ? chainsCache.data : null;
+    const chainAge = chainsCache ? (now - chainsCache.cachedAt) : Infinity;
+    let chains = chainsCache && chainAge < CHAINS_CACHE_MAX_STALE_MS ? chainsCache.data : null;
+    if (chains && chainAge >= CHAINS_CACHE_TTL_MS) {
+      void axios.get(`${TVL_API_BASE}/v2/chains`, httpConfig(TVL_CURRENT_TIMEOUT_MS))
+        .then((r) => { if (Array.isArray(r.data)) chainsCache = { data: r.data, cachedAt: Date.now() }; })
+        .catch(() => {});
+    }
     if (!chains) {
       const res = await axios.get(`${TVL_API_BASE}/v2/chains`, httpConfig(TVL_CURRENT_TIMEOUT_MS));
       if (Array.isArray(res.data)) {
@@ -390,12 +402,16 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
     return cached.result;
   }
 
-  // Fast-path from warmed compact /protocols directory (avoids 20MB /protocol/<slug> latency!)
+  // Fast-path from warmed compact /protocols directory using SWR (avoids 20MB /protocol/<slug> latency!)
   const dirEntry = protocolsDirectory?.get(slug);
-  if (dirEntry && now - protocolsDirectoryFetchedAt < PROTOCOLS_DIR_TTL_MS && dirEntry.tvl > 0) {
+  const dirAge = now - protocolsDirectoryFetchedAt;
+  if (dirEntry && dirAge < PROTOCOLS_DIR_MAX_STALE_MS && dirEntry.tvl > 0) {
+    if (dirAge >= PROTOCOLS_DIR_FRESH_MS) {
+      void warmupTvlDirectory();
+    }
     let exactTvl = dirEntry.tvl;
     try {
-      const liveNum = await axios.get(`${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`, httpConfig(2000));
+      const liveNum = await axios.get(`${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`, httpConfig(1200));
       const rawVal = liveNum.data;
       if (rawVal != null && !(typeof rawVal === 'string' && rawVal.trim() === '')) {
         const parsed = Number(rawVal);
@@ -618,6 +634,7 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
   const summary = answer;
   const signal = `The current total value locked (TVL) in ${liveData.protocol} is approximately $${shortScale} ($${numFormatted}).`;
   const confidence = 0.99;
+  const dirMeta = protocolsDirectory?.get(liveData.protocol_slug);
 
   res.status(200).json({
     status: 'success',
@@ -629,14 +646,17 @@ export async function handleMinerTvlLookup(req: Request, res: Response) {
     protocol_or_chain: liveData.protocol,
     protocol: liveData.protocol,
     protocol_slug: liveData.protocol_slug,
+    category: dirMeta?.category ?? undefined,
     answer,
     summary,
     signal,
     tvl_usd: liveData.tvl_usd,
     tvl: liveData.tvl_usd,
+    tvl_formatted: `$${shortScale}`,
     value: liveData.tvl_usd,
     chain_tvl_usd: null,
     canonical: `protocol:${liveData.protocol_slug}:${Math.round(liveData.tvl_usd)}`,
+    change_1d_pct: dirMeta?.change_1d ?? null,
     tvl_7d_delta_pct: liveData.tvl_7d_delta_pct,
     risk_signal: riskSignal,
     confidence,

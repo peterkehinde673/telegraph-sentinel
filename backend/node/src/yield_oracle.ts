@@ -1,3 +1,4 @@
+import fs from 'fs';
 import axios from 'axios';
 import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
@@ -11,6 +12,7 @@ export interface PoolYieldData {
   apy: number;
   apyBase?: number;
   apyReward?: number | null;
+  apyMean30d?: number;
   pool: string;
 }
 
@@ -60,9 +62,24 @@ export const SEEDED_BENCHMARK_POOLS: PoolYieldData[] = [
   { chain: 'Solana', project: 'kamino-lend', symbol: 'PYUSD', tvlUsd: 95_424_845, apy: 8.86, apyBase: 8.86, pool: '36f636df-3783-5b1b-b1c9-493e72cc51f4' },
 ];
 
+const YIELDS_DISK_CACHE_PATH = '/tmp/defillama_yields_v1.json';
 const poolChartSWR = new SWRMapCache<PoolYieldData | null>(64);
 let poolsCache: { data: PoolYieldData[]; cachedAt: number } | null = null;
 let inflightFetch: Promise<PoolYieldData[]> | null = null;
+
+function hydratePoolsFromDisk(): { data: PoolYieldData[]; cachedAt: number } | null {
+  try {
+    if (!fs.existsSync(YIELDS_DISK_CACHE_PATH)) return null;
+    const raw = fs.readFileSync(YIELDS_DISK_CACHE_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed?.data) && parsed.data.length > 50 && typeof parsed.cachedAt === 'number') {
+      if (Date.now() - parsed.cachedAt < 6 * 3_600_000) {
+        return { data: parsed.data, cachedAt: parsed.cachedAt };
+      }
+    }
+  } catch {}
+  return null;
+}
 
 function refreshPoolsInBackground(): Promise<PoolYieldData[]> {
   if (inflightFetch) return inflightFetch;
@@ -80,10 +97,16 @@ function refreshPoolsInBackground(): Promise<PoolYieldData[]> {
             apy: Number(p.apy),
             apyBase: typeof p.apyBase === 'number' ? p.apyBase : undefined,
             apyReward: typeof p.apyReward === 'number' ? p.apyReward : null,
+            apyMean30d: typeof p.apyMean30d === 'number' ? p.apyMean30d : undefined,
             pool: String(p.pool || ''),
           }));
         const dataset = pruned.length > 0 ? pruned : res.data.data;
         poolsCache = { data: dataset, cachedAt: Date.now() };
+        try {
+          if (dataset.length > 50) {
+            fs.writeFile(YIELDS_DISK_CACHE_PATH, JSON.stringify(poolsCache), () => {});
+          }
+        } catch {}
         return poolsCache.data;
       }
     } catch {
@@ -97,6 +120,10 @@ function refreshPoolsInBackground(): Promise<PoolYieldData[]> {
 }
 
 export async function fetchDefiLlamaPools(): Promise<PoolYieldData[]> {
+  if (!poolsCache) {
+    const disk = hydratePoolsFromDisk();
+    if (disk) poolsCache = disk;
+  }
   const now = Date.now();
   if (poolsCache) {
     const age = now - poolsCache.cachedAt;
@@ -132,10 +159,14 @@ async function refreshSeededPoolViaChart(pool: PoolYieldData): Promise<{ pool: P
         const last = rows[rows.length - 1];
         const apyNum = Number(last?.apy);
         if (!Number.isFinite(apyNum) || apyNum < 0) return null;
+        const tail30 = rows.slice(-30).map((r: any) => Number(r?.apy)).filter((n: number) => Number.isFinite(n) && n >= 0);
+        const mean30 = tail30.length > 0 ? tail30.reduce((a: number, b: number) => a + b, 0) / tail30.length : pool.apyMean30d;
         return {
           ...pool,
           apy: apyNum,
           apyBase: Number.isFinite(Number(last?.apyBase)) ? Number(last.apyBase) : pool.apyBase,
+          apyReward: Number.isFinite(Number(last?.apyReward)) ? Number(last.apyReward) : pool.apyReward,
+          apyMean30d: mean30 !== undefined ? Number(mean30.toFixed(5)) : undefined,
           tvlUsd: Number.isFinite(Number(last?.tvlUsd)) && Number(last.tvlUsd) > 0 ? Number(last.tvlUsd) : pool.tvlUsd,
         };
       } catch {
@@ -391,13 +422,19 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
     if (refreshed.isLive) sourceKind = 'live';
   }
   const apy = Number(pool.apy.toFixed(2));
+  const apyExact = Number(pool.apy.toFixed(5));
   const apyBps = Math.round(apy * 100);
   const apr = Number(((Math.pow(1 + apy / 100, 1 / 365) - 1) * 365 * 100).toFixed(2));
   const confidence = sourceKind === 'live' ? 0.99 : 0.93;
+  const apyBase = pool.apyBase !== undefined ? Number(pool.apyBase.toFixed(5)) : apyExact;
+  const apyReward = pool.apyReward !== undefined && pool.apyReward !== null ? Number(pool.apyReward.toFixed(5)) : 0;
+  const apyMean30d = pool.apyMean30d !== undefined ? Number(pool.apyMean30d.toFixed(5)) : undefined;
+  const poolUrl = /^[0-9a-f-]{36}$/i.test(pool.pool) ? `https://defillama.com/yields/pool/${pool.pool}` : undefined;
 
   const venueTitle = pool.project.charAt(0).toUpperCase() + pool.project.slice(1);
   const tvlFormatted = `$${pool.tvlUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} USD`;
-  const summary = `${venueTitle} ${pool.symbol} APY is currently ${apy.toFixed(2)}% (${apyBps} bps) on ${pool.chain} with ${tvlFormatted} TVL.`;
+  const breakdown = apyReward > 0 ? ` (${apyBase.toFixed(2)}% base + ${apyReward.toFixed(2)}% reward)` : '';
+  const summary = `The ${pool.symbol} pool on ${venueTitle} (${pool.chain}) yields ${apyExact.toFixed(2)}% APY (${apyBps} bps)${breakdown}${apyMean30d !== undefined ? `, 30d mean ${apyMean30d.toFixed(2)}%` : ''}, with ${tvlFormatted} TVL.`;
 
   res.status(200).json({
     status: 'success',
@@ -406,14 +443,21 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
     miner_id: 501,
     intent: responseIntent,
     pool: pool.pool,
+    pool_id: pool.pool,
+    pool_url: poolUrl,
     venue: pool.project,
     project: pool.project,
     chain: pool.chain,
     symbol: pool.symbol,
     supply_apy: apyBps,
-    supply_apy_pct: apy,
+    supply_apy_pct: apyExact,
     supply_apy_bps: apyBps,
     apy,
+    apy_exact: apyExact,
+    apy_percent: apyExact,
+    apy_base: apyBase,
+    apy_reward: apyReward,
+    apy_mean_30d: apyMean30d,
     apy_bps: apyBps,
     rate: apy,
     yield: apy,
@@ -423,10 +467,12 @@ export async function handleMinerYieldRate(req: Request, res: Response): Promise
     summary,
     answer: summary,
     signal: summary,
+    reason: summary,
     canonical: `yield:${pool.project}:${pool.symbol}:${apy}`,
     confidence,
     confidence_score: confidence,
     source: 'defillama',
+    checked_at: nowIso,
     as_of: nowIso,
     timestamp: nowIso,
   });

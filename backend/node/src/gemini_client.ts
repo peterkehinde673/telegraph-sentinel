@@ -41,6 +41,7 @@ interface DiscoveredModelsEntry {
 const discoveryCache = new SWRMapCache<DiscoveredModelsEntry>(16);
 const workingModelByKeyHash = new Map<string, string>();
 const groundingCooldownByKeyHash = new Map<string, number>();
+const quotaCooldownByKeyHash = new Map<string, number>();
 
 export interface GeminiGroundingSource {
   title: string;
@@ -82,10 +83,16 @@ function hashKey(apiKey: string): string {
 export function resetGeminiClientState(): void {
   workingModelByKeyHash.clear();
   groundingCooldownByKeyHash.clear();
+  quotaCooldownByKeyHash.clear();
 }
 
 export function isGroundingTemporarilyBlocked(apiKey: string): boolean {
   const until = groundingCooldownByKeyHash.get(hashKey(apiKey)) ?? 0;
+  return Date.now() < until;
+}
+
+export function isQuotaTemporarilyBlocked(apiKey: string): boolean {
+  const until = quotaCooldownByKeyHash.get(hashKey(apiKey)) ?? 0;
   return Date.now() < until;
 }
 
@@ -235,6 +242,9 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
 
   const useGrounding = options.useSearchGrounding !== false;
   const keyId = hashKey(apiKey);
+  if (isQuotaTemporarilyBlocked(apiKey)) {
+    return null;
+  }
   if (useGrounding && isGroundingTemporarilyBlocked(apiKey)) {
     return null;
   }
@@ -250,6 +260,7 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
 
   // Respect single-model behavior when GEMINI_SEARCH_MODEL is explicitly set; otherwise try up to 3 active models
   const attempts = getExplicitGeminiModel() ? models.slice(0, 1) : models.slice(0, 3);
+  let sawAll429 = attempts.length > 0;
 
   for (const model of attempts) {
     const generationConfig: Record<string, any> = {
@@ -311,10 +322,14 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
       const isBadKey = /api key not valid|invalid api key|key expired|api_key_invalid/i.test(providerMessage);
       const isTimeout = status === null && /timeout|econnaborted|etimedout/i.test(providerMessage);
       const isRateLimited = !useGrounding && status === 429;
+      if (status !== 429) sawAll429 = false;
       const isGroundingDenied = useGrounding && (status === 400 || status === 403 || status === 429) && !isModelNotFound && !isBadKey;
 
       if (isGroundingDenied) {
         groundingCooldownByKeyHash.set(keyId, Date.now() + 180_000);
+        if (status === 429 && /exceeded your current quota|plan and billing/i.test(providerMessage)) {
+          quotaCooldownByKeyHash.set(keyId, Date.now() + 180_000);
+        }
         recordProviderTelemetry('gemini', {
           active_model: workingModelByKeyHash.get(keyId) ?? model,
           grounding_status: 'unavailable_or_restricted',
@@ -339,6 +354,10 @@ export async function callGeminiContent(options: GeminiCallOptions): Promise<Gem
         return null;
       }
     }
+  }
+
+  if (sawAll429) {
+    quotaCooldownByKeyHash.set(keyId, Date.now() + 180_000);
   }
 
   return null;

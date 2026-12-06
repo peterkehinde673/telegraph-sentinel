@@ -192,14 +192,20 @@ export function extractRequestPayload(req: Request): ExtractedRequest {
   const body = (req.body && typeof req.body === 'object') ? req.body : {};
   const query = (req.query && typeof req.query === 'object') ? req.query : {};
   const params = parseMaybeJson(body.params) || parseMaybeJson(query.params) || {};
-  const rawInputField = body.input ?? params.input ?? query.input;
+  const payloadObj = parseMaybeJson(body.payload)
+    || parseMaybeJson(body.arguments)
+    || parseMaybeJson(body.args)
+    || parseMaybeJson(body.parameters)
+    || parseMaybeJson(body.data)
+    || {};
+  const rawInputField = body.input ?? params.input ?? payloadObj.input ?? query.input;
   const inputObj = parseMaybeJson(rawInputField) || {};
   const inputStr = typeof rawInputField === 'string' ? rawInputField.trim() : '';
-  const lastMsg = extractLastMessageText(body.messages ?? params.messages);
+  const lastMsg = extractLastMessageText(body.messages ?? params.messages ?? payloadObj.messages);
 
   const getField = (...keys: string[]): any => {
     for (const k of keys) {
-      const candidates = [params[k], inputObj[k], body[k], query[k]];
+      const candidates = [params[k], inputObj[k], payloadObj[k], body[k], query[k]];
       for (const c of candidates) {
         if (c !== undefined && c !== null && String(c).trim() !== '') return c;
       }

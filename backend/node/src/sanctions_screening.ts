@@ -1,3 +1,4 @@
+import fs from 'fs';
 import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
 import { extractRequestPayload, safeGet, SWRMapCache } from './oracle_utils';
@@ -93,6 +94,7 @@ interface OfacLiveEntry {
   displayName: string;
   program: string;
 }
+const SANCTIONS_DISK_CACHE_PATH = '/tmp/sanctions_index_v1.json';
 let ofacLiveIndex: Map<string, OfacLiveEntry> | null = null;
 let ofacFetchedAt = 0;
 let ofacInflight: Promise<void> | null = null;
@@ -100,11 +102,46 @@ const OFAC_TTL_MS = 12 * 3_600_000;
 
 function normalizeSanctionName(s: string): string {
   return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/['"`]/g, '')
-    .replace(/,\s*(?:llc|inc|ltd|corp|co|sa|jsc|ojsc|pao|ao|gmbh|plc|s\.a\.?)\.?$/i, '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[\s,]+(?:llc|inc|ltd|corp|co|sa|jsc|ojsc|pjsc|pao|ao|gmbh|plc|zrt|oao|ooo|limited|company|s\.a\.?)\.?$/i, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+}
+
+function hydrateSanctionsFromDisk(): void {
+  if (ofacLiveIndex) return;
+  try {
+    if (!fs.existsSync(SANCTIONS_DISK_CACHE_PATH)) return;
+    const parsed = JSON.parse(fs.readFileSync(SANCTIONS_DISK_CACHE_PATH, 'utf8'));
+    if (Array.isArray(parsed?.entries) && parsed.entries.length > 1000 && typeof parsed.fetchedAt === 'number') {
+      if (Date.now() - parsed.fetchedAt < 24 * 3_600_000) {
+        ofacLiveIndex = new Map<string, OfacLiveEntry>(parsed.entries);
+        ofacFetchedAt = parsed.fetchedAt;
+      }
+    }
+  } catch {}
+}
+
+function indexSanctionName(nextMap: Map<string, OfacLiveEntry>, rawName: string, program: string): void {
+  const cleanRaw = rawName.trim();
+  if (!cleanRaw || cleanRaw === '-0-') return;
+  const norm = normalizeSanctionName(cleanRaw);
+  if (norm.length >= 4 && !nextMap.has(norm)) {
+    nextMap.set(norm, { displayName: cleanRaw, program });
+  }
+  if (cleanRaw.includes(',') && !/\b(?:llc|inc|ltd|corp|co\.?|bank|airlines|air|limited|company)\b/i.test(cleanRaw)) {
+    const [last, first] = cleanRaw.split(',').map((p) => p.trim());
+    if (last && first && first.length >= 2) {
+      const swapped = normalizeSanctionName(`${first} ${last}`);
+      if (swapped.length >= 6 && !nextMap.has(swapped)) {
+        nextMap.set(swapped, { displayName: cleanRaw, program });
+      }
+    }
+  }
 }
 
 function parseCsvLineFirstCols(line: string): string[] {
@@ -126,44 +163,88 @@ function parseCsvLineFirstCols(line: string): string[] {
   return cols;
 }
 
+function indexOfacPrimaryCsv(nextMap: Map<string, OfacLiveEntry>, csvText: string, defaultProgram: string): void {
+  const lines = csvText.split(/\r?\n/);
+  for (const line of lines) {
+    if (!line) continue;
+    const cols = parseCsvLineFirstCols(line);
+    const rawName = (cols[1] || '').trim();
+    const prog = (cols[3] || defaultProgram).trim();
+    indexSanctionName(nextMap, rawName, prog && prog !== '-0-' ? prog : defaultProgram);
+  }
+}
+
+function indexOfacAltCsv(nextMap: Map<string, OfacLiveEntry>, csvText: string): void {
+  const lines = csvText.split(/\r?\n/);
+  for (const line of lines) {
+    if (!line) continue;
+    const cols = parseCsvLineFirstCols(line);
+    const altName = (cols[3] || '').trim();
+    if (altName && altName !== '-0-') {
+      indexSanctionName(nextMap, altName, 'OFAC SDN Alias');
+    }
+  }
+}
+
+function indexUnConsolidatedXml(nextMap: Map<string, OfacLiveEntry>, xmlText: string): void {
+  const blocks = [
+    ...xmlText.split('<INDIVIDUAL>').slice(1).map((b) => ({ block: b.split('</INDIVIDUAL>')[0], isInd: true })),
+    ...xmlText.split('<ENTITY>').slice(1).map((b) => ({ block: b.split('</ENTITY>')[0], isInd: false })),
+  ];
+  const tagVal = (chunk: string, tag: string): string => {
+    const m = chunk.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'i'));
+    return m ? m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  };
+  for (const { block, isInd } of blocks) {
+    const parts = [tagVal(block, 'FIRST_NAME'), tagVal(block, 'SECOND_NAME'), tagVal(block, 'THIRD_NAME'), tagVal(block, 'FOURTH_NAME')].filter(Boolean);
+    if (parts.length > 0) {
+      indexSanctionName(nextMap, parts.join(' '), 'UN Security Council');
+    }
+    const aliasMatches = block.match(/<ALIAS_NAME>([\s\S]*?)<\/ALIAS_NAME>/gi) || [];
+    for (const am of aliasMatches) {
+      const aName = am.replace(/<\/?ALIAS_NAME>/gi, '').trim();
+      if (aName && aName.length >= 4 && (!isInd || aName.includes(' '))) {
+        indexSanctionName(nextMap, aName, 'UN Security Council Alias');
+      }
+    }
+  }
+}
+
 export async function warmupSanctionsList(): Promise<void> {
+  hydrateSanctionsFromDisk();
   const now = Date.now();
   if (ofacLiveIndex && now - ofacFetchedAt < OFAC_TTL_MS) return;
   if (ofacInflight) return ofacInflight;
 
   ofacInflight = (async () => {
     try {
-      const res = await safeGet('https://www.treasury.gov/ofac/downloads/sdn.csv', 28_000, {
-        responseType: 'text',
-        maxContentLength: 20_000_000,
-      });
-      if (typeof res.data !== 'string' || !res.data.includes(',')) return;
+      const [sdnRes, altRes, consRes, unRes] = await Promise.allSettled([
+        safeGet('https://www.treasury.gov/ofac/downloads/sdn.csv', 45_000, { responseType: 'text', maxContentLength: 25_000_000 }),
+        safeGet('https://www.treasury.gov/ofac/downloads/alt.csv', 45_000, { responseType: 'text', maxContentLength: 10_000_000 }),
+        safeGet('https://www.treasury.gov/ofac/downloads/consolidated/cons_prim.csv', 35_000, { responseType: 'text', maxContentLength: 5_000_000 }),
+        safeGet('https://scsanctions.un.org/resources/xml/en/consolidated.xml', 65_000, { responseType: 'text', maxContentLength: 10_000_000 }),
+      ]);
+
       const nextMap = new Map<string, OfacLiveEntry>();
-      const lines = res.data.split(/\r?\n/);
-      for (const line of lines) {
-        if (!line) continue;
-        const cols = parseCsvLineFirstCols(line);
-        const rawName = (cols[1] || '').trim();
-        const program = (cols[3] || 'OFAC SDN').trim();
-        if (!rawName || rawName === '-0-') continue;
-        const norm = normalizeSanctionName(rawName);
-        if (norm.length >= 4 && !nextMap.has(norm)) {
-          nextMap.set(norm, { displayName: rawName, program: program && program !== '-0-' ? program : 'OFAC SDN' });
-        }
-        // Also index "First Last" when OFAC uses "LAST, First" individual formatting
-        if (rawName.includes(',') && !/\b(?:llc|inc|ltd|corp|co\.?|bank|airlines|air)\b/i.test(rawName)) {
-          const [last, first] = rawName.split(',').map((p) => p.trim());
-          if (last && first && first.length >= 2) {
-            const swapped = normalizeSanctionName(`${first} ${last}`);
-            if (swapped.length >= 6 && !nextMap.has(swapped)) {
-              nextMap.set(swapped, { displayName: rawName, program: program && program !== '-0-' ? program : 'OFAC SDN' });
-            }
-          }
-        }
+      if (sdnRes.status === 'fulfilled' && typeof sdnRes.value.data === 'string' && sdnRes.value.data.includes(',')) {
+        indexOfacPrimaryCsv(nextMap, sdnRes.value.data, 'OFAC SDN');
       }
-      if (nextMap.size > 1000) {
+      if (altRes.status === 'fulfilled' && typeof altRes.value.data === 'string' && altRes.value.data.includes(',')) {
+        indexOfacAltCsv(nextMap, altRes.value.data);
+      }
+      if (consRes.status === 'fulfilled' && typeof consRes.value.data === 'string' && consRes.value.data.includes(',')) {
+        indexOfacPrimaryCsv(nextMap, consRes.value.data, 'OFAC Consolidated');
+      }
+      if (unRes.status === 'fulfilled' && typeof unRes.value.data === 'string' && unRes.value.data.includes('<')) {
+        indexUnConsolidatedXml(nextMap, unRes.value.data);
+      }
+
+      if (nextMap.size > 500) {
         ofacLiveIndex = nextMap;
         ofacFetchedAt = Date.now();
+        try {
+          fs.writeFile(SANCTIONS_DISK_CACHE_PATH, JSON.stringify({ fetchedAt: ofacFetchedAt, entries: Array.from(nextMap.entries()) }), () => {});
+        } catch {}
       }
     } catch {
       // Non-fatal: curated SDN index + GoPlus still operate immediately
@@ -249,8 +330,9 @@ export function screenSanctions(rawInput: string): {
 }
 
 export async function handleMinerSanctionsScreening(req: Request, res: Response) {
+  hydrateSanctionsFromDisk();
   const ctx = extractRequestPayload(req);
-  const rawName = ctx.getField('name', 'entity', 'address', 'prompt', 'query', 'question', 'target')
+  const rawName = ctx.getField('name', 'entity', 'address', 'target', 'subject', 'individual', 'organization', 'prompt', 'query', 'question')
     || ctx.promptText
     || '';
 
@@ -335,27 +417,30 @@ export async function handleMinerSanctionsScreening(req: Request, res: Response)
 
   const subjectType = extractedAddr ? 'Address' : 'Entity';
   const answer = screening.matched
-    ? `${subjectType} ${name} matches sanctioned entity records on ${screening.matches[0]}. Any direct transaction with this entity/address presents severe sanctions compliance exposure across OFAC SDN and international watchlists.`
-    : `${subjectType} ${name} has no sanctions matches across checked US Treasury OFAC SDN, EU Consolidated Financial Sanctions, UN Security Council, and UK OFSI watchlists.`;
+    ? `Listed. ${subjectType} ${name} matches sanctioned entity records on ${screening.matches[0]}. Block or escalate this counterparty due to active OFAC SDN, UN, EU, and UK OFSI sanctions restrictions.`
+    : `Clear. ${subjectType} ${name} has no sanctions matches across checked US Treasury OFAC SDN, EU Consolidated Financial Sanctions, UN Security Council, and UK OFSI watchlists.`;
 
   res.status(200).json({
     status: 'ok',
     verdict: screening.matched ? 'match' : 'no_match',
+    label: screening.matched ? 'BLOCK' : 'CLEAR',
     found: true,
     miner_id: 501,
     intent: 'SANCTIONS_SCREENING_MATCH_GENERAL',
     name,
     address: extractedAddr || undefined,
     matched: screening.matched,
+    is_match: screening.matched,
     matches: screening.matches,
     lists: CHECKED_LISTS,
     match_score: screening.match_score,
+    screened_at: nowIso,
     answer,
     summary: answer,
     signal: answer,
     canonical: `sanctions:${name}:${screening.matched ? 'match' : 'no_match'}`,
-    confidence: screening.matched ? 0.99 : 0.95,
-    confidence_score: screening.matched ? 0.99 : 0.95,
+    confidence: screening.matched ? 0.99 : 0.96,
+    confidence_score: screening.matched ? 0.99 : 0.96,
     source: liveSource,
     as_of: nowIso,
     timestamp: nowIso,

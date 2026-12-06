@@ -334,7 +334,7 @@ export async function searchWeb(queryInput: unknown): Promise<WebSearchResult | 
 
   const run = (async (): Promise<WebSearchResult | null> => {
     // 1. Primary configured providers: Gemini Google Search grounding, then Tavily
-    let result = await searchWithGemini(query) || await searchWithTavily(query);
+    let result = await searchWithGemini(query) || await searchWithTavily(query, { timeoutMs: 2800 });
 
     // 2. Live keyless fallback (Wikipedia, DuckDuckGo, Google News RSS, HackerNews)
     if (!result) {
@@ -455,10 +455,13 @@ export async function handleMinerWebSearch(req: Request, res: Response) {
     answer: liveData.answer,
     brief,
     summary: liveData.answer,
+    signal: liveData.answer,
     sources,
     results: liveData.results,
     hits: liveData.results,
+    result_count: liveData.results.length,
     risk_signal: calculateWebRisk(liveData),
+    canonical: `web-search:${liveData.query.toLowerCase().slice(0, 80)}`,
     confidence,
     confidence_score: confidence,
     source: liveData.source,

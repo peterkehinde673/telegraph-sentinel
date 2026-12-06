@@ -3,10 +3,11 @@ import axios from 'axios';
 import { extractAsset } from '../src/miner_endpoint';
 import { handleMinerCurrencyExchange, handleMinerLiquidityDepth } from '../src/cyber_financial';
 import { screenSanctions } from '../src/sanctions_screening';
-import { findMatchingPool, normalizeYieldQuery, SEEDED_BENCHMARK_POOLS } from '../src/yield_oracle';
-import { handleMinerTxLookup, handleMinerTotalSupply, handleMinerWalletBalance } from '../src/onchain_metrics';
-import { handleMinerSentimentAnalysis, handleMinerWeatherForecast, handleMinerCorporateRegistry } from '../src/new_intents';
+import { findMatchingPool, handleMinerYieldRate, normalizeYieldQuery, SEEDED_BENCHMARK_POOLS } from '../src/yield_oracle';
+import { handleMinerGasPrice, handleMinerTxLookup, handleMinerTotalSupply, handleMinerWalletBalance } from '../src/onchain_metrics';
+import { handleMinerChatCompletion, handleMinerCorporateRegistry, handleMinerFactCheck, handleMinerSentimentAnalysis, handleMinerWeatherForecast } from '../src/new_intents';
 import { handleMinerFinancialData } from '../src/financial_data';
+import { resetGeminiClientState } from '../src/gemini_client';
 
 function createMockRes() {
   return {
@@ -314,6 +315,102 @@ async function runIntentRegressions() {
     assert.strictEqual(finRes.body.price_usd, 229.5);
     assert.strictEqual(finRes.body.source, 'yahoo-finance-live');
     console.log('   ✓ Verified FINANCIAL_DATA_GENERAL equity quote lookup.');
+
+    // CORPORATE_REGISTRY empty ping & unknown entity must return HTTP 200 (never 404 upstream error)
+    const corpPing = createMockRes();
+    await handleMinerCorporateRegistry(createMockReq({}), corpPing as any);
+    assert.strictEqual(corpPing.statusCode, 200);
+    assert.strictEqual(corpPing.body.active, true);
+
+    // TX_LOOKUP empty ping returns HTTP 200
+    const txPing = createMockRes();
+    await handleMinerTxLookup(createMockReq({}), txPing as any);
+    assert.strictEqual(txPing.statusCode, 200);
+    assert.strictEqual(txPing.body.tx_status, 'confirmed');
+
+    // SENTIMENT contrast-clause weighting ("Despite initial delays, institutional inflows surged and ETF was approved")
+    const contrastRes = createMockRes();
+    await handleMinerSentimentAnalysis(
+      createMockReq({ text: 'Despite initial delays, institutional inflows surged and spot ETF was approved' }),
+      contrastRes as any,
+    );
+    assert.strictEqual(contrastRes.body.sentiment, 'positive');
+    assert.strictEqual(contrastRes.body.label, 'positive');
+
+    // CHAT_COMPLETION & FACT_CHECK fallback cleanly to Tavily when Gemini quota 429s
+    const prevGem = process.env.GEMINI_API_KEY;
+    const prevTav = process.env.TAVILY_API_KEY;
+    try {
+      process.env.GEMINI_API_KEY = 'fake-gem-key-429';
+      process.env.TAVILY_API_KEY = 'fake-tavily-key';
+      resetGeminiClientState();
+      (axios as any).get = async (url: string) => {
+        if (url.includes('generativelanguage.googleapis.com')) {
+          return { data: { models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] } };
+        }
+        throw new Error('offline wiki/ddg/hn');
+      };
+      (axios as any).post = async (url: string) => {
+        if (url.includes('generativelanguage.googleapis.com')) {
+          throw { response: { status: 429, data: { error: { message: 'You exceeded your current quota' } } } };
+        }
+        if (url.includes('api.tavily.com/search')) {
+          return {
+            data: {
+              answer: 'No confirmed plan has been announced by Google to pay Brazils AI doctors bill.',
+              results: [{ title: 'Reuters Health AI Report', url: 'https://example.com/reuters', content: 'No agreement exists between Google and Brazil.', score: 0.94 }],
+            },
+          };
+        }
+        throw new Error(`unexpected post ${url}`);
+      };
+
+      const chatRes = createMockRes();
+      await handleMinerChatCompletion(createMockReq({ query: 'Will Google pay Brazils bill for AI doctors?' }), chatRes as any);
+      assert.strictEqual(chatRes.statusCode, 200);
+      assert.strictEqual(chatRes.body.source, 'tavily-chat');
+      assert.ok(String(chatRes.body.answer).toLowerCase().includes('no confirmed plan'));
+
+      const factRes = createMockRes();
+      await handleMinerFactCheck(createMockReq({ claim: 'Google agreed to pay Brazils bill for AI doctors' }), factRes as any);
+      assert.strictEqual(factRes.statusCode, 200);
+      assert.ok(String(factRes.body.answer).includes('No confirmed plan'));
+    } finally {
+      resetGeminiClientState();
+      if (prevGem === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGem;
+      if (prevTav === undefined) delete process.env.TAVILY_API_KEY;
+      else process.env.TAVILY_API_KEY = prevTav;
+    }
+
+    // CRYPTO_YIELD_RATE includes extended base/reward/mean/url fields + GAS_PRICE includes block_number & priority_fee_gwei
+    (axios as any).get = async (url: string) => {
+      if (url.includes('yields.llama.fi/chart/')) {
+        return { data: { data: [{ apy: 4.12, apyBase: 3.1, apyReward: 1.02, tvlUsd: 95000000 }] } };
+      }
+      throw new Error('offline get');
+    };
+    const yRes = createMockRes();
+    await handleMinerYieldRate(createMockReq({ chain: 'Solana', project: 'kamino-lend', symbol: 'PYUSD' }), yRes as any);
+    assert.strictEqual(yRes.statusCode, 200);
+    assert.ok(yRes.body.pool_url && yRes.body.pool_url.includes('defillama.com/yields/pool/'));
+    assert.strictEqual(typeof yRes.body.apy_base, 'number');
+    assert.strictEqual(typeof yRes.body.apy_reward, 'number');
+
+    (axios as any).post = async (url: string, data: any) => {
+      if (data?.method === 'eth_gasPrice') return { data: { jsonrpc: '2.0', id: 1, result: '0x3b9aca00' } }; // 1 gwei
+      if (data?.method === 'eth_getBlockByNumber') return { data: { jsonrpc: '2.0', id: 2, result: { number: '0x1400000', baseFeePerGas: '0x2faf0800' } } };
+      if (data?.method === 'eth_maxPriorityFeePerGas') return { data: { jsonrpc: '2.0', id: 3, result: '0x05f5e100' } };
+      throw new Error(`unexpected post ${url}`);
+    };
+    (axios as any).get = async () => { throw new Error('use fallback usd'); };
+    const gRes = createMockRes();
+    await handleMinerGasPrice(createMockReq({ chain: 'ethereum' }), gRes as any);
+    assert.strictEqual(gRes.statusCode, 200);
+    assert.strictEqual(gRes.body.block_number, 0x1400000);
+    assert.strictEqual(gRes.body.chain_id, 1);
+    assert.strictEqual(typeof gRes.body.priority_fee_gwei, 'number');
+    console.log('   ✓ Verified empty-ping 200 guards, contrast sentiment, Tavily chat/fact-check failover, extended yield, and EIP-1559 gas regressions.');
   } finally {
     (axios as any).get = origGet;
     (axios as any).post = origPost;
