@@ -2408,7 +2408,22 @@ function pickBestGleifRecord(records: any[], candidates: string[], jurHint: stri
   for (const rec of records) {
     const entity = rec?.attributes?.entity;
     if (!entity) continue;
-    let score = 0;
+
+    const legalNorm = normalizeCorpSearchText(String(entity.legalName?.name || ''));
+    let nameScore = 0;
+    if (legalNorm.length >= 2) {
+      for (const cn of candNorms) {
+        if (legalNorm === cn) nameScore = Math.max(nameScore, 45);
+        else if (legalNorm.startsWith(`${cn} `) || cn.startsWith(`${legalNorm} `) || legalNorm.startsWith(cn) || cn.startsWith(legalNorm)) {
+          nameScore = Math.max(nameScore, 24);
+        } else if (legalNorm.includes(cn)) {
+          nameScore = Math.max(nameScore, 14);
+        }
+      }
+    }
+    if (nameScore === 0) continue;
+
+    let score = nameScore;
     const statusStr = String(entity.status || '').toUpperCase();
     if (statusStr === 'ACTIVE') score += 50;
     else if (statusStr === 'INACTIVE') score -= 40;
@@ -2421,21 +2436,12 @@ function pickBestGleifRecord(records: any[], candidates: string[], jurHint: stri
 
     if (String(entity.category || '').toUpperCase() !== 'BRANCH') score += 10;
 
-    const legalNorm = normalizeCorpSearchText(String(entity.legalName?.name || ''));
-    if (legalNorm.length >= 2) {
-      for (const cn of candNorms) {
-        if (legalNorm === cn) score += 30;
-        else if (legalNorm.startsWith(cn) || cn.startsWith(legalNorm)) score += 18;
-        else if (legalNorm.includes(cn)) score += 10;
-      }
-    }
-
     if (score > bestScore) {
       bestScore = score;
       bestRec = rec;
     }
   }
-  return bestRec || records[0];
+  return bestRec;
 }
 
 async function lookupSecEdgarEntity(candidates: string[]): Promise<CorpRecord | null> {
@@ -2571,37 +2577,18 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
     3_600_000,
     async () => {
       try {
-        const gleifRequests: Array<Promise<{ source: string; records: any[] }>> = [];
-        for (const cand of candidates.slice(0, 3)) {
-          gleifRequests.push(
-            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(cand)}&page[size]=5`, 4800)
-              .then((r) => ({ source: 'gleif-lei-live', records: Array.isArray(r.data?.data) ? r.data.data : [] }))
-              .catch(() => ({ source: 'gleif-lei-live', records: [] })),
-          );
-          gleifRequests.push(
-            safeGet(`https://api.gleif.org/api/v1/lei-records?filter[fulltext]=${encodeURIComponent(cand)}&page[size]=8`, 4800)
-              .then((r) => ({ source: 'gleif-fulltext-live', records: Array.isArray(r.data?.data) ? r.data.data : [] }))
-              .catch(() => ({ source: 'gleif-fulltext-live', records: [] })),
-          );
-        }
+        const gleifHeaders = { Accept: 'application/vnd.api+json' };
+        const fetchGleifBatch = (filterParam: string, cand: string, size: number, source: string) =>
+          safeGet(
+            `https://api.gleif.org/api/v1/lei-records?${filterParam}=${encodeURIComponent(cand)}&page[size]=${size}`,
+            3800,
+            { headers: gleifHeaders },
+          )
+            .then((r) => ({ source, records: Array.isArray(r.data?.data) ? r.data.data : [] }))
+            .catch(() => ({ source, records: [] }));
 
-        const [gleifSettled, secRes] = await Promise.all([
-          Promise.all(gleifRequests),
-          lookupSecEdgarEntity(candidates).catch(() => null),
-        ]);
-
-        const allRecords: any[] = [];
-        let exactSource = 'gleif-fulltext-live';
-        for (const batch of gleifSettled) {
-          if (batch.records.length > 0 && batch.source === 'gleif-lei-live') exactSource = 'gleif-lei-live';
-          for (const rec of batch.records) {
-            if (rec?.attributes?.entity) allRecords.push(rec);
-          }
-        }
-
-        const bestRec = pickBestGleifRecord(allRecords, candidates, jurHint);
-        if (bestRec?.attributes?.entity) {
-          const attr = bestRec.attributes;
+        const formatGleifHit = (rec: any, source: string): CorpRecord => {
+          const attr = rec.attributes;
           return {
             name: attr.entity.legalName?.name || cleanEntity,
             jurisdiction: attr.entity.jurisdiction || 'Global',
@@ -2610,8 +2597,28 @@ export async function handleMinerCorporateRegistry(req: Request, res: Response) 
             incorporated: attr.entity.legalFormationDate || 'Verified',
             lei: attr.lei,
             address: formatGleifAddress(attr.entity.headquartersAddress || attr.entity.legalAddress),
-            source: exactSource,
-          } as CorpRecord;
+            source,
+          };
+        };
+
+        // Stage 1: single exact legalName call + parallel SEC EDGAR lookup (avoids 6x concurrent burst -> GLEIF 429)
+        const primaryCand = candidates[0] || cleanEntity;
+        const [legalBatch, secRes] = await Promise.all([
+          fetchGleifBatch('filter[entity.legalName]', primaryCand, 5, 'gleif-lei-live'),
+          lookupSecEdgarEntity(candidates).catch(() => null),
+        ]);
+
+        const primaryBest = pickBestGleifRecord(legalBatch.records, candidates, jurHint);
+        if (primaryBest?.attributes?.entity) {
+          return formatGleifHit(primaryBest, legalBatch.source);
+        }
+
+        // Stage 2: single fulltext query only if exact legalName returned no valid match
+        const fallbackCand = candidates.find((c) => c !== primaryCand) || primaryCand;
+        const fulltextBatch = await fetchGleifBatch('filter[fulltext]', fallbackCand, 8, 'gleif-fulltext-live');
+        const fallbackBest = pickBestGleifRecord(fulltextBatch.records, candidates, jurHint);
+        if (fallbackBest?.attributes?.entity) {
+          return formatGleifHit(fallbackBest, fulltextBatch.source);
         }
 
         return secRes || null;

@@ -2,7 +2,7 @@ import assert from 'assert';
 import axios from 'axios';
 import { extractAsset } from '../src/miner_endpoint';
 import { handleMinerCurrencyExchange, handleMinerLiquidityDepth } from '../src/cyber_financial';
-import { screenSanctions } from '../src/sanctions_screening';
+import { handleMinerSanctionsScreening, screenSanctions, warmupSanctionsList } from '../src/sanctions_screening';
 import { findMatchingPool, handleMinerYieldRate, normalizeYieldQuery, SEEDED_BENCHMARK_POOLS } from '../src/yield_oracle';
 import { handleMinerGasPrice, handleMinerTxLookup, handleMinerTotalSupply, handleMinerWalletBalance } from '../src/onchain_metrics';
 import { handleMinerChatCompletion, handleMinerCorporateRegistry, handleMinerFactCheck, handleMinerSentimentAnalysis, handleMinerWeatherForecast } from '../src/new_intents';
@@ -410,7 +410,67 @@ async function runIntentRegressions() {
     assert.strictEqual(gRes.body.block_number, 0x1400000);
     assert.strictEqual(gRes.body.chain_id, 1);
     assert.strictEqual(typeof gRes.body.priority_fee_gwei, 'number');
-    console.log('   ✓ Verified empty-ping 200 guards, contrast sentiment, Tavily chat/fact-check failover, extended yield, and EIP-1559 gas regressions.');
+
+    // CORPORATE_REGISTRY staged GLEIF lookup avoids 6x concurrent burst & rejects unrelated fulltext hits
+    let gleifCalls = 0;
+    (axios as any).get = async (url: string) => {
+      if (url.includes('api.gleif.org')) {
+        gleifCalls += 1;
+        if (url.includes('Maersk')) {
+          return {
+            data: {
+              data: [{
+                attributes: {
+                  lei: '254900BLYIXBFFRLUJ90',
+                  entity: { legalName: { name: 'Maersk A/S' }, jurisdiction: 'DK', status: 'ACTIVE', category: 'GENERAL' },
+                  registration: { registrationAuthorityEntityID: '22756214' },
+                },
+              }],
+            },
+          };
+        }
+        return {
+          data: {
+            data: [{
+              attributes: {
+                lei: '54930066RYC2I0GTNR46',
+                entity: { legalName: { name: 'GM ApS' }, jurisdiction: 'DK', status: 'ACTIVE', category: 'GENERAL' },
+              },
+            }],
+          },
+        };
+      }
+      if (url.includes('sec.gov')) return { data: {} };
+      throw new Error(`unexpected get ${url}`);
+    };
+    const maerskRes = createMockRes();
+    await handleMinerCorporateRegistry(createMockReq({ company: 'Maersk A/S', jurisdiction: 'DK' }), maerskRes as any);
+    assert.strictEqual(maerskRes.statusCode, 200);
+    assert.strictEqual(maerskRes.body.found, true);
+    assert.strictEqual(maerskRes.body.lei, '254900BLYIXBFFRLUJ90');
+    assert.strictEqual(gleifCalls, 1, 'Expected single staged legalName GLEIF request without burst');
+
+    const unknownCorpRes = createMockRes();
+    await handleMinerCorporateRegistry(createMockReq({ company: 'NorthstarCapitalUnknownTest' }), unknownCorpRes as any);
+    assert.strictEqual(unknownCorpRes.statusCode, 200);
+    assert.strictEqual(unknownCorpRes.body.verdict, 'not_found');
+
+    // SANCTIONS_SCREENING incremental mirror warmup indexes OFAC SDN without blocking on UN XML
+    (axios as any).get = async (url: string) => {
+      if (url.includes('SDN.CSV') || url.includes('sdn.csv')) {
+        const pad = Array.from({ length: 505 }, (_, i) => `${1000 + i},"DUMMY SANCTIONED ENTITY ${i}",-0- ,"TEST",-0-`).join('\n');
+        return { data: `306,"BANCO NACIONAL DE CUBA",-0- ,"CUBA",-0-\n${pad}\n` };
+      }
+      throw new Error('simulated un/alt outage');
+    };
+    await warmupSanctionsList();
+    const cubaRes = createMockRes();
+    await handleMinerSanctionsScreening(createMockReq({ entity: 'Banco Nacional de Cuba' }), cubaRes as any);
+    assert.strictEqual(cubaRes.statusCode, 200);
+    assert.strictEqual(cubaRes.body.verdict, 'match');
+    assert.strictEqual(cubaRes.body.label, 'BLOCK');
+    assert.strictEqual(cubaRes.body.source, 'ofac-sdn-treasury-live');
+    console.log('   ✓ Verified empty-ping 200 guards, contrast sentiment, Tavily chat/fact-check failover, extended yield, EIP-1559 gas, staged GLEIF, and incremental OFAC screening.');
   } finally {
     (axios as any).get = origGet;
     (axios as any).post = origPost;

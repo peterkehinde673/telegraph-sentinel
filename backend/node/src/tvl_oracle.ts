@@ -1,7 +1,10 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import axios from 'axios';
 import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
-import { extractRequestPayload, httpConfig } from './oracle_utils';
+import { extractRequestPayload, httpConfig, withDeadline } from './oracle_utils';
 
 const TVL_API_BASE = 'https://api.llama.fi';
 const TVL_CURRENT_TIMEOUT_MS = 3500;
@@ -45,15 +48,31 @@ let protocolsDirectoryFetchedAt = 0;
 let protocolsDirectoryInflight: Promise<void> | null = null;
 const PROTOCOLS_DIR_FRESH_MS = 300_000;
 const PROTOCOLS_DIR_MAX_STALE_MS = 6 * 3_600_000;
+const TVL_DIR_DISK_CACHE_PATH = path.join(os.tmpdir(), 'defillama_protocols_v1.json');
+
+function hydrateTvlDirectoryFromDisk(): void {
+  if (protocolsDirectory) return;
+  try {
+    if (!fs.existsSync(TVL_DIR_DISK_CACHE_PATH)) return;
+    const parsed = JSON.parse(fs.readFileSync(TVL_DIR_DISK_CACHE_PATH, 'utf8'));
+    if (Array.isArray(parsed?.entries) && parsed.entries.length > 500 && typeof parsed.fetchedAt === 'number') {
+      if (Date.now() - parsed.fetchedAt < PROTOCOLS_DIR_MAX_STALE_MS) {
+        protocolsDirectory = new Map<string, CompactProtocolEntry>(parsed.entries);
+        protocolsDirectoryFetchedAt = parsed.fetchedAt;
+      }
+    }
+  } catch {}
+}
 
 export async function warmupTvlDirectory(): Promise<void> {
+  hydrateTvlDirectoryFromDisk();
   const now = Date.now();
   if (protocolsDirectory && now - protocolsDirectoryFetchedAt < PROTOCOLS_DIR_FRESH_MS) return;
   if (protocolsDirectoryInflight) return protocolsDirectoryInflight;
 
   protocolsDirectoryInflight = (async () => {
     try {
-      const res = await axios.get(`${TVL_API_BASE}/protocols`, httpConfig(15000));
+      const res = await axios.get(`${TVL_API_BASE}/protocols`, httpConfig(30000));
       if (Array.isArray(res.data)) {
         const nextMap = new Map<string, CompactProtocolEntry>();
         for (const p of res.data) {
@@ -70,8 +89,17 @@ export async function warmupTvlDirectory(): Promise<void> {
           const nameKey = entry.name.toLowerCase().trim();
           if (!nextMap.has(nameKey)) nextMap.set(nameKey, entry);
         }
-        protocolsDirectory = nextMap;
-        protocolsDirectoryFetchedAt = Date.now();
+        if (nextMap.size > 500) {
+          protocolsDirectory = nextMap;
+          protocolsDirectoryFetchedAt = Date.now();
+          try {
+            fs.writeFile(
+              TVL_DIR_DISK_CACHE_PATH,
+              JSON.stringify({ fetchedAt: protocolsDirectoryFetchedAt, entries: Array.from(nextMap.entries()) }),
+              () => {},
+            );
+          } catch {}
+        }
       }
     } catch {
       // Non-fatal: direct /tvl/{slug} calls still serve live traffic
@@ -403,6 +431,10 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
   }
 
   // Fast-path from warmed compact /protocols directory using SWR (avoids 20MB /protocol/<slug> latency!)
+  if (!protocolsDirectory) {
+    hydrateTvlDirectoryFromDisk();
+    if (!protocolsDirectory) void warmupTvlDirectory();
+  }
   const dirEntry = protocolsDirectory?.get(slug);
   const dirAge = now - protocolsDirectoryFetchedAt;
   if (dirEntry && dirAge < PROTOCOLS_DIR_MAX_STALE_MS && dirEntry.tvl > 0) {
@@ -437,7 +469,11 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
 
     const [currentRes, historyRes] = await Promise.allSettled([
       axios.get(currentUrl, { timeout: TVL_CURRENT_TIMEOUT_MS }),
-      axios.get(historyUrl, { timeout: TVL_HISTORY_TIMEOUT_MS }),
+      withDeadline(
+        axios.get(historyUrl, { timeout: TVL_HISTORY_TIMEOUT_MS }).catch(() => null),
+        TVL_HISTORY_TIMEOUT_MS,
+        null as any,
+      ),
     ]);
 
     let currentValue: number = Number.NaN;
@@ -451,7 +487,7 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
     let protocolName = slug;
     let delta7d: number | null = null;
 
-    if (historyRes.status === 'fulfilled') {
+    if (historyRes.status === 'fulfilled' && historyRes.value?.data) {
       const historyData = historyRes.value.data;
       if (historyData?.name) protocolName = String(historyData.name);
       const points: TvlPoint[] = Array.isArray(historyData?.tvl)

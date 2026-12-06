@@ -218,34 +218,84 @@ export async function warmupSanctionsList(): Promise<void> {
 
   ofacInflight = (async () => {
     try {
-      const [sdnRes, altRes, consRes, unRes] = await Promise.allSettled([
-        safeGet('https://www.treasury.gov/ofac/downloads/sdn.csv', 45_000, { responseType: 'text', maxContentLength: 25_000_000 }),
-        safeGet('https://www.treasury.gov/ofac/downloads/alt.csv', 45_000, { responseType: 'text', maxContentLength: 10_000_000 }),
-        safeGet('https://www.treasury.gov/ofac/downloads/consolidated/cons_prim.csv', 35_000, { responseType: 'text', maxContentLength: 5_000_000 }),
-        safeGet('https://scsanctions.un.org/resources/xml/en/consolidated.xml', 65_000, { responseType: 'text', maxContentLength: 10_000_000 }),
-      ]);
-
       const nextMap = new Map<string, OfacLiveEntry>();
-      if (sdnRes.status === 'fulfilled' && typeof sdnRes.value.data === 'string' && sdnRes.value.data.includes(',')) {
-        indexOfacPrimaryCsv(nextMap, sdnRes.value.data, 'OFAC SDN');
-      }
-      if (altRes.status === 'fulfilled' && typeof altRes.value.data === 'string' && altRes.value.data.includes(',')) {
-        indexOfacAltCsv(nextMap, altRes.value.data);
-      }
-      if (consRes.status === 'fulfilled' && typeof consRes.value.data === 'string' && consRes.value.data.includes(',')) {
-        indexOfacPrimaryCsv(nextMap, consRes.value.data, 'OFAC Consolidated');
-      }
-      if (unRes.status === 'fulfilled' && typeof unRes.value.data === 'string' && unRes.value.data.includes('<')) {
-        indexUnConsolidatedXml(nextMap, unRes.value.data);
-      }
-
-      if (nextMap.size > 500) {
+      const publishIncremental = (persistToDisk = false) => {
+        if (nextMap.size <= 500) return;
         ofacLiveIndex = nextMap;
         ofacFetchedAt = Date.now();
-        try {
-          fs.writeFile(SANCTIONS_DISK_CACHE_PATH, JSON.stringify({ fetchedAt: ofacFetchedAt, entries: Array.from(nextMap.entries()) }), () => {});
-        } catch {}
-      }
+        if (persistToDisk) {
+          try {
+            fs.writeFile(
+              SANCTIONS_DISK_CACHE_PATH,
+              JSON.stringify({ fetchedAt: ofacFetchedAt, entries: Array.from(nextMap.entries()) }),
+              () => {},
+            );
+          } catch {}
+        }
+      };
+
+      const fetchAndIndex = async (
+        urls: string[],
+        timeoutMs: number,
+        maxContentLength: number,
+        checkChar: string,
+        indexer: (data: string) => void,
+      ) => {
+        for (const url of urls) {
+          try {
+            const res = await safeGet(url, timeoutMs, { responseType: 'text', maxContentLength });
+            if (typeof res.data === 'string' && res.data.includes(checkChar)) {
+              indexer(res.data);
+              publishIncremental(false);
+              return;
+            }
+          } catch {}
+        }
+      };
+
+      // Update ofacLiveIndex incrementally as each list finishes so SDN matches don't wait ~60s on UN XML.
+      // Official OFAC PublicationPreview CDN responds faster and avoids www.treasury.gov WAF limits on cloud IPs.
+      await Promise.allSettled([
+        fetchAndIndex(
+          [
+            'https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV',
+            'https://www.treasury.gov/ofac/downloads/sdn.csv',
+          ],
+          45_000,
+          25_000_000,
+          ',',
+          (d) => indexOfacPrimaryCsv(nextMap, d, 'OFAC SDN'),
+        ),
+        fetchAndIndex(
+          [
+            'https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ALT.CSV',
+            'https://www.treasury.gov/ofac/downloads/alt.csv',
+          ],
+          45_000,
+          10_000_000,
+          ',',
+          (d) => indexOfacAltCsv(nextMap, d),
+        ),
+        fetchAndIndex(
+          [
+            'https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONS_PRIM.CSV',
+            'https://www.treasury.gov/ofac/downloads/consolidated/cons_prim.csv',
+          ],
+          35_000,
+          5_000_000,
+          ',',
+          (d) => indexOfacPrimaryCsv(nextMap, d, 'OFAC Consolidated'),
+        ),
+        fetchAndIndex(
+          ['https://scsanctions.un.org/resources/xml/en/consolidated.xml'],
+          65_000,
+          10_000_000,
+          '<',
+          (d) => indexUnConsolidatedXml(nextMap, d),
+        ),
+      ]);
+
+      publishIncremental(true);
     } catch {
       // Non-fatal: curated SDN index + GoPlus still operate immediately
     } finally {
