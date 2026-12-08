@@ -24,9 +24,21 @@ endpoints:
     method: POST
     description: CRYPTO_PRICE_USD. Real-time cryptocurrency spot price and market valuation oracle with multi-exchange fallback verification.
     params:
-      query: { type: string, required: true, description: "Natural language crypto price query or token symbol/address" }
-      asset: { type: string, required: false, description: "Cryptocurrency ticker symbol (e.g. BTC, ETH, SOL, ARB) or 0x contract address" }
-      symbol: { type: string, required: false, description: "Trading pair symbol (e.g. BTCUSDT, ETH-USD)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Natural language crypto price query or token symbol/address"
+        optional:
+          - name: asset
+            type: string
+            intents: ["*"]
+            description: "Cryptocurrency ticker symbol (e.g. BTC, ETH, SOL, ARB) or 0x contract address"
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: "Trading pair symbol (e.g. BTCUSDT, ETH-USD)"
     intents:
       - CRYPTO_PRICE_USD
 
@@ -35,9 +47,21 @@ endpoints:
     method: POST
     description: TVL_LOOKUP_GENERAL. Real-time protocol and chain Total Value Locked (TVL) intelligence oracle backed by DefiLlama data.
     params:
-      query: { type: string, required: true, description: "DeFi protocol or chain TVL question (e.g. Current TVL of Aave)" }
-      protocol: { type: string, required: false, description: "Protocol slug or name (e.g. aave, uniswap, lido)" }
-      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum, solana)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "DeFi protocol or chain TVL question (e.g. Current TVL of Aave)"
+        optional:
+          - name: protocol
+            type: string
+            intents: ["*"]
+            description: "Protocol slug or name (e.g. aave, uniswap, lido)"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name (e.g. ethereum, base, arbitrum, solana)"
     intents:
       - TVL_LOOKUP_GENERAL
 
@@ -46,7 +70,12 @@ endpoints:
     method: POST
     description: WEB_SEARCH_GENERAL. Real-time web intelligence and security event search engine powered by live grounding and web feeds.
     params:
-      query: { type: string, required: true, description: "Web search query or factual question" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Web search query or factual question"
     intents:
       - WEB_SEARCH_GENERAL
 
@@ -55,8 +84,17 @@ endpoints:
     method: POST
     description: FRAUD_RISK_GENERAL. Pre-flight fraud risk assessment engine scoring addresses, transactions, contracts, and threat signatures.
     params:
-      query: { type: string, required: true, description: "Address, entity, transaction, or scenario to evaluate for fraud risk" }
-      address: { type: string, required: false, description: "Blockchain address to evaluate" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Address, entity, transaction, or scenario to evaluate for fraud risk"
+        optional:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Blockchain address to evaluate"
     intents:
       - FRAUD_RISK_GENERAL
 
@@ -65,10 +103,25 @@ endpoints:
     method: POST
     description: CRYPTO_YIELD_RATE_GENERAL. Real-time DeFi yield rate oracle reporting APY, APR, and basis points across major liquidity pools.
     params:
-      query: { type: string, required: true, description: "DeFi yield query (e.g. Aave v3 USDC supply APY on Ethereum)" }
-      protocol: { type: string, required: false, description: "Lending protocol or venue (e.g. aave-v3, compound-v3, lido)" }
-      pool: { type: string, required: false, description: "Pool or asset symbol (e.g. USDC, ETH, USDS)" }
-      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "DeFi yield query (e.g. Aave v3 USDC supply APY on Ethereum)"
+        optional:
+          - name: protocol
+            type: string
+            intents: ["*"]
+            description: "Lending protocol or venue (e.g. aave-v3, compound-v3, lido)"
+          - name: pool
+            type: string
+            intents: ["*"]
+            description: "Pool or asset symbol (e.g. USDC, ETH, USDS)"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name (e.g. ethereum, base, arbitrum)"
     intents:
       - CRYPTO_YIELD_RATE_GENERAL
 
@@ -77,9 +130,21 @@ endpoints:
     method: POST
     description: TRANSACTION_RISK_GENERAL. Autonomous transaction simulation and calldata risk evaluation scoring approval attacks, drainer contracts, and exploit indicators.
     params:
-      query: { type: string, required: true, description: "Transaction payload, calldata, address, or description to score" }
-      transaction: { type: string, required: false, description: "Raw transaction or calldata hex" }
-      address: { type: string, required: false, description: "Target contract or spender address" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Transaction payload, calldata, address, or description to score"
+        optional:
+          - name: transaction
+            type: string
+            intents: ["*"]
+            description: "Raw transaction or calldata hex"
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Target contract or spender address"
     intents:
       - TRANSACTION_RISK_GENERAL
 
@@ -88,9 +153,21 @@ endpoints:
     method: POST
     description: SANCTIONS_SCREENING_MATCH_GENERAL. Real-time sanctions and compliance screening oracle matching addresses and entities against OFAC SDN, EU, and UN registries.
     params:
-      query: { type: string, required: true, description: "Person, organization, or blockchain address to screen against sanctions lists" }
-      name: { type: string, required: false, description: "Legal entity or individual name" }
-      address: { type: string, required: false, description: "Blockchain address to screen" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Person, organization, or blockchain address to screen against sanctions lists"
+        optional:
+          - name: name
+            type: string
+            intents: ["*"]
+            description: "Legal entity or individual name"
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Blockchain address to screen"
     intents:
       - SANCTIONS_SCREENING_MATCH_GENERAL
 
@@ -99,8 +176,17 @@ endpoints:
     method: POST
     description: GAS_PRICE_GENERAL. Real-time blockchain network gas price oracle reporting base fee, priority fee in Gwei, and estimated transfer fees.
     params:
-      query: { type: string, required: true, description: "Blockchain network gas price query (e.g. Current Ethereum mainnet gas price)" }
-      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum, optimism, polygon)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Blockchain network gas price query (e.g. Current Ethereum mainnet gas price)"
+        optional:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name (e.g. ethereum, base, arbitrum, optimism, polygon)"
     intents:
       - GAS_PRICE_GENERAL
 
@@ -109,10 +195,25 @@ endpoints:
     method: POST
     description: WALLET_BALANCE_CHECK_GENERAL. On-chain balance verification oracle reporting native coin and ERC-20 token holdings across EVM chains.
     params:
-      query: { type: string, required: true, description: "Wallet balance query including address and optional token/chain" }
-      address: { type: string, required: false, description: "EVM, Bitcoin, or Solana wallet address" }
-      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum)" }
-      token: { type: string, required: false, description: "Token symbol or contract address (default native gas coin)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Wallet balance query including address and optional token/chain"
+        optional:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "EVM, Bitcoin, or Solana wallet address"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name (e.g. ethereum, base, arbitrum)"
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Token symbol or contract address (default native gas coin)"
     intents:
       - WALLET_BALANCE_CHECK_GENERAL
 
@@ -121,9 +222,21 @@ endpoints:
     method: POST
     description: TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL. On-chain token total supply verification oracle reporting whole token supplies with decimals applied.
     params:
-      query: { type: string, required: true, description: "Token total supply query including symbol or contract address" }
-      token: { type: string, required: false, description: "Token symbol or 0x contract address" }
-      chain: { type: string, required: false, description: "Blockchain network name" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Token total supply query including symbol or contract address"
+        optional:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Token symbol or 0x contract address"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name"
     intents:
       - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
 
@@ -132,9 +245,21 @@ endpoints:
     method: POST
     description: TOKEN_HOLDER_COUNT_GENERAL. Blockchain token distribution oracle reporting distinct holder count and ownership spread across networks.
     params:
-      query: { type: string, required: true, description: "Token holder count query including symbol or contract address" }
-      token: { type: string, required: false, description: "Token symbol or 0x contract address" }
-      chain: { type: string, required: false, description: "Blockchain network name" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Token holder count query including symbol or contract address"
+        optional:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Token symbol or 0x contract address"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name"
     intents:
       - TOKEN_HOLDER_COUNT_GENERAL
 
@@ -143,9 +268,21 @@ endpoints:
     method: POST
     description: ONCHAIN_TX_LOOKUP_GENERAL. On-chain transaction status and execution receipt verification oracle reporting confirmation status, block height, and value.
     params:
-      query: { type: string, required: true, description: "Transaction lookup query or 0x/BTC/Solana transaction hash" }
-      tx_hash: { type: string, required: false, description: "Transaction hash or signature" }
-      chain: { type: string, required: false, description: "Blockchain network name" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Transaction lookup query or 0x/BTC/Solana transaction hash"
+        optional:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "Transaction hash or signature"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name"
     intents:
       - ONCHAIN_TX_LOOKUP_GENERAL
 
@@ -154,8 +291,17 @@ endpoints:
     method: POST
     description: FINANCIAL_DATA_GENERAL. Comprehensive market capitalisation, 24h trading volume, and liquidity oracle for crypto assets and equities.
     params:
-      query: { type: string, required: true, description: "Financial market data query (market cap, volume, metrics for crypto or ticker)" }
-      asset: { type: string, required: false, description: "Crypto symbol or stock ticker (e.g. BTC, ETH, AAPL, NVDA)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Financial market data query (market cap, volume, metrics for crypto or ticker)"
+        optional:
+          - name: asset
+            type: string
+            intents: ["*"]
+            description: "Crypto symbol or stock ticker (e.g. BTC, ETH, AAPL, NVDA)"
     intents:
       - FINANCIAL_DATA_GENERAL
 
@@ -164,9 +310,21 @@ endpoints:
     method: POST
     description: FRAUD_DETECTION_GENERAL. High-precision fraud and security detection oracle scoring scam schemes, malicious addresses, and suspicious protocols.
     params:
-      query: { type: string, required: true, description: "Subject, entity, contract address, or transaction description to audit for fraud" }
-      subject: { type: string, required: false, description: "Target address or entity" }
-      address: { type: string, required: false, description: "EVM address to inspect" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Subject, entity, contract address, or transaction description to audit for fraud"
+        optional:
+          - name: subject
+            type: string
+            intents: ["*"]
+            description: "Target address or entity"
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "EVM address to inspect"
     intents:
       - FRAUD_DETECTION_GENERAL
 
@@ -175,9 +333,21 @@ endpoints:
     method: POST
     description: LIQUIDITY_DEPTH_VERIFY_GENERAL. DEX pool total liquidity depth verification oracle reporting reserve liquidity in US dollars across chains.
     params:
-      query: { type: string, required: true, description: "DEX pool or token pair liquidity query (e.g. ETH/USDC Uniswap liquidity)" }
-      pool: { type: string, required: false, description: "Pool address or token pair" }
-      chain: { type: string, required: false, description: "Blockchain network name" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "DEX pool or token pair liquidity query (e.g. ETH/USDC Uniswap liquidity)"
+        optional:
+          - name: pool
+            type: string
+            intents: ["*"]
+            description: "Pool address or token pair"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name"
     intents:
       - LIQUIDITY_DEPTH_VERIFY_GENERAL
 
@@ -186,8 +356,17 @@ endpoints:
     method: POST
     description: THREAT_INTELLIGENCE_INDICATOR. Real-time threat intelligence indicator oracle evaluating IP addresses, domains, contract hashes, and malicious indicators.
     params:
-      query: { type: string, required: true, description: "Threat intelligence check for an IP, domain, URL, or file/contract hash" }
-      indicator: { type: string, required: false, description: "IOC value (IP, domain, URL, SHA-256, or EVM address)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Threat intelligence check for an IP, domain, URL, or file/contract hash"
+        optional:
+          - name: indicator
+            type: string
+            intents: ["*"]
+            description: "IOC value (IP, domain, URL, SHA-256, or EVM address)"
     intents:
       - THREAT_INTELLIGENCE_INDICATOR
 
@@ -196,11 +375,29 @@ endpoints:
     method: POST
     description: CURRENCY_EXCHANGE_CONVERT. Global foreign exchange conversion oracle backed by European Central Bank spot and historical reference rates.
     params:
-      query: { type: string, required: true, description: "FX conversion or exchange rate query (e.g. Convert 250 USD to EUR)" }
-      from_currency: { type: string, required: false, description: "Source 3-letter ISO currency code" }
-      to_currency: { type: string, required: false, description: "Target 3-letter ISO currency code" }
-      amount: { type: number, required: false, description: "Numerical amount to convert (defaults to 1)" }
-      date: { type: string, required: false, description: "Optional historical YYYY-MM-DD date" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "FX conversion or exchange rate query (e.g. Convert 250 USD to EUR)"
+        optional:
+          - name: from_currency
+            type: string
+            intents: ["*"]
+            description: "Source 3-letter ISO currency code"
+          - name: to_currency
+            type: string
+            intents: ["*"]
+            description: "Target 3-letter ISO currency code"
+          - name: amount
+            type: number
+            intents: ["*"]
+            description: "Numerical amount to convert (defaults to 1)"
+          - name: date
+            type: string
+            intents: ["*"]
+            description: "Optional historical YYYY-MM-DD date"
     intents:
       - CURRENCY_EXCHANGE_CONVERT
 
@@ -209,8 +406,17 @@ endpoints:
     method: POST
     description: CVE_LOOKUP_CVSS. Cybersecurity vulnerability intelligence oracle reporting CVSS base scores, severity, descriptions, and citations.
     params:
-      query: { type: string, required: true, description: "CVE identifier or vulnerability lookup query (e.g. CVE-2024-3094)" }
-      cve_id: { type: string, required: false, description: "Canonical CVE identifier (e.g. CVE-2024-3094)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "CVE identifier or vulnerability lookup query (e.g. CVE-2024-3094)"
+        optional:
+          - name: cve_id
+            type: string
+            intents: ["*"]
+            description: "Canonical CVE identifier (e.g. CVE-2024-3094)"
     intents:
       - CVE_LOOKUP_CVSS
 
@@ -219,8 +425,17 @@ endpoints:
     method: POST
     description: THREAT_IP_REPUTATION_GENERAL. IP address threat reputation and abuse confidence scoring oracle backed by multi-source threat feeds.
     params:
-      query: { type: string, required: true, description: "IPv4/IPv6 reputation query" }
-      ip: { type: string, required: false, description: "IP address to evaluate (e.g. 8.8.8.8)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "IPv4/IPv6 reputation query"
+        optional:
+          - name: ip
+            type: string
+            intents: ["*"]
+            description: "IP address to evaluate (e.g. 8.8.8.8)"
     intents:
       - THREAT_IP_REPUTATION_GENERAL
 
@@ -229,7 +444,12 @@ endpoints:
     method: POST
     description: NEWS_SEARCH_GENERAL. Real-time news article search and aggregation engine with source provenance and recency controls.
     params:
-      query: { type: string, required: true, description: "News topic or headline search query" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "News topic or headline search query"
     intents:
       - NEWS_SEARCH_GENERAL
 
@@ -238,7 +458,12 @@ endpoints:
     method: POST
     description: ACADEMIC_SEARCH_GENERAL. Scholarly literature and peer-reviewed paper search oracle via OpenAlex, Crossref, and arXiv.
     params:
-      query: { type: string, required: true, description: "Academic research topic, paper title, author, or DOI query" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Academic research topic, paper title, author, or DOI query"
     intents:
       - ACADEMIC_SEARCH_GENERAL
 
@@ -247,8 +472,17 @@ endpoints:
     method: POST
     description: SENTIMENT_ANALYSIS_GENERAL. Text and market sentiment polarity analysis engine for crypto, financial, and general content.
     params:
-      query: { type: string, required: true, description: "Text, headline, or statement to analyze for sentiment polarity" }
-      text: { type: string, required: false, description: "Direct text passage to score" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Text, headline, or statement to analyze for sentiment polarity"
+        optional:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Direct text passage to score"
     intents:
       - SENTIMENT_ANALYSIS_GENERAL
 
@@ -257,9 +491,21 @@ endpoints:
     method: POST
     description: WEATHER_FORECAST_VERIFY_GENERAL. Location-based live and historical meteorological verification oracle backed by Open-Meteo ERA5 and forecast APIs.
     params:
-      query: { type: string, required: true, description: "City/location weather forecast or historical weather verification query" }
-      location: { type: string, required: false, description: "City, region, or airport location name" }
-      date: { type: string, required: false, description: "Target ISO date (YYYY-MM-DD) for forecast or historical verification" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "City/location weather forecast or historical weather verification query"
+        optional:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "City, region, or airport location name"
+          - name: date
+            type: string
+            intents: ["*"]
+            description: "Target ISO date (YYYY-MM-DD) for forecast or historical verification"
     intents:
       - WEATHER_FORECAST_VERIFY_GENERAL
 
@@ -268,8 +514,17 @@ endpoints:
     method: POST
     description: MINING_HASHPRICE_VERIFY_GENERAL. Bitcoin mining hashprice, block height, hashrate, and profitability verification oracle.
     params:
-      query: { type: string, required: true, description: "Bitcoin hashprice or mining profitability query (optional block height)" }
-      block_height: { type: integer, required: false, description: "Optional Bitcoin block height for historical verification" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Bitcoin hashprice or mining profitability query (optional block height)"
+        optional:
+          - name: block_height
+            type: integer
+            intents: ["*"]
+            description: "Optional Bitcoin block height for historical verification"
     intents:
       - MINING_HASHPRICE_VERIFY_GENERAL
 
@@ -278,8 +533,17 @@ endpoints:
     method: POST
     description: GRID_POWER_PRICE_GENERAL. Regional electricity grid nodal locational marginal pricing (LMP) and wholesale spot rate oracle.
     params:
-      query: { type: string, required: true, description: "Electricity grid LMP query (e.g. CAISO SP15 or ERCOT Houston LMP)" }
-      node_or_zone: { type: string, required: false, description: "ISO/RTO hub, zone, or node identifier (e.g. TH_SP15_GEN-APND)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Electricity grid LMP query (e.g. CAISO SP15 or ERCOT Houston LMP)"
+        optional:
+          - name: node_or_zone
+            type: string
+            intents: ["*"]
+            description: "ISO/RTO hub, zone, or node identifier (e.g. TH_SP15_GEN-APND)"
     intents:
       - GRID_POWER_PRICE_GENERAL
 
@@ -288,7 +552,12 @@ endpoints:
     method: POST
     description: CHAT_COMPLETION_GENERAL. General reasoning, conversational answering, and knowledge completion engine.
     params:
-      query: { type: string, required: true, description: "Prompt or question for direct reasoning and completion" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Prompt or question for direct reasoning and completion"
     intents:
       - CHAT_COMPLETION_GENERAL
 
@@ -297,7 +566,12 @@ endpoints:
     method: POST
     description: RESEARCH_QUERY_GENERAL. Deep research query intelligence and evidence synthesis oracle across verified sources.
     params:
-      query: { type: string, required: true, description: "Technical, financial, scientific, or policy research question" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Technical, financial, scientific, or policy research question"
     intents:
       - RESEARCH_QUERY_GENERAL
 
@@ -306,8 +580,17 @@ endpoints:
     method: POST
     description: FACT_CHECK_GENERAL. Claim verification, truthfulness evaluation, and factual accuracy check oracle.
     params:
-      query: { type: string, required: true, description: "Factual claim to verify against retrieved evidence" }
-      claim: { type: string, required: false, description: "Explicit claim statement" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Factual claim to verify against retrieved evidence"
+        optional:
+          - name: claim
+            type: string
+            intents: ["*"]
+            description: "Explicit claim statement"
     intents:
       - FACT_CHECK_GENERAL
 
@@ -316,9 +599,21 @@ endpoints:
     method: POST
     description: SMART_CONTRACT_AUDIT_GENERAL. Smart contract verification, ABI lookup, and bytecode security posture assessment oracle.
     params:
-      query: { type: string, required: true, description: "Smart contract address or Solidity source snippet to audit" }
-      address: { type: string, required: false, description: "EVM contract address" }
-      chain: { type: string, required: false, description: "Blockchain network name" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Smart contract address or Solidity source snippet to audit"
+        optional:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "EVM contract address"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network name"
     intents:
       - SMART_CONTRACT_AUDIT_GENERAL
 
@@ -327,9 +622,21 @@ endpoints:
     method: POST
     description: CORPORATE_REGISTRY_LOOKUP_GENERAL. Official corporate registry lookup reporting legal name, registration ID, active status, jurisdiction, address, and incorporation date.
     params:
-      query: { type: string, required: true, description: "Company or legal entity name to verify in corporate registries" }
-      company: { type: string, required: false, description: "Legal entity or company name" }
-      jurisdiction: { type: string, required: false, description: "Optional jurisdiction code or country/state" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Company or legal entity name to verify in corporate registries"
+        optional:
+          - name: company
+            type: string
+            intents: ["*"]
+            description: "Legal entity or company name"
+          - name: jurisdiction
+            type: string
+            intents: ["*"]
+            description: "Optional jurisdiction code or country/state"
     intents:
       - CORPORATE_REGISTRY_LOOKUP_GENERAL
 
@@ -338,8 +645,17 @@ endpoints:
     method: POST
     description: CODE_REVIEW_GENERAL. Source code static analysis, security evaluation, and quality audit oracle.
     params:
-      query: { type: string, required: true, description: "Code snippet, diff, or code review prompt" }
-      code: { type: string, required: false, description: "Source code string to review" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Code snippet, diff, or code review prompt"
+        optional:
+          - name: code
+            type: string
+            intents: ["*"]
+            description: "Source code string to review"
     intents:
       - CODE_REVIEW_GENERAL
 
@@ -348,9 +664,21 @@ endpoints:
     method: POST
     description: SPORTS_SCORE_GENERAL. Real-time sports fixtures, live game telemetry, and verified final scores across NBA, NFL, MLB, NHL, and global football leagues.
     params:
-      query: { type: string, required: true, description: "Sports score query with team names, league, or matchup" }
-      team: { type: string, required: false, description: "Team name (e.g. Los Angeles Lakers, Arsenal)" }
-      league: { type: string, required: false, description: "League name (e.g. NBA, NFL, EPL, MLB, NHL)" }
+      body:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Sports score query with team names, league, or matchup"
+        optional:
+          - name: team
+            type: string
+            intents: ["*"]
+            description: "Team name (e.g. Los Angeles Lakers, Arsenal)"
+          - name: league
+            type: string
+            intents: ["*"]
+            description: "League name (e.g. NBA, NFL, EPL, MLB, NHL)"
     intents:
       - SPORTS_SCORE_GENERAL
 
