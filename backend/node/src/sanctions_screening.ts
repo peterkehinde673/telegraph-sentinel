@@ -102,6 +102,7 @@ const OFAC_TTL_MS = 12 * 3_600_000;
 
 let ofacLiveIndex: Map<string, OfacLiveEntry> | null = null;
 let cryptoSanctionsIndex: Map<string, OfacLiveEntry> | null = null;
+let snapshotGeneratedAt = 0;
 let ofacFetchedAt = 0;
 let ofacInflight: Promise<void> | null = null;
 
@@ -159,6 +160,8 @@ function hydrateSanctionsFromDisk(): void {
       if (snapPath) {
         const parsed = JSON.parse(zlib.gunzipSync(fs.readFileSync(snapPath)).toString('utf8'));
         if (Array.isArray(parsed?.names) && parsed.names.length > 1000) {
+          const genTs = typeof parsed.generatedAt === 'string' ? Date.parse(parsed.generatedAt) : 0;
+          if (Number.isFinite(genTs) && genTs > 0) snapshotGeneratedAt = genTs;
           const nameMap = new Map<string, OfacLiveEntry>();
           for (const [k, pair] of parsed.names) {
             if (typeof k === 'string' && Array.isArray(pair) && pair.length >= 2) {
@@ -476,15 +479,15 @@ async function checkLiveSanctionsAddress(addr: string): Promise<{ sanctioned: bo
   return value;
 }
 
-function extractDigitalCurrencyAddress(text: string): { addr: string; isEvm: boolean } | null {
+function extractDigitalCurrencyAddress(text: string): { addr: string; displayAddr: string; isEvm: boolean } | null {
   const evm = text.match(/0x[a-fA-F0-9]{40}/i);
-  if (evm) return { addr: evm[0].toLowerCase(), isEvm: true };
+  if (evm) return { addr: evm[0].toLowerCase(), displayAddr: evm[0], isEvm: true };
   const bech32 = text.match(/\bbc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{20,60}\b/i);
-  if (bech32) return { addr: bech32[0].toLowerCase(), isEvm: false };
+  if (bech32) return { addr: bech32[0].toLowerCase(), displayAddr: bech32[0], isEvm: false };
   const btcLegacy = text.match(/\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b/);
-  if (btcLegacy) return { addr: btcLegacy[0].toLowerCase(), isEvm: false };
+  if (btcLegacy) return { addr: btcLegacy[0].toLowerCase(), displayAddr: btcLegacy[0], isEvm: false };
   const tron = text.match(/\bT[1-9A-HJ-NP-Za-km-z]{33}\b/);
-  if (tron) return { addr: tron[0].toLowerCase(), isEvm: false };
+  if (tron) return { addr: tron[0].toLowerCase(), displayAddr: tron[0], isEvm: false };
   return null;
 }
 
@@ -493,9 +496,9 @@ function extractSanctionEntityName(rawInput: string, explicitFieldUsed: boolean)
   if (!raw) return 'Unknown Entity';
 
   const extractedCrypto = extractDigitalCurrencyAddress(raw);
-  if (extractedCrypto) return extractedCrypto.addr;
+  if (extractedCrypto) return extractedCrypto.displayAddr;
 
-  const isQuestionLike = /^(?:please|can|could|screen|check|verify|evaluate|assess|lookup|search|audit|is|are|was|were|does|do|whether)\b/i.test(raw)
+  const isQuestionLike = /^(?:please|can|could|what|who|screen|check|verify|evaluate|assess|lookup|search|audit|is|are|was|were|does|do|has|have|whether)\b/i.test(raw)
     || /\?\s*$/.test(raw)
     || /\b(?:sanctions?|ofac|watchlist|sdn)\b/i.test(raw);
   if (explicitFieldUsed && !isQuestionLike) {
@@ -509,12 +512,14 @@ function extractSanctionEntityName(rawInput: string, explicitFieldUsed: boolean)
   }
 
   let cleaned = raw
+    .replace(/^(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:what\s+is\s+(?:the\s+)?sanctions?\s+status\s+(?:of|for)\s+)/i, '')
     .replace(/^(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:screen|check|verify|evaluate|assess|lookup|search|audit|determine|tell\s+me)\s+(?:whether\s+|if\s+|that\s+)?/i, '')
     .replace(/^(?:is|are|was|were|does|do|has|have)\s+/i, '')
     .replace(/^(?:the\s+)?(?:wallet\s+address|crypto\s+address|blockchain\s+address|entity|company|organization|organisation|person|individual|counterparty|address|subject|target)\s+(?:named\s+|called\s+)?/i, '')
-    .replace(/^(?:sanctions?\s+(?:status\s+)?(?:for|on|of|against)\s+)/i, '')
+    .replace(/^(?:sanctions?\s+(?:screening\s+|status\s+)?(?:for|on|of|against)\s+)/i, '')
+    .replace(/\s+(?:(?:is|are|was|were|has|have|been)\s+)+(?:also\s+|currently\s+|presently\s+|previously\s+|ever\s+)?(?:been\s+)?(?:appear(?:s|ing)?|listed|included|present|named|found|designated|flagged|sanctioned|blocked|frozen|subject|match(?:es|ed)?|on|in|under)\b.*$/i, '')
     .replace(/\s+(?:appear(?:s|ing)?|listed|included|present|named|found|designated|flagged|sanctioned|blocked|subject|match(?:es|ed)?)\s+(?:on|in|to|under|by|against|across)\b.*$/i, '')
-    .replace(/\s+(?:on|in|against|across|for|under|by)\s+(?:the\s+|any\s+|all\s+|us\s+|u\.s\.?\s+|eu\s+|un\s+|uk\s+|ofsi\s+|global\s+|consolidated\s+|treasury\s+)*(?:ofac|sdn|consolidated|watchlist|watchlists|sanctions?|compliance)\b.*$/i, '')
+    .replace(/\s+(?:on|in|against|across|for|under|by)\s+(?:the|any|all|either|both|and|or|,|us|u\.s\.?|eu|un|uk|hmt|ofsi|ofac|global|international|consolidated|treasury|\s)*(?:ofac|sdn|consolidated|watchlist|watchlists|sanctions?|lists?|compliance)\b.*$/i, '')
     .replace(/\s+(?:a|an)\s+(?:ofac[\s-])?(?:sanctioned|listed|designated|blocked)\b.*$/i, '')
     .replace(/\s+(?:currently\s+)?(?:sanctioned|blocked|on\s+ofac.*|for\s+sanctions.*)\??$/i, '')
     .replace(/[?!.,;:]+$/g, '')
@@ -645,8 +650,9 @@ export async function handleMinerSanctionsScreening(req: Request, res: Response)
     }
   }
 
-  // Ensure background Treasury/UN refresh continues without blocking requests
-  if (ofacFetchedAt === 0 || Date.now() - ofacFetchedAt >= OFAC_TTL_MS) {
+  // Ensure background Treasury/UN refresh runs only once snapshot/cache ages past TTL (avoids cold-boot event-loop contention)
+  const latestSanctionsAt = Math.max(ofacFetchedAt, snapshotGeneratedAt);
+  if (latestSanctionsAt === 0 || Date.now() - latestSanctionsAt >= OFAC_TTL_MS) {
     void warmupSanctionsList();
   }
 

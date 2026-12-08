@@ -747,6 +747,18 @@ async function runIntentRegressions() {
       assert.ok(sRes.body.matches.length >= 1);
     }
 
+    for (const [qText, expectedName, expectedMatched] of [
+      ['Verify whether Sergei Shoigu is on any sanctions list', 'Sergei Shoigu', true],
+      ['Is Mikhail Fridman on EU or UK sanctions lists?', 'Mikhail Fridman', true],
+      ['Has Roman Abramovich been sanctioned by UK OFSI or the EU?', 'Roman Abramovich', true],
+    ] as const) {
+      const qRes = createMockRes();
+      await handleMinerSanctionsScreening(createMockReq({ query: qText }), qRes as any);
+      assert.strictEqual(qRes.statusCode, 200);
+      assert.strictEqual(qRes.body.name, expectedName);
+      assert.strictEqual(qRes.body.matched, expectedMatched);
+    }
+
     for (const addr of ['0x098B716B8Aaf21512996dC57EB0615e2383E2f96', '3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1', 'TNiq9AXBp9EjUqhDhrwrfvAA8U3GUQZH81']) {
       const aRes = createMockRes();
       await handleMinerSanctionsScreening(createMockReq({ query: `Screen wallet ${addr}` }), aRes as any);

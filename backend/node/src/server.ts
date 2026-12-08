@@ -415,9 +415,13 @@ function warmupOracleCaches(): void {
   }, 1500);
   if (typeof tvlTimer.unref === 'function') tvlTimer.unref();
 
+  const sanctionsTimer = setTimeout(() => {
+    void warmupSanctionsList();
+  }, 25_000);
+  if (typeof sanctionsTimer.unref === 'function') sanctionsTimer.unref();
+
   Promise.allSettled([
     warmupYieldPools(),
-    warmupSanctionsList(),
     loadEspnTeamsDirectory(),
     fetchLiveCryptoPrice('BTC'),
     fetchLiveCryptoPrice('ETH'),
