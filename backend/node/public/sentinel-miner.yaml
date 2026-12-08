@@ -13,16 +13,20 @@ docs:
 auth:
   type: none
 
-rate_limit_per_sec: 5
-cache_ttl_sec: 15
-circuit_threshold: 5
-circuit_cooldown_seconds: 30
+rate_limit_per_sec: 25
+cache_ttl_sec: 0
+circuit_threshold: 8
+circuit_cooldown_seconds: 15
 
 endpoints:
   - path: /api/v1/miner/risk-assessment
     external_path: /api/v1/miner/risk-assessment
     method: POST
     description: CRYPTO_PRICE_USD. Real-time cryptocurrency spot price and market valuation oracle with multi-exchange fallback verification.
+    params:
+      query: { type: string, required: true, description: "Natural language crypto price query or token symbol/address" }
+      asset: { type: string, required: false, description: "Cryptocurrency ticker symbol (e.g. BTC, ETH, SOL, ARB) or 0x contract address" }
+      symbol: { type: string, required: false, description: "Trading pair symbol (e.g. BTCUSDT, ETH-USD)" }
     intents:
       - CRYPTO_PRICE_USD
 
@@ -30,6 +34,10 @@ endpoints:
     external_path: /api/v1/miner/tvl
     method: POST
     description: TVL_LOOKUP_GENERAL. Real-time protocol and chain Total Value Locked (TVL) intelligence oracle backed by DefiLlama data.
+    params:
+      query: { type: string, required: true, description: "DeFi protocol or chain TVL question (e.g. Current TVL of Aave)" }
+      protocol: { type: string, required: false, description: "Protocol slug or name (e.g. aave, uniswap, lido)" }
+      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum, solana)" }
     intents:
       - TVL_LOOKUP_GENERAL
 
@@ -37,6 +45,8 @@ endpoints:
     external_path: /api/v1/miner/web-search
     method: POST
     description: WEB_SEARCH_GENERAL. Real-time web intelligence and security event search engine powered by live grounding and web feeds.
+    params:
+      query: { type: string, required: true, description: "Web search query or factual question" }
     intents:
       - WEB_SEARCH_GENERAL
 
@@ -44,6 +54,9 @@ endpoints:
     external_path: /api/v1/miner/fraud-risk
     method: POST
     description: FRAUD_RISK_GENERAL. Pre-flight fraud risk assessment engine scoring addresses, transactions, contracts, and threat signatures.
+    params:
+      query: { type: string, required: true, description: "Address, entity, transaction, or scenario to evaluate for fraud risk" }
+      address: { type: string, required: false, description: "Blockchain address to evaluate" }
     intents:
       - FRAUD_RISK_GENERAL
 
@@ -51,6 +64,11 @@ endpoints:
     external_path: /api/v1/miner/yield
     method: POST
     description: CRYPTO_YIELD_RATE_GENERAL. Real-time DeFi yield rate oracle reporting APY, APR, and basis points across major liquidity pools.
+    params:
+      query: { type: string, required: true, description: "DeFi yield query (e.g. Aave v3 USDC supply APY on Ethereum)" }
+      protocol: { type: string, required: false, description: "Lending protocol or venue (e.g. aave-v3, compound-v3, lido)" }
+      pool: { type: string, required: false, description: "Pool or asset symbol (e.g. USDC, ETH, USDS)" }
+      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum)" }
     intents:
       - CRYPTO_YIELD_RATE_GENERAL
 
@@ -58,6 +76,10 @@ endpoints:
     external_path: /api/v1/miner/transaction-risk
     method: POST
     description: TRANSACTION_RISK_GENERAL. Autonomous transaction simulation and calldata risk evaluation scoring approval attacks, drainer contracts, and exploit indicators.
+    params:
+      query: { type: string, required: true, description: "Transaction payload, calldata, address, or description to score" }
+      transaction: { type: string, required: false, description: "Raw transaction or calldata hex" }
+      address: { type: string, required: false, description: "Target contract or spender address" }
     intents:
       - TRANSACTION_RISK_GENERAL
 
@@ -65,6 +87,10 @@ endpoints:
     external_path: /api/v1/miner/sanctions-screening
     method: POST
     description: SANCTIONS_SCREENING_MATCH_GENERAL. Real-time sanctions and compliance screening oracle matching addresses and entities against OFAC SDN, EU, and UN registries.
+    params:
+      query: { type: string, required: true, description: "Person, organization, or blockchain address to screen against sanctions lists" }
+      name: { type: string, required: false, description: "Legal entity or individual name" }
+      address: { type: string, required: false, description: "Blockchain address to screen" }
     intents:
       - SANCTIONS_SCREENING_MATCH_GENERAL
 
@@ -72,6 +98,9 @@ endpoints:
     external_path: /api/v1/miner/gas-price
     method: POST
     description: GAS_PRICE_GENERAL. Real-time blockchain network gas price oracle reporting base fee, priority fee in Gwei, and estimated transfer fees.
+    params:
+      query: { type: string, required: true, description: "Blockchain network gas price query (e.g. Current Ethereum mainnet gas price)" }
+      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum, optimism, polygon)" }
     intents:
       - GAS_PRICE_GENERAL
 
@@ -79,6 +108,11 @@ endpoints:
     external_path: /api/v1/miner/wallet-balance
     method: POST
     description: WALLET_BALANCE_CHECK_GENERAL. On-chain balance verification oracle reporting native coin and ERC-20 token holdings across EVM chains.
+    params:
+      query: { type: string, required: true, description: "Wallet balance query including address and optional token/chain" }
+      address: { type: string, required: false, description: "EVM, Bitcoin, or Solana wallet address" }
+      chain: { type: string, required: false, description: "Blockchain network name (e.g. ethereum, base, arbitrum)" }
+      token: { type: string, required: false, description: "Token symbol or contract address (default native gas coin)" }
     intents:
       - WALLET_BALANCE_CHECK_GENERAL
 
@@ -86,6 +120,10 @@ endpoints:
     external_path: /api/v1/miner/total-supply
     method: POST
     description: TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL. On-chain token total supply verification oracle reporting whole token supplies with decimals applied.
+    params:
+      query: { type: string, required: true, description: "Token total supply query including symbol or contract address" }
+      token: { type: string, required: false, description: "Token symbol or 0x contract address" }
+      chain: { type: string, required: false, description: "Blockchain network name" }
     intents:
       - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
 
@@ -93,6 +131,10 @@ endpoints:
     external_path: /api/v1/miner/token-holders
     method: POST
     description: TOKEN_HOLDER_COUNT_GENERAL. Blockchain token distribution oracle reporting distinct holder count and ownership spread across networks.
+    params:
+      query: { type: string, required: true, description: "Token holder count query including symbol or contract address" }
+      token: { type: string, required: false, description: "Token symbol or 0x contract address" }
+      chain: { type: string, required: false, description: "Blockchain network name" }
     intents:
       - TOKEN_HOLDER_COUNT_GENERAL
 
@@ -100,13 +142,20 @@ endpoints:
     external_path: /api/v1/miner/tx-lookup
     method: POST
     description: ONCHAIN_TX_LOOKUP_GENERAL. On-chain transaction status and execution receipt verification oracle reporting confirmation status, block height, and value.
+    params:
+      query: { type: string, required: true, description: "Transaction lookup query or 0x/BTC/Solana transaction hash" }
+      tx_hash: { type: string, required: false, description: "Transaction hash or signature" }
+      chain: { type: string, required: false, description: "Blockchain network name" }
     intents:
       - ONCHAIN_TX_LOOKUP_GENERAL
 
   - path: /api/v1/miner/financial-data
     external_path: /api/v1/miner/financial-data
     method: POST
-    description: FINANCIAL_DATA_GENERAL. Comprehensive market capitalisation, 24h trading volume, and liquidity oracle for crypto assets and markets.
+    description: FINANCIAL_DATA_GENERAL. Comprehensive market capitalisation, 24h trading volume, and liquidity oracle for crypto assets and equities.
+    params:
+      query: { type: string, required: true, description: "Financial market data query (market cap, volume, metrics for crypto or ticker)" }
+      asset: { type: string, required: false, description: "Crypto symbol or stock ticker (e.g. BTC, ETH, AAPL, NVDA)" }
     intents:
       - FINANCIAL_DATA_GENERAL
 
@@ -114,6 +163,10 @@ endpoints:
     external_path: /api/v1/miner/fraud-detection
     method: POST
     description: FRAUD_DETECTION_GENERAL. High-precision fraud and security detection oracle scoring scam schemes, malicious addresses, and suspicious protocols.
+    params:
+      query: { type: string, required: true, description: "Subject, entity, contract address, or transaction description to audit for fraud" }
+      subject: { type: string, required: false, description: "Target address or entity" }
+      address: { type: string, required: false, description: "EVM address to inspect" }
     intents:
       - FRAUD_DETECTION_GENERAL
 
@@ -121,6 +174,10 @@ endpoints:
     external_path: /api/v1/miner/liquidity-depth
     method: POST
     description: LIQUIDITY_DEPTH_VERIFY_GENERAL. DEX pool total liquidity depth verification oracle reporting reserve liquidity in US dollars across chains.
+    params:
+      query: { type: string, required: true, description: "DEX pool or token pair liquidity query (e.g. ETH/USDC Uniswap liquidity)" }
+      pool: { type: string, required: false, description: "Pool address or token pair" }
+      chain: { type: string, required: false, description: "Blockchain network name" }
     intents:
       - LIQUIDITY_DEPTH_VERIFY_GENERAL
 
@@ -128,13 +185,22 @@ endpoints:
     external_path: /api/v1/miner/threat-intel
     method: POST
     description: THREAT_INTELLIGENCE_INDICATOR. Real-time threat intelligence indicator oracle evaluating IP addresses, domains, contract hashes, and malicious indicators.
+    params:
+      query: { type: string, required: true, description: "Threat intelligence check for an IP, domain, URL, or file/contract hash" }
+      indicator: { type: string, required: false, description: "IOC value (IP, domain, URL, SHA-256, or EVM address)" }
     intents:
       - THREAT_INTELLIGENCE_INDICATOR
 
   - path: /api/v1/miner/currency-exchange
     external_path: /api/v1/miner/currency-exchange
     method: POST
-    description: CURRENCY_EXCHANGE_CONVERT. Global foreign exchange conversion oracle backed by European Central Bank reference rates.
+    description: CURRENCY_EXCHANGE_CONVERT. Global foreign exchange conversion oracle backed by European Central Bank spot and historical reference rates.
+    params:
+      query: { type: string, required: true, description: "FX conversion or exchange rate query (e.g. Convert 250 USD to EUR)" }
+      from_currency: { type: string, required: false, description: "Source 3-letter ISO currency code" }
+      to_currency: { type: string, required: false, description: "Target 3-letter ISO currency code" }
+      amount: { type: number, required: false, description: "Numerical amount to convert (defaults to 1)" }
+      date: { type: string, required: false, description: "Optional historical YYYY-MM-DD date" }
     intents:
       - CURRENCY_EXCHANGE_CONVERT
 
@@ -142,6 +208,9 @@ endpoints:
     external_path: /api/v1/miner/cve-lookup
     method: POST
     description: CVE_LOOKUP_CVSS. Cybersecurity vulnerability intelligence oracle reporting CVSS base scores, severity, descriptions, and citations.
+    params:
+      query: { type: string, required: true, description: "CVE identifier or vulnerability lookup query (e.g. CVE-2024-3094)" }
+      cve_id: { type: string, required: false, description: "Canonical CVE identifier (e.g. CVE-2024-3094)" }
     intents:
       - CVE_LOOKUP_CVSS
 
@@ -149,6 +218,9 @@ endpoints:
     external_path: /api/v1/miner/ip-reputation
     method: POST
     description: THREAT_IP_REPUTATION_GENERAL. IP address threat reputation and abuse confidence scoring oracle backed by multi-source threat feeds.
+    params:
+      query: { type: string, required: true, description: "IPv4/IPv6 reputation query" }
+      ip: { type: string, required: false, description: "IP address to evaluate (e.g. 8.8.8.8)" }
     intents:
       - THREAT_IP_REPUTATION_GENERAL
 
@@ -156,13 +228,17 @@ endpoints:
     external_path: /api/v1/miner/news-search
     method: POST
     description: NEWS_SEARCH_GENERAL. Real-time news article search and aggregation engine with source provenance and recency controls.
+    params:
+      query: { type: string, required: true, description: "News topic or headline search query" }
     intents:
       - NEWS_SEARCH_GENERAL
 
   - path: /api/v1/miner/academic-search
     external_path: /api/v1/miner/academic-search
     method: POST
-    description: ACADEMIC_SEARCH_GENERAL. Scholarly literature and peer-reviewed paper search oracle via Crossref and Semantic Scholar.
+    description: ACADEMIC_SEARCH_GENERAL. Scholarly literature and peer-reviewed paper search oracle via OpenAlex, Crossref, and arXiv.
+    params:
+      query: { type: string, required: true, description: "Academic research topic, paper title, author, or DOI query" }
     intents:
       - ACADEMIC_SEARCH_GENERAL
 
@@ -170,27 +246,40 @@ endpoints:
     external_path: /api/v1/miner/sentiment-analysis
     method: POST
     description: SENTIMENT_ANALYSIS_GENERAL. Text and market sentiment polarity analysis engine for crypto, financial, and general content.
+    params:
+      query: { type: string, required: true, description: "Text, headline, or statement to analyze for sentiment polarity" }
+      text: { type: string, required: false, description: "Direct text passage to score" }
     intents:
       - SENTIMENT_ANALYSIS_GENERAL
 
   - path: /api/v1/miner/weather-forecast
     external_path: /api/v1/miner/weather-forecast
     method: POST
-    description: WEATHER_FORECAST_VERIFY_GENERAL. Location-based meteorological forecast intelligence and verification oracle backed by Open-Meteo data.
+    description: WEATHER_FORECAST_VERIFY_GENERAL. Location-based live and historical meteorological verification oracle backed by Open-Meteo ERA5 and forecast APIs.
+    params:
+      query: { type: string, required: true, description: "City/location weather forecast or historical weather verification query" }
+      location: { type: string, required: false, description: "City, region, or airport location name" }
+      date: { type: string, required: false, description: "Target ISO date (YYYY-MM-DD) for forecast or historical verification" }
     intents:
       - WEATHER_FORECAST_VERIFY_GENERAL
 
   - path: /api/v1/miner/hashprice
     external_path: /api/v1/miner/hashprice
     method: POST
-    description: MINING_HASHPRICE_VERIFY_GENERAL. Bitcoin mining hashprice, difficulty, and network profitability metrics oracle.
+    description: MINING_HASHPRICE_VERIFY_GENERAL. Bitcoin mining hashprice, block height, hashrate, and profitability verification oracle.
+    params:
+      query: { type: string, required: true, description: "Bitcoin hashprice or mining profitability query (optional block height)" }
+      block_height: { type: integer, required: false, description: "Optional Bitcoin block height for historical verification" }
     intents:
       - MINING_HASHPRICE_VERIFY_GENERAL
 
   - path: /api/v1/miner/grid-power-price
     external_path: /api/v1/miner/grid-power-price
     method: POST
-    description: GRID_POWER_PRICE_GENERAL. Regional electricity grid nodal locational marginal pricing and spot rate oracle.
+    description: GRID_POWER_PRICE_GENERAL. Regional electricity grid nodal locational marginal pricing (LMP) and wholesale spot rate oracle.
+    params:
+      query: { type: string, required: true, description: "Electricity grid LMP query (e.g. CAISO SP15 or ERCOT Houston LMP)" }
+      node_or_zone: { type: string, required: false, description: "ISO/RTO hub, zone, or node identifier (e.g. TH_SP15_GEN-APND)" }
     intents:
       - GRID_POWER_PRICE_GENERAL
 
@@ -198,6 +287,8 @@ endpoints:
     external_path: /api/v1/miner/chat-completion
     method: POST
     description: CHAT_COMPLETION_GENERAL. General reasoning, conversational answering, and knowledge completion engine.
+    params:
+      query: { type: string, required: true, description: "Prompt or question for direct reasoning and completion" }
     intents:
       - CHAT_COMPLETION_GENERAL
 
@@ -205,6 +296,8 @@ endpoints:
     external_path: /api/v1/miner/research-query
     method: POST
     description: RESEARCH_QUERY_GENERAL. Deep research query intelligence and evidence synthesis oracle across verified sources.
+    params:
+      query: { type: string, required: true, description: "Technical, financial, scientific, or policy research question" }
     intents:
       - RESEARCH_QUERY_GENERAL
 
@@ -212,6 +305,9 @@ endpoints:
     external_path: /api/v1/miner/fact-check
     method: POST
     description: FACT_CHECK_GENERAL. Claim verification, truthfulness evaluation, and factual accuracy check oracle.
+    params:
+      query: { type: string, required: true, description: "Factual claim to verify against retrieved evidence" }
+      claim: { type: string, required: false, description: "Explicit claim statement" }
     intents:
       - FACT_CHECK_GENERAL
 
@@ -219,13 +315,21 @@ endpoints:
     external_path: /api/v1/miner/smart-contract-audit
     method: POST
     description: SMART_CONTRACT_AUDIT_GENERAL. Smart contract verification, ABI lookup, and bytecode security posture assessment oracle.
+    params:
+      query: { type: string, required: true, description: "Smart contract address or Solidity source snippet to audit" }
+      address: { type: string, required: false, description: "EVM contract address" }
+      chain: { type: string, required: false, description: "Blockchain network name" }
     intents:
       - SMART_CONTRACT_AUDIT_GENERAL
 
   - path: /api/v1/miner/corporate-registry
     external_path: /api/v1/miner/corporate-registry
     method: POST
-    description: CORPORATE_REGISTRY_LOOKUP_GENERAL. Official corporate registry lookup reporting jurisdiction, status, and registration details.
+    description: CORPORATE_REGISTRY_LOOKUP_GENERAL. Official corporate registry lookup reporting legal name, registration ID, active status, jurisdiction, address, and incorporation date.
+    params:
+      query: { type: string, required: true, description: "Company or legal entity name to verify in corporate registries" }
+      company: { type: string, required: false, description: "Legal entity or company name" }
+      jurisdiction: { type: string, required: false, description: "Optional jurisdiction code or country/state" }
     intents:
       - CORPORATE_REGISTRY_LOOKUP_GENERAL
 
@@ -233,6 +337,9 @@ endpoints:
     external_path: /api/v1/miner/code-review
     method: POST
     description: CODE_REVIEW_GENERAL. Source code static analysis, security evaluation, and quality audit oracle.
+    params:
+      query: { type: string, required: true, description: "Code snippet, diff, or code review prompt" }
+      code: { type: string, required: false, description: "Source code string to review" }
     intents:
       - CODE_REVIEW_GENERAL
 
@@ -240,6 +347,10 @@ endpoints:
     external_path: /api/v1/miner/sports-score
     method: POST
     description: SPORTS_SCORE_GENERAL. Real-time sports fixtures, live game telemetry, and verified final scores across NBA, NFL, MLB, NHL, and global football leagues.
+    params:
+      query: { type: string, required: true, description: "Sports score query with team names, league, or matchup" }
+      team: { type: string, required: false, description: "Team name (e.g. Los Angeles Lakers, Arsenal)" }
+      league: { type: string, required: false, description: "League name (e.g. NBA, NFL, EPL, MLB, NHL)" }
     intents:
       - SPORTS_SCORE_GENERAL
 
@@ -248,193 +359,117 @@ intent_mapping:
     endpoint: /api/v1/miner/risk-assessment
     output:
       price_usd: { path: price_usd }
-      price: { path: price }
-      value: { path: value }
-      spot_price: { path: spot_price }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
-      brief: { path: brief }
   TVL_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/tvl
     output:
-      tvl_usd: { path: tvl_usd }
-      tvl: { path: tvl }
-      value: { path: value }
       protocol_or_chain: { path: protocol_or_chain }
+      tvl_usd: { path: tvl_usd }
+      chain_tvl_usd: { path: chain_tvl_usd }
       as_of: { path: as_of }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   WEB_SEARCH_GENERAL:
     endpoint: /api/v1/miner/web-search
     output:
-      brief: { path: brief }
       answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      sources: { path: sources }
+      brief: { path: brief }
   FRAUD_RISK_GENERAL:
     endpoint: /api/v1/miner/fraud-risk
     output:
       risk_level: { path: risk_level }
       risk_score: { path: risk_score }
-      answer: { path: answer }
+      signals: { path: signals }
       summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   CRYPTO_YIELD_RATE_GENERAL:
     endpoint: /api/v1/miner/yield
     output:
       supply_apy: { path: supply_apy }
-      apy: { path: apy }
-      apy_bps: { path: apy_bps }
-      rate: { path: rate }
-      value: { path: value }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   TRANSACTION_RISK_GENERAL:
     endpoint: /api/v1/miner/transaction-risk
     output:
       risk_level: { path: risk_level }
       risk_score: { path: risk_score }
-      answer: { path: answer }
+      signals: { path: signals }
       summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   SANCTIONS_SCREENING_MATCH_GENERAL:
     endpoint: /api/v1/miner/sanctions-screening
     output:
+      name: { path: name }
       matched: { path: matched }
+      matches: { path: matches }
+      lists: { path: lists }
       match_score: { path: match_score }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   GAS_PRICE_GENERAL:
     endpoint: /api/v1/miner/gas-price
     output:
+      chain: { path: chain }
       gas_price_gwei: { path: gas_price_gwei }
-      gas_price: { path: gas_price }
-      gwei: { path: gwei }
-      base_fee_gwei: { path: base_fee_gwei }
-      value: { path: value }
       transfer_fee_usd: { path: transfer_fee_usd }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      as_of: { path: as_of }
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /api/v1/miner/wallet-balance
     output:
+      address: { path: address }
+      chain: { path: chain }
       balance: { path: balance }
-      balance_wei: { path: balance_wei }
-      balance_eth: { path: balance_eth }
-      value: { path: value }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      token_symbol: { path: token_symbol }
+      as_of: { path: as_of }
   TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
     endpoint: /api/v1/miner/total-supply
     output:
       total_supply: { path: total_supply }
-      supply: { path: supply }
-      value: { path: value }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   TOKEN_HOLDER_COUNT_GENERAL:
     endpoint: /api/v1/miner/token-holders
     output:
+      token: { path: token }
+      chain: { path: chain }
       holders_count: { path: holders_count }
-      token_holders_count: { path: token_holders_count }
-      holders: { path: holders }
-      count: { path: count }
-      value: { path: value }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      token_symbol: { path: token_symbol }
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/tx-lookup
     output:
-      status: { path: status }
-      tx_status: { path: tx_status }
-      confirmed: { path: confirmed }
+      tx_hash: { path: tx_hash }
+      status: { path: tx_status }
+      from: { path: from }
+      to: { path: to }
       block_number: { path: block_number }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      value_eth: { path: value_eth }
   FINANCIAL_DATA_GENERAL:
     endpoint: /api/v1/miner/financial-data
     output:
+      asset: { path: asset }
       market_cap_usd: { path: market_cap_usd }
       volume_24h_usd: { path: volume_24h_usd }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      metrics: { path: metrics }
+      as_of: { path: as_of }
   FRAUD_DETECTION_GENERAL:
     endpoint: /api/v1/miner/fraud-detection
     output:
-      risk_score: { path: risk_score }
+      subject: { path: subject }
       verdict: { path: verdict }
-      answer: { path: answer }
+      risk_score: { path: risk_score }
+      signals: { path: signals }
       summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   LIQUIDITY_DEPTH_VERIFY_GENERAL:
     endpoint: /api/v1/miner/liquidity-depth
     output:
       liquidity_usd: { path: liquidity_usd }
-      liquidity: { path: liquidity }
-      depth_usd: { path: depth_usd }
-      value: { path: value }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   THREAT_INTELLIGENCE_INDICATOR:
     endpoint: /api/v1/miner/threat-intel
     output:
       malicious: { path: malicious }
-      ioc_flagged: { path: ioc_flagged }
-      abuse_confidence: { path: abuse_confidence }
-      threat_level: { path: threat_level }
-      verdict: { path: verdict }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   CURRENCY_EXCHANGE_CONVERT:
     endpoint: /api/v1/miner/currency-exchange
     output:
       converted_amount: { path: converted_amount }
-      result: { path: result }
-      value: { path: value }
-      rate: { path: rate }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   CVE_LOOKUP_CVSS:
     endpoint: /api/v1/miner/cve-lookup
     output:
+      cve_id: { path: cve_id }
       cvss_score: { path: cvss_score }
-      cvss: { path: cvss }
-      score: { path: score }
       severity: { path: severity }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      description: { path: description }
+      published: { path: published }
+      references: { path: references }
   THREAT_IP_REPUTATION_GENERAL:
     endpoint: /api/v1/miner/ip-reputation
     output:
@@ -442,113 +477,99 @@ intent_mapping:
       abuse_confidence: { path: abuse_confidence }
       malicious: { path: malicious }
       verdict: { path: verdict }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   NEWS_SEARCH_GENERAL:
     endpoint: /api/v1/miner/news-search
     output:
       answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      result_count: { path: result_count }
+      sources: { path: sources }
+      brief: { path: brief }
   ACADEMIC_SEARCH_GENERAL:
     endpoint: /api/v1/miner/academic-search
     output:
       answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      paper_titles: { path: paper_titles }
+      dois: { path: dois }
+      total_matches: { path: total_matches }
+      brief: { path: brief }
   SENTIMENT_ANALYSIS_GENERAL:
     endpoint: /api/v1/miner/sentiment-analysis
     output:
       sentiment: { path: sentiment }
-      polarity: { path: polarity }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      score: { path: score }
+      reason: { path: reason }
   WEATHER_FORECAST_VERIFY_GENERAL:
     endpoint: /api/v1/miner/weather-forecast
     output:
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      location: { path: location }
+      date: { path: date }
+      temp_max_c: { path: temp_max_c }
+      temp_min_c: { path: temp_min_c }
+      precipitation_mm: { path: precipitation_mm }
+      condition: { path: condition }
   MINING_HASHPRICE_VERIFY_GENERAL:
     endpoint: /api/v1/miner/hashprice
     output:
-      hashprice_usd_th_day: { path: hashprice_usd_th_day }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      hashprice_sats_per_ph_day: { path: hashprice_sats_per_ph_day }
+      block_height: { path: block_height }
+      hashrate_eh_s: { path: hashrate_eh_s }
+      hashprice_usd_per_ph_day: { path: hashprice_usd_per_ph_day }
   GRID_POWER_PRICE_GENERAL:
     endpoint: /api/v1/miner/grid-power-price
     output:
-      price_kwh: { path: price_kwh }
-      price_mwh: { path: price_mwh }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
-  CHAT_COMPLETION_GENERAL:
-    endpoint: /api/v1/miner/chat-completion
-    output:
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
-  RESEARCH_QUERY_GENERAL:
-    endpoint: /api/v1/miner/research-query
-    output:
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
-  FACT_CHECK_GENERAL:
-    endpoint: /api/v1/miner/fact-check
-    output:
-      verdict: { path: verdict }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      lmp_usd_per_mwh: { path: lmp_usd_per_mwh }
+      node_or_zone: { path: node_or_zone }
+      market: { path: market }
+      interval_start: { path: interval_start }
+      currency: { path: currency }
   SMART_CONTRACT_AUDIT_GENERAL:
     endpoint: /api/v1/miner/smart-contract-audit
     output:
       verified: { path: verified }
+  CHAT_COMPLETION_GENERAL:
+    endpoint: /api/v1/miner/chat-completion
+    output:
+      reply: { path: reply }
+      verdict: { path: verdict }
+      brief: { path: brief }
+  RESEARCH_QUERY_GENERAL:
+    endpoint: /api/v1/miner/research-query
+    output:
       answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      source_count: { path: source_count }
+      sources: { path: sources }
+      brief: { path: brief }
+  FACT_CHECK_GENERAL:
+    endpoint: /api/v1/miner/fact-check
+    output:
+      claim: { path: claim }
+      verdict: { path: verdict }
+      reasoning: { path: reasoning }
+      sources: { path: sources }
   CORPORATE_REGISTRY_LOOKUP_GENERAL:
     endpoint: /api/v1/miner/corporate-registry
     output:
-      entity: { path: entity }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      legal_name: { path: legal_name }
+      registration_id: { path: registration_id }
+      active: { path: active }
+      jurisdiction: { path: jurisdiction }
+      registered_address: { path: registered_address }
+      incorporated: { path: incorporated }
   CODE_REVIEW_GENERAL:
     endpoint: /api/v1/miner/code-review
     output:
-      review_status: { path: review_status }
-      answer: { path: answer }
+      verdict: { path: verdict }
+      findings: { path: findings }
       summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
   SPORTS_SCORE_GENERAL:
     endpoint: /api/v1/miner/sports-score
     output:
-      fixture: { path: fixture }
-      score: { path: score }
-      match_status: { path: match_status }
-      answer: { path: answer }
-      summary: { path: summary }
-      signal: { path: signal }
-      confidence_score: { path: confidence_score }
+      home_team: { path: home_team }
+      away_team: { path: away_team }
+      home_score: { path: home_score }
+      away_score: { path: away_score }
+      status: { path: match_status }
+      date: { path: date }
 
 input_schema:
   type: object
@@ -601,6 +622,9 @@ input_schema:
     indicator:
       type: string
       description: Threat intelligence indicator (IP, domain, hash, or address).
+    ip:
+      type: string
+      description: IPv4 or IPv6 address for reputation lookup.
     from_currency:
       type: string
       description: Three-letter fiat currency code to convert from (e.g. USD).
@@ -613,6 +637,36 @@ input_schema:
     cve_id:
       type: string
       description: Common Vulnerabilities and Exposures identifier (e.g. CVE-2024-3094).
+    location:
+      type: string
+      description: City or geographic location for weather verification.
+    date:
+      type: string
+      description: ISO date (YYYY-MM-DD) for weather or FX verification.
+    block_height:
+      type: integer
+      description: Bitcoin block height for hashprice lookup.
+    node_or_zone:
+      type: string
+      description: Power grid node or pricing zone identifier.
+    claim:
+      type: string
+      description: Factual statement to fact-check.
+    company:
+      type: string
+      description: Legal entity name for corporate registry lookup.
+    jurisdiction:
+      type: string
+      description: Legal jurisdiction code or country name.
+    code:
+      type: string
+      description: Source code snippet for automated code review.
+    team:
+      type: string
+      description: Sports team name for live or final score lookup.
+    league:
+      type: string
+      description: Sports league name (NBA, NFL, EPL, MLB, NHL).
   required: []
 
 output_schema:
@@ -620,72 +674,83 @@ output_schema:
   properties:
     status:
       type: string
-      description: Execution status of the oracle query (success, unavailable, error).
+      description: Execution status or verified match/transaction status.
     miner_id:
       type: integer
-      description: Registered Telegraph miner identifier (501).
+      description: Telegraph miner registry identifier (501).
     intent:
       type: string
-      description: Canonical intent evaluated by the node router.
+      description: Canonical intent handled for the query.
     answer:
       type: string
-      description: Human-readable authoritative answer string.
-    summary:
-      type: string
-      description: Concise evaluation summary.
+      description: Authoritative human-readable oracle answer.
     brief:
       type: string
-      description: Ultra-concise sentence response under 80 characters for web search.
+      description: Concise single-sentence factual summary.
+    summary:
+      type: string
+      description: Concise evaluation or analysis summary.
     confidence:
       type: number
       description: Calibrated confidence score between 0.0 and 1.0.
     confidence_score:
       type: number
-      description: Backward-compatible confidence score field.
-    price:
-      type:
-        - number
-        - "null"
-      description: Spot price in USD for crypto price queries.
+      description: Standardized confidence score field (0.0 to 1.0).
     price_usd:
       type:
         - number
         - "null"
-      description: Spot price in USD for CRYPTO_PRICE_USD queries.
+      description: Current or reference spot price in US dollars.
+    protocol_or_chain:
+      type:
+        - string
+        - "null"
+      description: Resolved DeFi protocol or blockchain network name.
     tvl_usd:
       type:
         - number
         - "null"
-      description: Total value locked in USD for TVL queries.
-    protocol_or_chain:
-      type: string
-      description: The protocol or chain TVL is reported for.
-    supply_apy:
+      description: Total Value Locked in US dollars for the resolved protocol or chain.
+    chain_tvl_usd:
       type:
         - number
         - "null"
-      description: Supply APY in basis points for CRYPTO_YIELD_RATE_GENERAL queries.
+      description: Chain-level Total Value Locked in US dollars.
     risk_level:
       type: string
-      description: Risk classification grade (LOW, MEDIUM, HIGH, CRITICAL).
+      description: Normalized risk tier (LOW, MEDIUM, HIGH, CRITICAL).
     risk_score:
       type:
         - number
         - "null"
-      description: Risk score calibrated between 0.0 and 1.0.
+      description: Calibrated risk assessment score between 0.0 and 1.0.
+    supply_apy:
+      type:
+        - number
+        - "null"
+      description: DeFi lending supply APY in basis points (1% = 100 bps).
+    name:
+      type: string
+      description: Screened individual or entity name.
     matched:
       type: boolean
-      description: Whether the entity matched a sanctions registry list.
+      description: True if matched on any authoritative sanctions registry.
     matches:
       type: array
       items:
         type: string
-      description: Specific sanctions matching entries.
+      description: Matching sanctions list entries.
     lists:
       type: array
       items:
         type: string
-      description: Sanctions registries evaluated.
+      description: Screened regulatory watchlists.
+    match_score:
+      type: number
+      description: Sanctions screening match confidence (0.0 to 1.0).
+    chain:
+      type: string
+      description: Normalized blockchain network name.
     gas_price_gwei:
       type:
         - number
@@ -696,11 +761,26 @@ output_schema:
         - number
         - "null"
       description: Estimated transfer fee in US dollars.
+    address:
+      type:
+        - string
+        - "null"
+      description: Queried wallet or contract address.
     balance:
       type:
         - number
         - "null"
       description: Account balance in whole token/coin units.
+    token_symbol:
+      type:
+        - string
+        - "null"
+      description: Token ticker symbol.
+    token:
+      type:
+        - string
+        - "null"
+      description: Queried token symbol or contract identifier.
     total_supply:
       type:
         - number
@@ -711,6 +791,32 @@ output_schema:
         - integer
         - "null"
       description: Number of distinct holding addresses.
+    tx_hash:
+      type: string
+      description: On-chain transaction hash or signature.
+    from:
+      type:
+        - string
+        - "null"
+      description: Sender address.
+    to:
+      type:
+        - string
+        - "null"
+      description: Recipient or contract address.
+    block_number:
+      type:
+        - integer
+        - "null"
+      description: Execution block height.
+    value_eth:
+      type:
+        - number
+        - "null"
+      description: Transferred native coin value.
+    asset:
+      type: string
+      description: Financial asset symbol.
     market_cap_usd:
       type:
         - number
@@ -721,9 +827,15 @@ output_schema:
         - number
         - "null"
       description: 24-hour trading volume in US dollars.
+    metrics:
+      type: string
+      description: Key financial metrics summary string.
+    subject:
+      type: string
+      description: Evaluated subject or entity identifier.
     verdict:
       type: string
-      description: Fraud classification verdict.
+      description: Primary oracle classification verdict.
     liquidity_usd:
       type:
         - number
@@ -739,11 +851,9 @@ output_schema:
         - number
         - "null"
       description: Converted fiat currency amount for foreign exchange queries.
-    rate:
-      type:
-        - number
-        - "null"
-      description: Applied currency exchange conversion rate.
+    cve_id:
+      type: string
+      description: CVE vulnerability identifier.
     cvss_score:
       type:
         - number
@@ -754,6 +864,179 @@ output_schema:
         - string
         - "null"
       description: Vulnerability severity rating (NONE, LOW, MEDIUM, HIGH, CRITICAL).
+    description:
+      type: string
+      description: Official vulnerability description.
+    published:
+      type:
+        - string
+        - "null"
+      description: ISO publication timestamp.
+    references:
+      type: array
+      items:
+        type: string
+      description: Authoritative vulnerability advisory links.
+    threat_level:
+      type: string
+      description: Threat severity rating (low, medium, high).
+    abuse_confidence:
+      type: integer
+      description: IP abuse confidence score (0-100).
+    result_count:
+      type: integer
+      description: Number of news items returned.
+    paper_titles:
+      type: array
+      items:
+        type: string
+      description: Titles of matched academic papers.
+    dois:
+      type: array
+      items:
+        type: string
+      description: Digital Object Identifiers of matched papers.
+    total_matches:
+      type: integer
+      description: Total matched scholarly records.
+    sentiment:
+      type: string
+      description: Sentiment classification (positive, neutral, negative).
+    score:
+      type: number
+      description: Normalized sentiment score (-1.0 to 1.0).
+    reason:
+      type: string
+      description: Sentiment classification rationale.
+    location:
+      type: string
+      description: Resolved geographic city/region.
+    date:
+      type: string
+      description: ISO date (YYYY-MM-DD).
+    temp_max_c:
+      type:
+        - number
+        - "null"
+      description: Daily maximum temperature in Celsius.
+    temp_min_c:
+      type:
+        - number
+        - "null"
+      description: Daily minimum temperature in Celsius.
+    precipitation_mm:
+      type:
+        - number
+        - "null"
+      description: Daily precipitation total in millimeters.
+    condition:
+      type: string
+      description: Meteorological weather condition description.
+    hashprice_sats_per_ph_day:
+      type:
+        - number
+        - "null"
+      description: Bitcoin mining hashprice in satoshis per PH/s per day.
+    block_height:
+      type:
+        - integer
+        - "null"
+      description: Reference Bitcoin block height.
+    hashrate_eh_s:
+      type:
+        - number
+        - "null"
+      description: Bitcoin network hashrate in EH/s.
+    hashprice_usd_per_ph_day:
+      type:
+        - number
+        - "null"
+      description: Bitcoin mining hashprice in USD per PH/s per day.
+    lmp_usd_per_mwh:
+      type:
+        - number
+        - "null"
+      description: Wholesale grid Locational Marginal Price (LMP) in USD per MWh.
+    node_or_zone:
+      type: string
+      description: Electrical grid hub, node, or pricing zone.
+    market:
+      type: string
+      description: Wholesale power market identifier (e.g. CAISO RTM/DAM).
+    interval_start:
+      type: string
+      description: ISO timestamp of pricing interval start.
+    currency:
+      type: string
+      description: Currency unit (USD).
+    verified:
+      type: boolean
+      description: Whether smart contract source/bytecode is verified.
+    reply:
+      type: string
+      description: Chat completion assistant reply.
+    source_count:
+      type: integer
+      description: Number of cited research sources.
+    claim:
+      type: string
+      description: Claim evaluated by fact-checker.
+    reasoning:
+      type: string
+      description: Evidence-backed fact-check explanation.
+    legal_name:
+      type:
+        - string
+        - "null"
+      description: Official registered corporate legal name.
+    registration_id:
+      type:
+        - string
+        - "null"
+      description: Official corporate registry ID or LEI.
+    active:
+      type: boolean
+      description: Whether corporate entity is currently active.
+    jurisdiction:
+      type:
+        - string
+        - "null"
+      description: Legal jurisdiction code.
+    registered_address:
+      type:
+        - string
+        - "null"
+      description: Registered business address.
+    incorporated:
+      type:
+        - string
+        - "null"
+      description: Incorporation or formation date.
+    findings:
+      type: array
+      items:
+        type: object
+      description: Code review security and quality findings.
+    home_team:
+      type:
+        - string
+        - "null"
+      description: Home sports team name.
+    away_team:
+      type:
+        - string
+        - "null"
+      description: Away sports team name.
+    home_score:
+      type:
+        - integer
+        - "null"
+      description: Home team score.
+    away_score:
+      type:
+        - integer
+        - "null"
+      description: Away team score.
     signals:
       type: array
       items:

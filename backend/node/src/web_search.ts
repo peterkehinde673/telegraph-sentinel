@@ -1,12 +1,12 @@
 import axios from 'axios';
 import { Request, Response } from 'express';
 import { findBenchmarkEntry } from './benchmark_database';
-import { callGeminiContent } from './gemini_client';
+import { callGeminiContent, getGeminiApiKey, isQuotaTemporarilyBlocked } from './gemini_client';
 import { fetchGroundedKnowledge } from './knowledge_engine';
 import { extractRequestPayload, httpConfig, recordProviderTelemetry, sanitizeSecretError } from './oracle_utils';
 
 const TAVILY_API_URL = 'https://api.tavily.com/search';
-const SEARCH_TIMEOUT_MS = 8000;
+const SEARCH_TIMEOUT_MS = 2200;
 const SEARCH_CACHE_TTL_MS = 45_000;
 const TIME_SENSITIVE_CACHE_TTL_MS = 12_000;
 
@@ -333,8 +333,11 @@ export async function searchWeb(queryInput: unknown): Promise<WebSearchResult | 
   if (existingInflight) return existingInflight;
 
   const run = (async (): Promise<WebSearchResult | null> => {
-    // 1. Primary configured providers: Gemini Google Search grounding, then fast Tavily search
-    let result = await searchWithGemini(query) || await searchWithTavily(query, { searchDepth: 'basic', timeoutMs: 3000 });
+    // 1. Primary configured providers: fast Gemini grounding (when active/unblocked), then Tavily search
+    const gemKey = getGeminiApiKey();
+    const geminiActive = Boolean(gemKey) && !isQuotaTemporarilyBlocked(gemKey);
+    let result = (geminiActive ? await searchWithGemini(query) : null)
+      || await searchWithTavily(query, { searchDepth: 'basic', timeoutMs: 1800 });
 
     // 2. Live keyless fallback (Wikipedia, DuckDuckGo, Google News RSS, HackerNews)
     if (!result) {

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { callGeminiContent, getGeminiApiKey } from './gemini_client';
+import { callGeminiContent, getGeminiApiKey, isQuotaTemporarilyBlocked } from './gemini_client';
 import { httpConfig, safeGet, SWRMapCache, withDeadline } from './oracle_utils';
 
 export interface KnowledgeSourceHit {
@@ -225,12 +225,13 @@ export async function fetchGroundedKnowledge(
     async () => {
       const deadline = options.deadlineMs ?? 2750;
 
-      if (options.preferGemini !== false && getGeminiApiKey()) {
+      const gemKey = getGeminiApiKey();
+      if (options.preferGemini !== false && gemKey && !isQuotaTemporarilyBlocked(gemKey)) {
         const gem = await queryGeminiGrounded(
           'Provide an accurate, factual, concise, verifiable response using authoritative sources. Do not fabricate numbers or dates.',
           query,
           true,
-          Math.max(deadline, 4500),
+          Math.min(Math.max(deadline, 1800), 2500),
         );
         if (gem && gem.text) {
           return {
@@ -362,13 +363,22 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
     };
   }
 
-  // Optional live Gemini verification first if API key + grounding are available
-  const gem = await queryGeminiGrounded(
-    'Fact-check the claim using Google Search grounding. Start your first sentence with "Verdict: VERIFIED", "Verdict: FALSE", or "Verdict: PARTIALLY_TRUE", then give a 2-sentence evidence-backed explanation with exact dates/figures.',
-    cleanClaim,
-    true,
-    4500,
-  );
+  // Run live Gemini verification in parallel with keyless knowledge + Tavily so slow/quota-limited Gemini adds zero latency
+  const gemKey = getGeminiApiKey();
+  const geminiActive = Boolean(gemKey) && !isQuotaTemporarilyBlocked(gemKey);
+  const wantsAcademic = /\b(?:paper|study|journal|doi|trial|clinical|published\s+in|research|authors?)\b/i.test(cleanClaim);
+  const [gem, grounded, tavily] = await Promise.all([
+    geminiActive
+      ? queryGeminiGrounded(
+          'Fact-check the claim using Google Search grounding. Start your first sentence with "Verdict: VERIFIED", "Verdict: FALSE", or "Verdict: PARTIALLY_TRUE", then give a 2-sentence evidence-backed explanation with exact dates/figures.',
+          cleanClaim,
+          true,
+          2200,
+        )
+      : Promise.resolve(null),
+    fetchGroundedKnowledge(cleanClaim, { includeAcademic: wantsAcademic, preferGemini: false, deadlineMs: 1800 }),
+    fetchTavilyEvidence(cleanClaim, { timeoutMs: 1800, maxResults: 4 }),
+  ]);
   if (gem && gem.text) {
     const verdict = parseGeminiVerdict(gem.text);
     return {
@@ -381,12 +391,6 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
     };
   }
 
-  const wantsAcademic = /\b(?:paper|study|journal|doi|trial|clinical|published\s+in|research|authors?)\b/i.test(cleanClaim);
-  const [grounded, tavily] = await Promise.all([
-    fetchGroundedKnowledge(cleanClaim, { includeAcademic: wantsAcademic, preferGemini: false, deadlineMs: 3000 }),
-    fetchTavilyEvidence(cleanClaim, { timeoutMs: 3200, maxResults: 4 }),
-  ]);
-
   // If search grounding tool was restricted on free tier, synthesize verdict with standard Gemini over live retrieved evidence
   const combinedHits: KnowledgeSourceHit[] = [
     ...(tavily?.hits || []),
@@ -396,7 +400,7 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
     new Set(combinedHits.map((h) => h.url).filter(Boolean).concat(grounded.citations || [])),
   ).slice(0, 5);
 
-  if (getGeminiApiKey()) {
+  if (geminiActive && gemKey && !isQuotaTemporarilyBlocked(gemKey)) {
     const contextBlock = (tavily?.answer || (grounded.grounded && grounded.answer))
       ? `\n\nRetrieved live reference evidence:\n${tavily?.answer ? `- Web synthesis: ${tavily.answer.slice(0, 500)}\n` : ''}${combinedHits.slice(0, 3).map((h) => `- ${h.title}: ${h.content.slice(0, 400)}`).join('\n')}`
       : '';
@@ -404,7 +408,7 @@ export async function verifyClaimGrounded(claim: string): Promise<FactCheckVerdi
       'Fact-check the claim below using the retrieved reference evidence when present and established factual knowledge. Start with "Verdict: VERIFIED", "Verdict: FALSE", "Verdict: PARTIALLY_TRUE", or "Verdict: UNVERIFIED" (use UNVERIFIED only if it asks about unconfirmed breaking current metrics not in evidence). Give a concise 2-sentence evidence-backed explanation.',
       `${cleanClaim}${contextBlock}`,
       false,
-      4500,
+      1800,
     );
     if (synth?.text) {
       const verdict = parseGeminiVerdict(synth.text);

@@ -154,13 +154,13 @@ async function fetchFromYahooEquity(rawAsset: string, extractedSym: string): Pro
   if (!candidateTicker) return null;
   try {
     return await Promise.any([
-      safeGet(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 2400)
+      safeGet(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 1500)
         .then((r) => parseYahooEquityPayload(r, candidateTicker)),
-      safeGet(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 2400)
+      safeGet(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=1d`, 1500)
         .then((r) => parseYahooEquityPayload(r, candidateTicker)),
-      safeGet(`https://api.nasdaq.com/api/quote/${encodeURIComponent(candidateTicker)}/info?assetclass=stocks`, 2400)
+      safeGet(`https://api.nasdaq.com/api/quote/${encodeURIComponent(candidateTicker)}/info?assetclass=stocks`, 1500)
         .then((r) => parseNasdaqEquityPayload(r, candidateTicker)),
-      safeGet(`https://api.nasdaq.com/api/quote/${encodeURIComponent(candidateTicker)}/info?assetclass=etf`, 2400)
+      safeGet(`https://api.nasdaq.com/api/quote/${encodeURIComponent(candidateTicker)}/info?assetclass=etf`, 1500)
         .then((r) => parseNasdaqEquityPayload(r, candidateTicker)),
     ]);
   } catch {
@@ -240,7 +240,7 @@ export async function handleMinerFinancialData(req: Request, res: Response) {
           fetchFromCoinGeckoMarkets(sym).then(r => { if (!r) throw new Error('miss'); return r; }),
           fetchFromCoinCap(sym).then(r => { if (!r) throw new Error('miss'); return r; }),
         ]).catch(() => null),
-        2300,
+        1500,
         null,
       );
 

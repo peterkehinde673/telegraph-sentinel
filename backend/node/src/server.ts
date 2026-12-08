@@ -410,8 +410,12 @@ app.all('/api/*', (req: Request, res: Response) => res.status(404).json({ error:
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => res.status(err.status || 500).json({ error: err.message || 'Internal Server Error', status: err.status || 500 }));
 
 function warmupOracleCaches(): void {
+  const tvlTimer = setTimeout(() => {
+    void warmupTvlDirectory();
+  }, 1500);
+  if (typeof tvlTimer.unref === 'function') tvlTimer.unref();
+
   Promise.allSettled([
-    warmupTvlDirectory(),
     warmupYieldPools(),
     warmupSanctionsList(),
     loadEspnTeamsDirectory(),

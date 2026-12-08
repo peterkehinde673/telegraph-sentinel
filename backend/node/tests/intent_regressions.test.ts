@@ -1,11 +1,12 @@
 import assert from 'assert';
 import axios from 'axios';
+import zlib from 'zlib';
 import { extractAsset } from '../src/miner_endpoint';
 import { handleMinerCurrencyExchange, handleMinerLiquidityDepth } from '../src/cyber_financial';
 import { handleMinerSanctionsScreening, screenSanctions, warmupSanctionsList } from '../src/sanctions_screening';
 import { findMatchingPool, handleMinerYieldRate, normalizeYieldQuery, SEEDED_BENCHMARK_POOLS } from '../src/yield_oracle';
 import { handleMinerGasPrice, handleMinerTxLookup, handleMinerTotalSupply, handleMinerWalletBalance } from '../src/onchain_metrics';
-import { handleMinerChatCompletion, handleMinerCorporateRegistry, handleMinerFactCheck, handleMinerSentimentAnalysis, handleMinerWeatherForecast } from '../src/new_intents';
+import { handleMinerChatCompletion, handleMinerCorporateRegistry, handleMinerFactCheck, handleMinerGridPowerPrice, handleMinerHashprice, handleMinerSentimentAnalysis, handleMinerSportsScore, handleMinerWeatherForecast } from '../src/new_intents';
 import { handleMinerFinancialData } from '../src/financial_data';
 import { resetGeminiClientState } from '../src/gemini_client';
 import { handleComparatorBatch, scoreCveWithWasm, scoreLiquidityWithWasm, scoreSportsWithWasm } from '../src/evaluator_endpoint';
@@ -541,6 +542,178 @@ async function runIntentRegressions() {
   } finally {
     (axios as any).get = origGet;
     (axios as any).post = origPost;
+  }
+
+  // Additional verification for historical ERA5 weather, CAISO OASIS LMP ZIP, historical hashprice,
+  // city-vs-mascot ESPN sports matching, and historical FX date lookups.
+  const origGet2 = axios.get;
+  try {
+    const buildSingleZip = (filename: string, content: string): Buffer => {
+      const nameBuf = Buffer.from(filename, 'utf8');
+      const rawBuf = Buffer.from(content, 'utf8');
+      const compBuf = zlib.deflateRawSync(rawBuf);
+
+      const lfh = Buffer.alloc(30);
+      lfh.writeUInt32LE(0x04034b50, 0);
+      lfh.writeUInt16LE(20, 4);
+      lfh.writeUInt16LE(8, 8);
+      lfh.writeUInt32LE(compBuf.length, 18);
+      lfh.writeUInt32LE(rawBuf.length, 22);
+      lfh.writeUInt16LE(nameBuf.length, 26);
+
+      const cdfh = Buffer.alloc(46);
+      cdfh.writeUInt32LE(0x02014b50, 0);
+      cdfh.writeUInt16LE(20, 4);
+      cdfh.writeUInt16LE(20, 6);
+      cdfh.writeUInt16LE(8, 10);
+      cdfh.writeUInt32LE(compBuf.length, 20);
+      cdfh.writeUInt32LE(rawBuf.length, 24);
+      cdfh.writeUInt16LE(nameBuf.length, 28);
+      cdfh.writeUInt32LE(0, 42);
+
+      const eocd = Buffer.alloc(22);
+      eocd.writeUInt32LE(0x06054b50, 0);
+      eocd.writeUInt16LE(1, 8);
+      eocd.writeUInt16LE(1, 10);
+      const cdOffset = lfh.length + nameBuf.length + compBuf.length;
+      const cdSize = cdfh.length + nameBuf.length;
+      eocd.writeUInt32LE(cdSize, 12);
+      eocd.writeUInt32LE(cdOffset, 16);
+
+      return Buffer.concat([lfh, nameBuf, compBuf, cdfh, nameBuf, eocd]);
+    };
+
+    const caisoCsv = [
+      'INTERVALSTARTTIME_GMT,INTERVALENDTIME_GMT,OPR_DT,OPR_HR,NODE_ID_XML,NODE_ID,NODE,MARKET_RUN_ID,LMP_TYPE,XML_DATA_ITEM,PNODE_RESMRID,GRP_TYPE,POS,MW,GROUP',
+      '2026-12-08T01:00:00-00:00,2026-12-08T02:00:00-00:00,2026-12-08,1,TH_NP15_GEN-APND,TH_NP15_GEN-APND,TH_NP15_GEN-APND,DAM,LMP,LMP_PRC,TH_NP15_GEN-APND,ALL,1,47.82,1',
+    ].join('\n');
+    const caisoZip = buildSingleZip('caiso_lmp.csv', caisoCsv);
+
+    (axios as any).get = async (url: string) => {
+      if (url.includes('geocoding-api.open-meteo.com')) {
+        return { data: { results: [{ name: 'Chicago', country: 'United States', latitude: 41.8781, longitude: -87.6298 }] } };
+      }
+      if (url.includes('archive-api.open-meteo.com/v1/archive')) {
+        return {
+          data: {
+            daily: {
+              time: ['2024-07-01'],
+              temperature_2m_max: [27.4],
+              temperature_2m_min: [18.1],
+              precipitation_sum: [0.0],
+              weather_code: [1],
+            },
+          },
+        };
+      }
+      if (url.includes('oasis.caiso.com/oasisapi/SingleZip')) {
+        return { data: caisoZip };
+      }
+      if (url.includes('mempool.space/api/block-height/840000')) {
+        return { data: '0000000000000000000320283a032748cef8227873ff4872689bf23f1cda83a5' };
+      }
+      if (url.includes('mempool.space/api/v1/block/0000000000000000000320283a032748cef8227873ff4872689bf23f1cda83a5')) {
+        return {
+          data: {
+            height: 840000,
+            timestamp: 1713571767,
+            difficulty: 86388558925171.03,
+            extras: { totalFees: 3762583677 },
+          },
+        };
+      }
+      if (url.includes('coins.llama.fi/prices/historical/1713571767/coingecko:bitcoin')) {
+        return { data: { coins: { 'coingecko:bitcoin': { price: 63850 } } } };
+      }
+      if (url.includes('api.frankfurter.dev/v1/2024-06-15')) {
+        return { data: { base: 'USD', date: '2024-06-14', rates: { EUR: 0.9345, GBP: 0.788 } } };
+      }
+      if (url.includes('basketball/nba/scoreboard')) {
+        return {
+          data: {
+            events: [
+              {
+                name: 'Los Angeles Lakers at Phoenix Suns',
+                date: '2026-12-07T03:00Z',
+                competitions: [
+                  {
+                    status: { type: { state: 'post', completed: true, shortDetail: 'Final' } },
+                    competitors: [
+                      { homeAway: 'home', score: '112', team: { displayName: 'Phoenix Suns', shortDisplayName: 'Suns' } },
+                      { homeAway: 'away', score: '118', team: { displayName: 'Los Angeles Lakers', shortDisplayName: 'Lakers' } },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      }
+      if (url.includes('football/nfl/scoreboard')) {
+        return {
+          data: {
+            events: [
+              {
+                name: 'Los Angeles Rams vs Seattle Seahawks',
+                date: '2026-12-07T21:25Z',
+                competitions: [
+                  {
+                    status: { type: { state: 'post', completed: true, shortDetail: 'Final' } },
+                    competitors: [
+                      { homeAway: 'home', score: '24', team: { displayName: 'Los Angeles Rams', shortDisplayName: 'Rams' } },
+                      { homeAway: 'away', score: '21', team: { displayName: 'Seattle Seahawks', shortDisplayName: 'Seahawks' } },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      }
+      if (url.includes('site.api.espn.com')) {
+        return { data: { events: [], sports: [] } };
+      }
+      throw new Error(`Unexpected GET in upgrade regression test: ${url}`);
+    };
+
+    const era5Res = createMockRes();
+    await handleMinerWeatherForecast(createMockReq({ query: 'Chicago weather on 2024-07-01', location: 'Chicago', date: '2024-07-01' }), era5Res as any);
+    assert.strictEqual(era5Res.statusCode, 200);
+    assert.strictEqual(era5Res.body.source, 'open-meteo-era5-archive');
+    assert.strictEqual(era5Res.body.temp_max_c, 27.4);
+    assert.strictEqual(era5Res.body.temp_min_c, 18.1);
+
+    const caisoRes = createMockRes();
+    await handleMinerGridPowerPrice(createMockReq({ query: 'Current CAISO NP15 day ahead LMP', node_or_zone: 'NP15' }), caisoRes as any);
+    assert.strictEqual(caisoRes.statusCode, 200);
+    assert.strictEqual(caisoRes.body.source, 'caiso-oasis-live');
+    assert.strictEqual(caisoRes.body.lmp_usd_per_mwh, 47.82);
+
+    const hpHistRes = createMockRes();
+    await handleMinerHashprice(createMockReq({ query: 'Bitcoin hashprice at block 840000' }), hpHistRes as any);
+    assert.strictEqual(hpHistRes.statusCode, 200);
+    assert.strictEqual(hpHistRes.body.block_height, 840000);
+    assert.strictEqual(typeof hpHistRes.body.hashprice_sats_per_ph_day, 'number');
+    assert.ok(hpHistRes.body.hashprice_sats_per_ph_day > 0);
+    assert.ok(hpHistRes.body.hashprice_usd_per_ph_day > 0);
+
+    const sportsNbaRes = createMockRes();
+    await handleMinerSportsScore(createMockReq({ query: 'Los Angeles Lakers latest NBA score' }), sportsNbaRes as any);
+    assert.strictEqual(sportsNbaRes.statusCode, 200);
+    assert.strictEqual(sportsNbaRes.body.league, 'NBA');
+    assert.ok(sportsNbaRes.body.away_team.includes('Lakers'));
+    assert.strictEqual(typeof sportsNbaRes.body.home_score, 'number');
+    assert.strictEqual(sportsNbaRes.body.match_status, 'Final');
+
+    const histFxRes = createMockRes();
+    await handleMinerCurrencyExchange(createMockReq({ query: 'EUR/USD exchange rate on 2024-06-15' }), histFxRes as any);
+    assert.strictEqual(histFxRes.statusCode, 200);
+    assert.strictEqual(histFxRes.body.source, 'ecb-historical-2024-06-15');
+    assert.ok(Math.abs(histFxRes.body.rate - 1 / 0.9345) < 0.01);
+
+    console.log('   ✓ Verified ERA5 historical weather, CAISO OASIS ZIP LMP, block-height hashprice, Lakers NBA disambiguation, and historical FX.');
+  } finally {
+    (axios as any).get = origGet2;
   }
 
   console.log('--- All Weak-Intent Regression Tests Passed! ---\n');

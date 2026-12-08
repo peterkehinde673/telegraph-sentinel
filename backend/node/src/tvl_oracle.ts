@@ -7,8 +7,8 @@ import { findBenchmarkEntry } from './benchmark_database';
 import { extractRequestPayload, httpConfig, withDeadline } from './oracle_utils';
 
 const TVL_API_BASE = 'https://api.llama.fi';
-const TVL_CURRENT_TIMEOUT_MS = 3500;
-const TVL_HISTORY_TIMEOUT_MS = 1800;
+const TVL_CURRENT_TIMEOUT_MS = 1800;
+const TVL_HISTORY_TIMEOUT_MS = 1000;
 const TVL_CACHE_TTL_MS = 30_000;
 
 interface TvlPoint {
@@ -467,14 +467,34 @@ export async function fetchProtocolTvl(protocolInput: unknown): Promise<TvlResul
     const currentUrl = `${TVL_API_BASE}/tvl/${encodeURIComponent(slug)}`;
     const historyUrl = `${TVL_API_BASE}/protocol/${encodeURIComponent(slug)}`;
 
-    const [currentRes, historyRes] = await Promise.allSettled([
-      axios.get(currentUrl, { timeout: TVL_CURRENT_TIMEOUT_MS }),
-      withDeadline(
-        axios.get(historyUrl, { timeout: TVL_HISTORY_TIMEOUT_MS }).catch(() => null),
-        TVL_HISTORY_TIMEOUT_MS,
-        null as any,
-      ),
-    ]);
+    const histController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const abortTimer = histController
+      ? setTimeout(() => histController.abort(), TVL_HISTORY_TIMEOUT_MS)
+      : undefined;
+    if (abortTimer && typeof abortTimer.unref === 'function') abortTimer.unref();
+
+    let currentRes: PromiseSettledResult<any>;
+    let historyRes: PromiseSettledResult<any>;
+    try {
+      [currentRes, historyRes] = await Promise.allSettled([
+        axios.get(currentUrl, httpConfig(TVL_CURRENT_TIMEOUT_MS)),
+        withDeadline(
+          axios
+            .get(
+              historyUrl,
+              httpConfig(TVL_HISTORY_TIMEOUT_MS, {
+                maxContentLength: 2_500_000,
+                ...(histController ? { signal: histController.signal } : {}),
+              }),
+            )
+            .catch(() => null),
+          TVL_HISTORY_TIMEOUT_MS,
+          null as any,
+        ),
+      ]);
+    } finally {
+      if (abortTimer) clearTimeout(abortTimer);
+    }
 
     let currentValue: number = Number.NaN;
     if (currentRes.status === 'fulfilled') {

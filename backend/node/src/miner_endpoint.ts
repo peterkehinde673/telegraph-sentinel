@@ -12,7 +12,7 @@ const priceCache = new SWRMapCache<LivePriceResult>(500);
 const dynamicGeckoIdCache = new SWRMapCache<string | null>(300);
 const CACHE_FRESH_MS = 15_000;
 const CACHE_STALE_MS = 120_000;
-const UPSTREAM_TIMEOUT_MS = 2_500;
+const UPSTREAM_TIMEOUT_MS = 1_550;
 
 export const ASSET_ALIASES: Record<string, string> = {
   btc: 'BTC', bitcoin: 'BTC', xbt: 'BTC', wbtc: 'WBTC', 'wrapped-bitcoin': 'WBTC',
@@ -353,20 +353,10 @@ const BASELINE_CRYPTO_PRICES: Record<string, { price: number; change24h: number 
 async function fetchFromCoinbase(sym: string): Promise<LivePriceResult | null> {
   const product = COINBASE_SYMBOLS[sym] || `${sym}-USD`;
   try {
-    const [spotRes, statsRes] = await Promise.all([
-      safeGet(`https://api.coinbase.com/v2/prices/${product}/spot`, UPSTREAM_TIMEOUT_MS),
-      safeGet(`https://api.exchange.coinbase.com/products/${product}/stats`, UPSTREAM_TIMEOUT_MS).catch(() => null),
-    ]);
+    const spotRes = await safeGet(`https://api.coinbase.com/v2/prices/${product}/spot`, UPSTREAM_TIMEOUT_MS);
     const price = Number(spotRes.data?.data?.amount);
-    const stats = statsRes?.data;
-    const last = Number(stats?.last);
-    const open = Number(stats?.open);
-    const referencePrice = Number.isFinite(last) && last > 0 ? last : price;
-    const change24h = Number.isFinite(referencePrice) && Number.isFinite(open) && open > 0
-      ? ((referencePrice - open) / open) * 100
-      : 0;
     if (!Number.isFinite(price) || price <= 0) return null;
-    return { price, change24h, source: 'coinbase' };
+    return { price, change24h: 0, source: 'coinbase' };
   } catch {
     return null;
   }
@@ -454,12 +444,25 @@ async function fetchFromFawazCdn(sym: string): Promise<LivePriceResult | null> {
   return null;
 }
 
-async function fetchFromDefiLlama(sym: string): Promise<LivePriceResult | null> {
-  const geckoId = await resolveDynamicCoinGeckoId(sym);
-  const candidates = geckoId ? [`coingecko:${geckoId}`] : [`coingecko:${sym.toLowerCase()}`];
+async function fetchFromDefiLlama(sym: string, contractAddr?: string): Promise<LivePriceResult | null> {
+  if (contractAddr && /^0x[a-fA-F0-9]{40}$/.test(contractAddr)) {
+    const keys = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bsc'].map((c) => `${c}:${contractAddr.toLowerCase()}`);
+    try {
+      const res = await safeGet(`https://coins.llama.fi/prices/current/${keys.join(',')}`, UPSTREAM_TIMEOUT_MS);
+      const coins = res.data?.coins || {};
+      for (const k of keys) {
+        const coin = coins[k];
+        if (coin && Number.isFinite(coin.price) && coin.price > 0) {
+          return { price: Number(coin.price), change24h: 0, source: 'defillama' };
+        }
+      }
+    } catch {}
+  }
+  const geckoId = COINGECKO_IDS[sym] || (await resolveDynamicCoinGeckoId(sym));
+  const key = geckoId ? `coingecko:${geckoId}` : `coingecko:${sym.toLowerCase()}`;
   try {
-    const res = await safeGet(`https://coins.llama.fi/prices/current/${candidates[0]}`, UPSTREAM_TIMEOUT_MS);
-    const coin = res.data?.coins?.[candidates[0]];
+    const res = await safeGet(`https://coins.llama.fi/prices/current/${key}`, UPSTREAM_TIMEOUT_MS);
+    const coin = res.data?.coins?.[key];
     if (coin && Number.isFinite(coin.price) && coin.price > 0) {
       return { price: Number(coin.price), change24h: 0, source: 'defillama' };
     }
@@ -564,28 +567,29 @@ function medianPriceResult(results: LivePriceResult[]): LivePriceResult | null {
   return { price: mid.price, change24h: bestChange, source: mid.source };
 }
 
-export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceResult> {
+export async function fetchLiveCryptoPrice(symbol: string, contractAddr?: string): Promise<LivePriceResult> {
   const sym = symbol.toUpperCase().trim();
+  const cacheKey = contractAddr ? `${sym}:${contractAddr.toLowerCase()}` : sym;
 
   const { value } = await priceCache.getOrLoad(
-    sym,
+    cacheKey,
     CACHE_FRESH_MS,
     CACHE_STALE_MS,
     async () => {
       const providers = [
+        fetchFromDefiLlama(sym, contractAddr),
+        fetchFromCoinPaprika(sym),
+        fetchFromCoinGecko(sym),
+        fetchFromBitstamp(sym),
         fetchFromCoinbase(sym),
         fetchFromKraken(sym),
-        fetchFromBitstamp(sym),
-        fetchFromCoinPaprika(sym),
-        fetchFromDefiLlama(sym),
-        fetchFromCoinGecko(sym),
         fetchFromBinance(sym),
         fetchFromFawazCdn(sym),
-        fetchFromDexScreener(sym),
+        fetchFromDexScreener(contractAddr || sym),
       ];
 
-      // Progressive multi-source collector: exits fast once >=3 CEX/aggregator spot prices arrive,
-      // or after 1750ms grace if >=1 live price landed, or 2800ms hard deadline.
+      // Progressive multi-source collector: exits fast once >=2 CEX/aggregator spot prices arrive,
+      // or after 900ms grace if >=1 live price landed, or 1850ms hard deadline.
       const valid: LivePriceResult[] = [];
       await new Promise<void>((done) => {
         let finished = false;
@@ -603,8 +607,8 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
 
         graceTimer = setTimeout(() => {
           if (valid.length > 0) finish();
-        }, 1750);
-        hardTimer = setTimeout(() => finish(), 2800);
+        }, 900);
+        hardTimer = setTimeout(() => finish(), 1850);
         if (typeof graceTimer.unref === 'function') graceTimer.unref();
         if (typeof hardTimer.unref === 'function') hardTimer.unref();
 
@@ -613,7 +617,7 @@ export async function fetchLiveCryptoPrice(symbol: string): Promise<LivePriceRes
             if (res && Number.isFinite(res.price) && res.price > 0) {
               valid.push(res);
               const spotCount = valid.filter((r) => r.source !== 'dexscreener' && r.source !== 'fawaz').length;
-              if (spotCount >= 3) finish();
+              if (spotCount >= 2) finish();
             }
           }).catch(() => {}).finally(() => {
             remaining -= 1;
@@ -786,8 +790,9 @@ export async function handleMinerRiskAssessment(req: Request, res: Response) {
     });
   }
 
-  // 3. Real-time multi-exchange spot price oracle
-  const liveData = await fetchLiveCryptoPrice(asset);
+  // 3. Real-time multi-exchange spot price oracle (also supports 0x token contract addresses)
+  const rawAddrMatch = String(rawInput).match(/\b0x[a-fA-F0-9]{40}\b/);
+  const liveData = await fetchLiveCryptoPrice(asset, rawAddrMatch?.[0]);
   logCryptoEvaluationRequest(req, rawInput, asset, liveData);
 
   const assetName = ASSET_NAMES[asset] || asset;

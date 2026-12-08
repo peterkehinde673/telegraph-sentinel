@@ -1614,6 +1614,8 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
   if (amtMatch) {
     const parsedAmt = parseFloat(amtMatch[1].replace(/,/g, ''));
     if (parsedAmt > 0) amount = parsedAmt;
+  } else if (/\b(?:rate|exchange\s+rate|fx\s+rate)\b/i.test(text) && !/\bconvert\b/i.test(text)) {
+    amount = 1;
   }
 
   let normPhrase = lower;
@@ -1681,61 +1683,80 @@ export function extractCurrenciesAndAmount(raw: unknown): { from: string; to: st
   return { from: fromCurr, to: toCurr, amount };
 }
 
-const fxCache = new SWRMapCache<{ rates: Record<string, number>; live: boolean; source: string }>(4);
+function extractHistoricalFxDateIso(query: string): string | null {
+  const iso = query.match(/\b((?:19|20)\d{2})-(\d{2})-(\d{2})\b/);
+  if (iso) {
+    const candidate = `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const ts = Date.parse(`${candidate}T00:00:00Z`);
+    if (Number.isFinite(ts) && ts < Date.now() - 36 * 3_600_000) return candidate;
+  }
+  const months: Record<string, string> = {
+    january: '01', jan: '01', february: '02', feb: '02', march: '03', mar: '03',
+    april: '04', apr: '04', may: '05', june: '06', jun: '06', july: '07', jul: '07',
+    august: '08', aug: '08', september: '09', sep: '09', sept: '09',
+    october: '10', oct: '10', november: '11', nov: '11', december: '12', dec: '12',
+  };
+  const mdy = query.match(/\b([A-Za-z]+)\s+(\d{1,2}),?\s+((?:19|20)\d{2})\b/);
+  if (mdy && months[mdy[1].toLowerCase()]) {
+    const candidate = `${mdy[3]}-${months[mdy[1].toLowerCase()]}-${mdy[2].padStart(2, '0')}`;
+    const ts = Date.parse(`${candidate}T00:00:00Z`);
+    if (Number.isFinite(ts) && ts < Date.now() - 36 * 3_600_000) return candidate;
+  }
+  const dmy = query.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+((?:19|20)\d{2})\b/);
+  if (dmy && months[dmy[2].toLowerCase()]) {
+    const candidate = `${dmy[3]}-${months[dmy[2].toLowerCase()]}-${dmy[1].padStart(2, '0')}`;
+    const ts = Date.parse(`${candidate}T00:00:00Z`);
+    if (Number.isFinite(ts) && ts < Date.now() - 36 * 3_600_000) return candidate;
+  }
+  return null;
+}
 
-async function getLiveEcbRates(): Promise<{ rates: Record<string, number>; live: boolean; source: string }> {
+const fxCache = new SWRMapCache<{ rates: Record<string, number>; live: boolean; source: string }>(32);
+
+async function getLiveEcbRates(dateIso: string | null = null): Promise<{ rates: Record<string, number>; live: boolean; source: string }> {
+  const cacheKey = dateIso ? `fx_hist_${dateIso}` : 'usd_fx_rates';
+  const freshMs = dateIso ? 21_600_000 : 1_800_000;
   const { value } = await fxCache.getOrLoad(
-    'usd_fx_rates',
-    1_800_000,
-    21_600_000,
+    cacheKey,
+    freshMs,
+    43_200_000,
     async () => {
       try {
-        const work = Promise.allSettled([
-          safeGet('https://open.er-api.com/v6/latest/USD', 2100),
-          safeGet('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json', 2100),
-          safeGet('https://api.frankfurter.dev/v1/latest?base=USD', 2100),
-          safeGet('https://api.frankfurter.app/latest?from=USD', 2100),
-        ]);
+        const fawazUrl = dateIso
+          ? `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateIso}/v1/currencies/usd.min.json`
+          : 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json';
+        const frankDevUrl = dateIso
+          ? `https://api.frankfurter.dev/v1/${dateIso}?base=USD`
+          : 'https://api.frankfurter.dev/v1/latest?base=USD';
 
-        const settled = await withDeadline(work, 2300, [] as PromiseSettledResult<any>[]);
-        const [erRes, fawazRes, frankDevRes, frankAppRes] = settled;
+        const parseFxPayload = (r: any, srcName: string): { rates: Record<string, number>; source: string } => {
+          const rawMap = r?.data?.usd || r?.data?.rates;
+          if (!rawMap || typeof rawMap !== 'object') throw new Error('missing rates');
+          const out: Record<string, number> = { ...DEFAULT_FX_RATES };
+          for (const [k, v] of Object.entries(rawMap)) {
+            const num = Number(v);
+            if (Number.isFinite(num) && num > 0) out[k.toUpperCase()] = num;
+          }
+          out.USD = 1.0;
+          return { rates: out, source: srcName };
+        };
 
-        const merged: Record<string, number> = { ...DEFAULT_FX_RATES };
-        let gotLive = false;
-        let source = 'ecb-reference-table';
-
-        if (fawazRes && fawazRes.status === 'fulfilled' && fawazRes.value.data?.usd) {
-          for (const [k, v] of Object.entries(fawazRes.value.data.usd)) {
-            const num = Number(v);
-            if (Number.isFinite(num) && num > 0) merged[k.toUpperCase()] = num;
-          }
-          gotLive = true;
-          source = 'fawaz-fx-live';
-        }
-        if (erRes && erRes.status === 'fulfilled' && erRes.value.data?.rates) {
-          for (const [k, v] of Object.entries(erRes.value.data.rates)) {
-            const num = Number(v);
-            if (Number.isFinite(num) && num > 0) merged[k.toUpperCase()] = num;
-          }
-          gotLive = true;
-          source = 'open-er-api-live';
-        }
-        const frank = (frankDevRes && frankDevRes.status === 'fulfilled' && frankDevRes.value.data?.rates)
-          ? frankDevRes.value.data.rates
-          : (frankAppRes && frankAppRes.status === 'fulfilled' && frankAppRes.value.data?.rates)
-            ? frankAppRes.value.data.rates
-            : null;
-        if (frank) {
-          for (const [k, v] of Object.entries(frank)) {
-            const num = Number(v);
-            if (Number.isFinite(num) && num > 0) merged[k.toUpperCase()] = num;
-          }
-          gotLive = true;
-          source = erRes?.status === 'fulfilled' ? 'ecb+open-er-api-live' : 'ecb-frankfurter-live';
+        const tasks = [
+          safeGet(frankDevUrl, 1300).then((r) => parseFxPayload(r, dateIso ? `ecb-historical-${dateIso}` : 'ecb-frankfurter-live')),
+          safeGet(fawazUrl, 1300).then((r) => parseFxPayload(r, dateIso ? `fawaz-fx-${dateIso}` : 'fawaz-fx-live')),
+        ];
+        if (!dateIso) {
+          tasks.push(
+            safeGet('https://open.er-api.com/v6/latest/USD', 1300).then((r) => parseFxPayload(r, 'open-er-api-live')),
+            safeGet('https://api.frankfurter.app/latest?from=USD', 1300).then((r) => parseFxPayload(r, 'ecb-frankfurter-live')),
+          );
         }
 
-        merged.USD = 1.0;
-        return { rates: merged, live: gotLive, source };
+        const fast = await withDeadline(Promise.any(tasks).catch(() => null), 1450, null);
+        if (fast) {
+          return { rates: fast.rates, live: true, source: fast.source };
+        }
+        return { rates: DEFAULT_FX_RATES, live: false, source: 'ecb-reference-table' };
       } catch {
         return { rates: DEFAULT_FX_RATES, live: false, source: 'ecb-reference-table' };
       }
@@ -1826,7 +1847,8 @@ export async function handleMinerCurrencyExchange(req: Request, res: Response) {
     rate = 1.0;
     convertedAmount = amount;
   } else {
-    const { rates: liveRates, live, source: liveFxSource } = await getLiveEcbRates();
+    const histDate = extractHistoricalFxDateIso(queryText);
+    const { rates: liveRates, live, source: liveFxSource } = await getLiveEcbRates(histDate);
     const fromBase = liveRates[fromCurr] || DEFAULT_FX_RATES[fromCurr];
     const toBase = liveRates[toCurr] || DEFAULT_FX_RATES[toCurr];
     if (!fromBase || !toBase) {
