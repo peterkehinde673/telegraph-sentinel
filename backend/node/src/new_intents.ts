@@ -1865,9 +1865,10 @@ export async function handleMinerGridPowerPrice(req: Request, res: Response) {
     }
   }
 
+  const explicitInterval = String(ctx.getField('interval_start') || '').trim();
   const queryLower = rawQuery.toLowerCase();
   const caisoNode = resolveCaisoNode(rawQuery, ctx.getField('node_or_zone', 'node'));
-  const targetDate = extractPastIsoDate(rawQuery, ctx.getField('date'));
+  const targetDate = extractPastIsoDate(rawQuery, ctx.getField('date', 'interval_start'));
 
   if (caisoNode) {
     const caisoKey = `caiso:${caisoNode}:${targetDate || 'latest'}`;
@@ -1890,7 +1891,7 @@ export async function handleMinerGridPowerPrice(req: Request, res: Response) {
           const itemIdx = header.indexOf('XML_DATA_ITEM');
           const mwIdx = header.indexOf('MW');
           const startIdx = header.indexOf('INTERVALSTARTTIME_GMT');
-          const hrMatch = rawQuery.match(/\b(\d{2}):00\b/);
+          const hrMatch = `${rawQuery} ${explicitInterval}`.match(/\b(\d{2}):00\b/) || explicitInterval.match(/T(\d{2}):\d{2}/);
           const lmpRows = lines.slice(1).map((l) => l.split(',')).filter((c) => c[itemIdx] === 'LMP_PRC' && Number.isFinite(Number(c[mwIdx])));
           const chosenRow = (hrMatch ? lmpRows.find((c) => (c[startIdx] || '').includes(`T${hrMatch[1]}:`)) : null) || lmpRows[lmpRows.length - 1];
           if (!chosenRow) throw new Error('missing caiso LMP_PRC row');
@@ -3453,7 +3454,7 @@ async function fetchLatestCompletedTeamMatch(team: EspnTeamRef): Promise<LiveSpo
 
 export async function handleMinerSportsScore(req: Request, res: Response): Promise<any> {
   const ctx = extractRequestPayload(req);
-  const queryStr = String(ctx.getField('query', 'question', 'prompt', 'fixture', 'q') || ctx.promptText || '').trim();
+  const queryStr = String(ctx.getField('game', 'query', 'question', 'prompt', 'fixture', 'q') || ctx.promptText || '').trim();
   const nowIso = new Date().toISOString();
 
   if (ctx.isBench) {

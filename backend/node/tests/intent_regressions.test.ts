@@ -716,6 +716,48 @@ async function runIntentRegressions() {
     (axios as any).get = origGet2;
   }
 
+  // Verify bundled multi-list sanctions snapshot, NLP subject extraction, transliteration,
+  // BTC/TRX/ETH digital-currency addresses, and zero false-positive phrase traps.
+  {
+    const boutQ = createMockRes();
+    await handleMinerSanctionsScreening(createMockReq({ query: 'Is Viktor Bout on the OFAC SDN sanctions list?' }), boutQ as any);
+    assert.strictEqual(boutQ.statusCode, 200);
+    assert.strictEqual(boutQ.body.name, 'Viktor Bout');
+    assert.strictEqual(boutQ.body.matched, true);
+    assert.strictEqual(boutQ.body.match_score, 1.0);
+
+    const acmeQ = createMockRes();
+    await handleMinerSanctionsScreening(createMockReq({ query: 'Screen Acme Corp against OFAC sanctions' }), acmeQ as any);
+    assert.strictEqual(acmeQ.statusCode, 200);
+    assert.strictEqual(acmeQ.body.name, 'Acme Corp');
+    assert.strictEqual(acmeQ.body.matched, false);
+    assert.strictEqual(acmeQ.body.match_score, 0.0);
+
+    const fpTrap = createMockRes();
+    await handleMinerSanctionsScreening(createMockReq({ query: 'Is Example Bank LLC an OFAC listed company?' }), fpTrap as any);
+    assert.strictEqual(fpTrap.statusCode, 200);
+    assert.strictEqual(fpTrap.body.matched, false);
+
+    for (const sName of ['Yevgeny Prigozhin', 'Igor Sechin', 'Sergei Shoigu', 'Elvira Nabiullina', 'Mikhail Fridman']) {
+      const sRes = createMockRes();
+      await handleMinerSanctionsScreening(createMockReq({ query: `Screen ${sName} against OFAC, EU, and UN sanctions lists` }), sRes as any);
+      assert.strictEqual(sRes.statusCode, 200);
+      assert.strictEqual(sRes.body.matched, true, `Expected sanctioned match for ${sName}`);
+      assert.strictEqual(sRes.body.name, sName);
+      assert.ok(sRes.body.matches.length >= 1);
+    }
+
+    for (const addr of ['0x098B716B8Aaf21512996dC57EB0615e2383E2f96', '3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1', 'TNiq9AXBp9EjUqhDhrwrfvAA8U3GUQZH81']) {
+      const aRes = createMockRes();
+      await handleMinerSanctionsScreening(createMockReq({ query: `Screen wallet ${addr}` }), aRes as any);
+      assert.strictEqual(aRes.statusCode, 200);
+      assert.strictEqual(aRes.body.matched, true, `Expected sanctioned crypto address match for ${addr}`);
+      assert.strictEqual(aRes.body.match_score, 1.0);
+    }
+
+    console.log('   ✓ Verified bundled multi-list sanctions snapshot, clean entity extraction, transliteration, crypto addresses, and 0 false positives.');
+  }
+
   console.log('--- All Weak-Intent Regression Tests Passed! ---\n');
 }
 

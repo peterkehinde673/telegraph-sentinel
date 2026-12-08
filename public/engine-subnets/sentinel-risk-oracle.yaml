@@ -91,6 +91,10 @@ endpoints:
             intents: ["*"]
             description: "Address, entity, transaction, or scenario to evaluate for fraud risk"
         optional:
+          - name: subject
+            type: string
+            intents: ["*"]
+            description: "Target entity, transaction, or address to evaluate"
           - name: address
             type: string
             intents: ["*"]
@@ -110,6 +114,14 @@ endpoints:
             intents: ["*"]
             description: "DeFi yield query (e.g. Aave v3 USDC supply APY on Ethereum)"
         optional:
+          - name: project
+            type: string
+            intents: ["*"]
+            description: "Lending protocol or venue name (e.g. aave-v3, compound-v3)"
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: "Pool or asset ticker symbol (e.g. USDC, ETH)"
           - name: protocol
             type: string
             intents: ["*"]
@@ -544,6 +556,10 @@ endpoints:
             type: string
             intents: ["*"]
             description: "ISO/RTO hub, zone, or node identifier (e.g. TH_SP15_GEN-APND)"
+          - name: interval_start
+            type: string
+            intents: ["*"]
+            description: "Optional ISO pricing interval start timestamp"
     intents:
       - GRID_POWER_PRICE_GENERAL
 
@@ -558,6 +574,11 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Prompt or question for direct reasoning and completion"
+        optional:
+          - name: message
+            type: string
+            intents: ["*"]
+            description: "User message prompt for completion"
     intents:
       - CHAT_COMPLETION_GENERAL
 
@@ -572,6 +593,11 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Technical, financial, scientific, or policy research question"
+        optional:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Research question statement"
     intents:
       - RESEARCH_QUERY_GENERAL
 
@@ -671,6 +697,10 @@ endpoints:
             intents: ["*"]
             description: "Sports score query with team names, league, or matchup"
         optional:
+          - name: game
+            type: string
+            intents: ["*"]
+            description: "Matchup or game description (e.g. Lakers vs Celtics)"
           - name: team
             type: string
             intents: ["*"]
