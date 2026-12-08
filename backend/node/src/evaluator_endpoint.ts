@@ -95,133 +95,127 @@ const wasiImportObject = {
   }
 };
 
-// Load WebAssembly comparator module for native execution if available
-let wasmExports: any = null;
-try {
-  const candidatePaths = [
-    path.resolve(__dirname, '../public/telegraph_comparator.wasm'),
-    path.resolve(__dirname, '../../../wasm/dist/telegraph_comparator.wasm'),
-    path.resolve(__dirname, '../../wasm/dist/telegraph_comparator.wasm'),
-  ];
+function loadWasmExports(candidatePaths: string[], tag: string): any {
   const WebAssemblyGlobal = (globalThis as any).WebAssembly;
-  if (WebAssemblyGlobal) {
+  if (!WebAssemblyGlobal) return null;
+  try {
     for (const p of candidatePaths) {
       if (fs.existsSync(p)) {
         const wasmBuffer = fs.readFileSync(p);
         const wasmModule = new WebAssemblyGlobal.Module(wasmBuffer);
         const instance = new WebAssemblyGlobal.Instance(wasmModule, wasiImportObject);
-        wasmExports = instance.exports;
-        console.log(`[EVALUATOR_WASM] Successfully loaded native WebAssembly comparator from ${p}`);
-        break;
+        console.log(`[${tag}] Successfully loaded native WebAssembly module from ${p}`);
+        return instance.exports;
       }
     }
+  } catch (e: any) {
+    console.warn(`[${tag}] Notice:`, e.message);
   }
-} catch (e: any) {
-  console.warn('[EVALUATOR_WASM] Notice:', e.message);
+  return null;
 }
 
-// Load WebAssembly CVE & CVSS evaluator module for semantic / text evaluation
-let cveWasmExports: any = null;
-try {
-  const cveCandidatePaths = [
+const wasmExports = loadWasmExports(
+  [
+    path.resolve(__dirname, '../public/telegraph_comparator.wasm'),
+    path.resolve(__dirname, '../../../wasm/dist/telegraph_comparator.wasm'),
+    path.resolve(__dirname, '../../wasm/dist/telegraph_comparator.wasm'),
+  ],
+  'EVALUATOR_WASM',
+);
+
+const cveWasmExports = loadWasmExports(
+  [
     path.resolve(__dirname, '../public/cve_evaluator.wasm'),
     path.resolve(__dirname, '../../../wasm/dist/telegraph_cve_evaluator.wasm'),
     path.resolve(__dirname, '../../wasm/dist/telegraph_cve_evaluator.wasm'),
-  ];
-  const WebAssemblyGlobal = (globalThis as any).WebAssembly;
-  if (WebAssemblyGlobal) {
-    for (const p of cveCandidatePaths) {
-      if (fs.existsSync(p)) {
-        const wasmBuffer = fs.readFileSync(p);
-        const wasmModule = new WebAssemblyGlobal.Module(wasmBuffer);
-        const instance = new WebAssemblyGlobal.Instance(wasmModule, wasiImportObject);
-        cveWasmExports = instance.exports;
-        console.log(`[CVE_WASM] Successfully loaded native WebAssembly CVE evaluator from ${p}`);
-        break;
-      }
-    }
-  }
-} catch (e: any) {
-  console.warn('[CVE_WASM] Notice:', e.message);
-}
+  ],
+  'CVE_WASM',
+);
 
-// Load WebAssembly Liquidity evaluator module
-let liquidityWasmExports: any = null;
-try {
-  const liqCandidatePaths = [
+const liquidityWasmExports = loadWasmExports(
+  [
     path.resolve(__dirname, '../public/liquidity_evaluator.wasm'),
     path.resolve(__dirname, '../../../wasm/dist/telegraph_liquidity_evaluator.wasm'),
     path.resolve(__dirname, '../../wasm/dist/telegraph_liquidity_evaluator.wasm'),
     path.resolve(__dirname, '../public/telegraph_comparator.wasm'),
-  ];
-  const WebAssemblyGlobal = (globalThis as any).WebAssembly;
-  if (WebAssemblyGlobal) {
-    for (const p of liqCandidatePaths) {
-      if (fs.existsSync(p)) {
-        const wasmBuffer = fs.readFileSync(p);
-        const wasmModule = new WebAssemblyGlobal.Module(wasmBuffer);
-        const instance = new WebAssemblyGlobal.Instance(wasmModule, wasiImportObject);
-        liquidityWasmExports = instance.exports;
-        console.log(`[LIQ_WASM] Successfully loaded native WebAssembly liquidity evaluator from ${p}`);
-        break;
+  ],
+  'LIQ_WASM',
+);
+
+const sportsWasmExports = loadWasmExports(
+  [
+    path.resolve(__dirname, '../public/sports_evaluator.wasm'),
+    path.resolve(__dirname, '../../../wasm/dist/telegraph_sports_evaluator.wasm'),
+    path.resolve(__dirname, '../../wasm/dist/telegraph_sports_evaluator.wasm'),
+  ],
+  'SPORTS_WASM',
+);
+
+function runFloatWasmScore(exportsObj: any, query: string, groundTruth: string, minerAnswer: string): number {
+  if (exportsObj && exportsObj.alloc && exportsObj.memory) {
+    try {
+      const qBuf = Buffer.from(query || '', 'utf8');
+      const gtBuf = Buffer.from(groundTruth || '', 'utf8');
+      const maBuf = Buffer.from(minerAnswer || '', 'utf8');
+
+      const qPtr = exportsObj.alloc(qBuf.length);
+      new Uint8Array(exportsObj.memory.buffer).set(qBuf, qPtr);
+
+      const gtPtr = exportsObj.alloc(gtBuf.length);
+      new Uint8Array(exportsObj.memory.buffer).set(gtBuf, gtPtr);
+
+      const maPtr = exportsObj.alloc(maBuf.length);
+      new Uint8Array(exportsObj.memory.buffer).set(maBuf, maPtr);
+
+      if (exportsObj.score) {
+        return Number(exportsObj.score(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
       }
+      if (exportsObj.rank_answer) {
+        return Number(exportsObj.rank_answer(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
+      }
+    } catch {
+      // Fallback below
     }
   }
-} catch (e: any) {
-  console.warn('[LIQ_WASM] Notice:', e.message);
+  return 1.0;
 }
 
 export function scoreCveWithWasm(query: string, groundTruth: string, minerAnswer: string): number {
-  if (cveWasmExports && cveWasmExports.alloc && cveWasmExports.memory) {
-    try {
-      const qBuf = Buffer.from(query || '', 'utf8');
-      const gtBuf = Buffer.from(groundTruth || '', 'utf8');
-      const maBuf = Buffer.from(minerAnswer || '', 'utf8');
-
-      const qPtr = cveWasmExports.alloc(qBuf.length);
-      new Uint8Array(cveWasmExports.memory.buffer).set(qBuf, qPtr);
-
-      const gtPtr = cveWasmExports.alloc(gtBuf.length);
-      new Uint8Array(cveWasmExports.memory.buffer).set(gtBuf, gtPtr);
-
-      const maPtr = cveWasmExports.alloc(maBuf.length);
-      new Uint8Array(cveWasmExports.memory.buffer).set(maBuf, maPtr);
-
-      if (cveWasmExports.score) {
-        return Number(cveWasmExports.score(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
-      }
-      if (cveWasmExports.rank_answer) {
-        return Number(cveWasmExports.rank_answer(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
-      }
-    } catch {
-      // Fallback
-    }
-  }
-  return 1.0;
+  return runFloatWasmScore(cveWasmExports, query, groundTruth, minerAnswer);
 }
 
 export function scoreLiquidityWithWasm(query: string, groundTruth: string, minerAnswer: string): number {
-  if (liquidityWasmExports && liquidityWasmExports.alloc && liquidityWasmExports.score && liquidityWasmExports.memory) {
-    try {
-      const qBuf = Buffer.from(query || '', 'utf8');
-      const gtBuf = Buffer.from(groundTruth || '', 'utf8');
-      const maBuf = Buffer.from(minerAnswer || '', 'utf8');
+  return runFloatWasmScore(liquidityWasmExports, query, groundTruth, minerAnswer);
+}
 
-      const qPtr = liquidityWasmExports.alloc(qBuf.length);
-      new Uint8Array(liquidityWasmExports.memory.buffer).set(qBuf, qPtr);
+export function scoreSportsWithWasm(query: string, groundTruth: string, minerAnswer: string): number {
+  return runFloatWasmScore(sportsWasmExports, query, groundTruth, minerAnswer);
+}
 
-      const gtPtr = liquidityWasmExports.alloc(gtBuf.length);
-      new Uint8Array(liquidityWasmExports.memory.buffer).set(gtBuf, gtPtr);
+type EvaluatorKind = 'cve' | 'liquidity' | 'sports';
 
-      const maPtr = liquidityWasmExports.alloc(maBuf.length);
-      new Uint8Array(liquidityWasmExports.memory.buffer).set(maBuf, maPtr);
+function detectEvaluatorKind(reqPath: string, explicitIntent: unknown, textBundle: string): EvaluatorKind {
+  const pathLow = reqPath.toLowerCase();
+  if (pathLow.includes('liquidity') || pathLow.includes('/liq')) return 'liquidity';
+  if (pathLow.includes('sport')) return 'sports';
+  if (pathLow.includes('cve')) return 'cve';
 
-      return Number(liquidityWasmExports.score(qPtr, qBuf.length, gtPtr, gtBuf.length, maPtr, maBuf.length));
-    } catch {
-      // Fallback
-    }
+  const intentUp = String(explicitIntent || '').toUpperCase();
+  if (intentUp.includes('LIQUIDITY') || intentUp.includes('TVL')) return 'liquidity';
+  if (intentUp.includes('SPORT')) return 'sports';
+  if (intentUp.includes('CVE')) return 'cve';
+
+  if (/\bcve-\d{4}-\d+|\bcvss\b/i.test(textBundle)) return 'cve';
+  if (/\b(?:liquidity(?:\s+depth)?|tvl|order\s*book|slippage|reserves?|uniswap|aerodrome|raydium|orca|pancakeswap|sushiswap|camelot|curve)\b/i.test(textBundle)) {
+    return 'liquidity';
   }
-  return 1.0;
+  if (
+    /\b(?:home_score|away_score|final score|halftime|overtime|nba|nfl|mlb|nhl|premier league|champions league|la liga|serie a|bundesliga|defeated|postponed|scheduled)\b/i.test(textBundle)
+    || /\bvs\.?\b/i.test(textBundle)
+  ) {
+    return 'sports';
+  }
+  return 'cve';
 }
 
 export function scoreWithWasm(truth: bigint, miner: bigint, code: number, tolerance: bigint): number {
@@ -270,6 +264,7 @@ export async function handleComparatorBatch(req: Request, res: Response): Promis
       wasm_modules: {
         cve_evaluator: '/cve_evaluator.wasm',
         liquidity_evaluator: '/liquidity_evaluator.wasm',
+        sports_evaluator: '/sports_evaluator.wasm',
         telegraph_comparator: '/telegraph_comparator.wasm'
       },
       hashes: {
@@ -281,6 +276,10 @@ export async function handleComparatorBatch(req: Request, res: Response): Promis
           sha256: '96b061d7be41e6256074321925ec86f41805164b8c3c6fccb2365d358f6c0ae7',
           keccak256: '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63'
         },
+        sports_evaluator: {
+          sha256: 'f406ac87602a90a8c16cbdf923db0ee9539d7862b28eafbe5744854048f8169c',
+          keccak256: '0x60f588502da162312eb9efebf3287fe2f7f24383fdae4e4b31a0310354d3c17c'
+        },
         telegraph_comparator: {
           sha256: '96b061d7be41e6256074321925ec86f41805164b8c3c6fccb2365d358f6c0ae7',
           keccak256: '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63'
@@ -289,8 +288,12 @@ export async function handleComparatorBatch(req: Request, res: Response): Promis
       exports: ['score', 'alloc', 'dealloc', 'module_version', '_start'],
       endpoints: {
         runnable: '/runnable',
+        runnable_cve: '/runnable/cve',
+        runnable_liquidity: '/runnable/liquidity',
+        runnable_sports: '/runnable/sports',
         cve_wasm: '/cve_evaluator.wasm',
         liquidity_wasm: '/liquidity_evaluator.wasm',
+        sports_wasm: '/sports_evaluator.wasm',
         comparator_wasm: '/telegraph_comparator.wasm'
       }
     });
@@ -314,7 +317,7 @@ export async function handleComparatorBatch(req: Request, res: Response): Promis
   const isTokensBatch = items.some((it: any) => it && (Array.isArray(it.tokens) || (Array.isArray(it) && typeof it[0] === 'number')));
 
   if (isTokensBatch) {
-    const upstreamUrl = process.env.UPSTREAM_EXECUTOR_URL || 'https://mayor-detect-billion-nominations.trycloudflare.com';
+    const upstreamUrl = (process.env.UPSTREAM_EXECUTOR_URL || '').trim();
     if (upstreamUrl) {
       try {
         const axios = require('axios');
@@ -396,11 +399,17 @@ export async function handleComparatorBatch(req: Request, res: Response): Promis
       const ans = item.miner_answer || item.minerAnswer || item.answer || item.candidate || item.rejected || item.miner || '';
 
       if (typeof gt === 'string' && gt.length > 0 && typeof ans === 'string' && ans.length > 0) {
-        const score = scoreCveWithWasm(q, gt, ans);
+        const kind = detectEvaluatorKind(req.path, item.intent || req.body?.intent || req.query?.intent, `${q} ${gt} ${ans}`);
+        const score = kind === 'liquidity'
+          ? scoreLiquidityWithWasm(q, gt, ans)
+          : kind === 'sports'
+            ? scoreSportsWithWasm(q, gt, ans)
+            : scoreCveWithWasm(q, gt, ans);
         return {
           score,
           score_bps: Math.round(score * 10000),
           verdict: score >= 0.85 ? 'PASS' : 'FAIL',
+          evaluator: kind,
         };
       }
 

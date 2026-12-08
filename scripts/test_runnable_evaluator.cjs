@@ -216,16 +216,91 @@ async function testRunnableEndpoint() {
     console.log('  Downloaded /liquidity_evaluator.wasm size:', liqBuf.length, 'bytes');
     console.log('  Downloaded /liquidity_evaluator.wasm keccak256:', liqHash);
 
+    const resSportsWasm = await fetch(`${baseUrl}/sports_evaluator.wasm`);
+    const sportsBuf = Buffer.from(await resSportsWasm.arrayBuffer());
+    const sportsHash = ethers.keccak256(sportsBuf);
+    console.log('  Downloaded /sports_evaluator.wasm size:', sportsBuf.length, 'bytes');
+    console.log('  Downloaded /sports_evaluator.wasm keccak256:', sportsHash);
+
     if (
       cveHash === '0x68d3bebc1abab16927be2f793feb899980776d34871829b9646b410be5528893' &&
       cmpHash === '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63' &&
-      liqHash === '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63'
+      liqHash === '0x7739eefbcd4f47138a383812e45f10de8af0bd84d682ca8bb5354da94a18cb63' &&
+      sportsHash === '0x60f588502da162312eb9efebf3287fe2f7f24383fdae4e4b31a0310354d3c17c'
     ) {
       console.log('✓ PASS: All WASM files served statically with exact on-chain matching hashes!\n');
     } else {
       console.error('❌ FAIL: WASM hashes do not match');
       allPassed = false;
     }
+
+    // -------------------------------------------------------------
+    // Test 6: Track 2 Intent-Routed /runnable Subpaths (CVE, Liquidity, Sports)
+    // -------------------------------------------------------------
+    console.log('--- TEST 6: Track 2 Multi-Intent Runnable Routing (/runnable/cve, /liquidity, /sports) ---');
+    const subCases = [
+      {
+        path: '/runnable/cve',
+        expectedEval: 'cve',
+        good: {
+          prompt: 'Lookup CVSS base score for CVE-2024-3094',
+          ground_truth: 'CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL) due to XZ Utils backdoor remote code execution.',
+          miner_answer: 'CVE-2024-3094 scores 10.0 CRITICAL; XZ Utils backdoor allows remote code execution.',
+        },
+        bad: {
+          prompt: 'Lookup CVSS base score for CVE-2024-3094',
+          ground_truth: 'CVE-2024-3094 has a CVSS base score of 10.0 (CRITICAL) due to XZ Utils backdoor remote code execution.',
+          miner_answer: 'CVE-2024-3094 is a low-severity documentation typo with CVSS score 1.2.',
+        },
+      },
+      {
+        path: '/runnable/liquidity',
+        expectedEval: 'liquidity',
+        good: {
+          prompt: 'Verify Uniswap V3 ETH/USDC pool liquidity depth',
+          ground_truth: 'Uniswap V3 ETH/USDC pool holds $185,000,000 in active liquidity depth reserves.',
+          miner_answer: 'Uniswap V3 ETH/USDC pool liquidity depth is approximately $184.5 million USD across pool reserves.',
+        },
+        bad: {
+          prompt: 'Verify Uniswap V3 ETH/USDC pool liquidity depth',
+          ground_truth: 'Uniswap V3 ETH/USDC pool holds $185,000,000 in active liquidity depth reserves.',
+          miner_answer: 'The pool is illiquid with $50 total depth.',
+        },
+      },
+      {
+        path: '/runnable/sports',
+        expectedEval: 'sports',
+        good: {
+          prompt: 'What was the final score of Los Angeles Lakers vs Boston Celtics?',
+          ground_truth: 'Los Angeles Lakers defeated Boston Celtics 114-108 (Final, NBA).',
+          miner_answer: 'Final score: Los Angeles Lakers defeated Boston Celtics 114-108.',
+        },
+        bad: {
+          prompt: 'What was the final score of Los Angeles Lakers vs Boston Celtics?',
+          ground_truth: 'Los Angeles Lakers defeated Boston Celtics 114-108 (Final, NBA).',
+          miner_answer: 'Boston Celtics defeated Los Angeles Lakers 114-108 (Final, NBA).',
+        },
+      },
+    ];
+
+    for (const sc of subCases) {
+      const rGood = await (await fetch(`${baseUrl}${sc.path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sc.good),
+      })).json();
+      const rBad = await (await fetch(`${baseUrl}${sc.path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sc.bad),
+      })).json();
+      console.log(`  ${sc.path} [${rGood.evaluator}]: good=${rGood.score.toFixed(4)} (${rGood.verdict}) | bad=${rBad.score.toFixed(4)} (${rBad.verdict})`);
+      if (rGood.evaluator !== sc.expectedEval || rGood.score < 0.85 || rBad.score >= 0.25) {
+        console.error(`❌ FAIL: Unexpected score/routing on ${sc.path}`);
+        allPassed = false;
+      }
+    }
+    console.log('✓ PASS: All three /runnable subpaths route and score deterministically!\n');
 
   } finally {
     server.close();

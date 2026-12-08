@@ -1,0 +1,7 @@
+[target.wasm32-wasip1]
+rustflags = [
+    "-C", "link-arg=--export=module_version",
+    "-C", "link-arg=--export=score",
+    "-C", "link-arg=--export=alloc",
+    "-C", "link-arg=--export=dealloc",
+]

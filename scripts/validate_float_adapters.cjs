@@ -115,6 +115,12 @@ async function run() {
     path.resolve(__dirname, '../local_eval_data/eval_liquidity_depth_verify_general.jsonl'),
     'LIQUIDITY_DEPTH_VERIFY (Registration #177)'
   );
+
+  await testAdapter(
+    path.resolve(__dirname, '../docs/sports_evaluator.wasm'),
+    path.resolve(__dirname, '../local_eval_data/eval_sports_score_general.jsonl'),
+    'SPORTS_SCORE_GENERAL (Track 2 Evaluator)'
+  );
 }
 
 run().catch((err) => {

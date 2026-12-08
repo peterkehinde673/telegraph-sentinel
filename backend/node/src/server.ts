@@ -183,6 +183,23 @@ app.get([
   return res.status(404).send('Liquidity WASM file not found');
 });
 
+app.get([
+  '/sports_evaluator.wasm',
+  '/telegraph_sports_evaluator.wasm',
+  '/api/v1/evaluator/sports_evaluator.wasm',
+  '/imw_comparator_sports_score_general.wasm',
+  '/imw_comparator_sports_score.wasm'
+], (_req: Request, res: Response) => {
+  const publicSports = path.resolve(__dirname, '../public/sports_evaluator.wasm');
+  const distSports = path.resolve(__dirname, '../../../wasm/dist/telegraph_sports_evaluator.wasm');
+  const target = fs.existsSync(publicSports) ? publicSports : distSports;
+  if (fs.existsSync(target)) {
+    res.setHeader('Content-Type', 'application/wasm');
+    return res.sendFile(target);
+  }
+  return res.status(404).send('Sports WASM file not found');
+});
+
 // Telegraph Foundation Model LoRA Delta Packages (.safetensors)
 app.get([
   '/cve_adapter.safetensors',

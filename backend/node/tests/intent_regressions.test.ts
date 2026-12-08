@@ -8,6 +8,7 @@ import { handleMinerGasPrice, handleMinerTxLookup, handleMinerTotalSupply, handl
 import { handleMinerChatCompletion, handleMinerCorporateRegistry, handleMinerFactCheck, handleMinerSentimentAnalysis, handleMinerWeatherForecast } from '../src/new_intents';
 import { handleMinerFinancialData } from '../src/financial_data';
 import { resetGeminiClientState } from '../src/gemini_client';
+import { handleComparatorBatch, scoreCveWithWasm, scoreLiquidityWithWasm, scoreSportsWithWasm } from '../src/evaluator_endpoint';
 
 function createMockRes() {
   return {
@@ -471,6 +472,72 @@ async function runIntentRegressions() {
     assert.strictEqual(cubaRes.body.label, 'BLOCK');
     assert.strictEqual(cubaRes.body.source, 'ofac-sdn-treasury-live');
     console.log('   ✓ Verified empty-ping 200 guards, contrast sentiment, Tavily chat/fact-check failover, extended yield, EIP-1559 gas, staged GLEIF, and incremental OFAC screening.');
+
+    // TRACK 2 WASM & /runnable multi-intent scoring (CVE, Liquidity Depth, Sports Score)
+    assert.ok(
+      scoreCveWithWasm(
+        'Lookup CVE-2024-3094',
+        'CVE-2024-3094 has CVSS 10.0 CRITICAL XZ Utils backdoor remote code execution.',
+        'CVE-2024-3094 scores 10.0 CRITICAL due to XZ Utils backdoor RCE.',
+      ) > 0.85,
+    );
+    assert.strictEqual(
+      scoreCveWithWasm(
+        'Lookup CVE-2024-3094',
+        'CVE-2024-3094 has CVSS 10.0 CRITICAL XZ Utils backdoor.',
+        'CVE-2024-3094 is CVSS 1.2 LOW.',
+      ),
+      0,
+    );
+    assert.ok(
+      scoreLiquidityWithWasm(
+        'Uniswap V3 ETH/USDC pool depth',
+        'Uniswap V3 ETH/USDC pool holds $185,000,000 in liquidity reserves.',
+        'Uniswap V3 ETH/USDC pool liquidity depth is $184.8M USD across pool reserves.',
+      ) > 0.85,
+    );
+    assert.strictEqual(
+      scoreLiquidityWithWasm(
+        'Uniswap V3 ETH/USDC pool depth',
+        'Uniswap V3 ETH/USDC pool holds $185,000,000 in liquidity reserves.',
+        'Pool is empty with $50 depth.',
+      ),
+      0,
+    );
+    assert.ok(
+      scoreSportsWithWasm(
+        'Final score Los Angeles Lakers vs Boston Celtics',
+        'Los Angeles Lakers defeated Boston Celtics 114-108 (Final, NBA).',
+        'Los Angeles Lakers defeated Boston Celtics 114-108 Final.',
+      ) > 0.85,
+    );
+    assert.strictEqual(
+      scoreSportsWithWasm(
+        'Final score Los Angeles Lakers vs Boston Celtics',
+        'Los Angeles Lakers defeated Boston Celtics 114-108 (Final, NBA).',
+        'Boston Celtics defeated Los Angeles Lakers 114-108 (Final, NBA).',
+      ),
+      0,
+    );
+
+    const sportsRunRes = createMockRes();
+    await handleComparatorBatch(
+      {
+        method: 'POST',
+        path: '/runnable/sports',
+        query: {},
+        body: {
+          prompt: 'Arsenal vs Chelsea score',
+          ground_truth: 'Arsenal defeated Chelsea 3-1 (Final, Premier League).',
+          miner_answer: 'Arsenal defeated Chelsea 3-1 in the Premier League.',
+        },
+      } as any,
+      sportsRunRes as any,
+    );
+    assert.strictEqual(sportsRunRes.statusCode, 200);
+    assert.strictEqual(sportsRunRes.body.evaluator, 'sports');
+    assert.strictEqual(sportsRunRes.body.verdict, 'PASS');
+    console.log('   ✓ Verified Track 2 WASM evaluators (CVE, Liquidity Depth, Sports Score) and /runnable intent routing.');
   } finally {
     (axios as any).get = origGet;
     (axios as any).post = origPost;
